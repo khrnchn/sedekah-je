@@ -183,7 +183,7 @@ export default function PageFooter() {
 							{/* More Partners */}
 							<div>
 								<h3 className="text-sm font-semibold leading-6 text-foreground mb-4">
-									Projek Komuniti
+									Lagi Projek
 								</h3>
 								<ul className="space-y-3">
 									{navigation.partners.slice(6).map((item) => (
@@ -250,14 +250,14 @@ export default function PageFooter() {
 							href="/privacy"
 							className="hover:text-foreground transition-colors"
 						>
-							Privacy
+							Privasi
 						</a>
 						<span>•</span>
 						<a
 							href="/terms"
 							className="hover:text-foreground transition-colors"
 						>
-							Terms
+							Terma
 						</a>
 						<span>•</span>
 						<a

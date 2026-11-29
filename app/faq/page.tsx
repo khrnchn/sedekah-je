@@ -65,14 +65,14 @@ const faqCategories: FaqCategory[] = [
 				question:
 					"Bagaimana saya tahu derma saya terus sampai kepada penerima yang dimaksudkan?",
 				answer:
-					"Kod QR yang disediakan adalah diambil terus dari masjid atau laman sosial mereka. Tiada perantara, dan 100% derma akan sampai kepada penerima.",
+					"Bayaran anda pergi terus ke akaun bank atau e-dompet di sebalik kod QR. sedekah.je tidak memegang wang anda. Sebelum membayar, semak nama penerima yang dipaparkan oleh aplikasi bank anda sepadan dengan institusi tersebut.",
 			},
 			{
 				id: "tiada-yuran-komisen",
 				question:
 					"Adakah platform ini mengambil sebarang yuran atau komisen daripada derma?",
 				answer:
-					"Tidak, kami tidak mengambil sebarang yuran atau komisen. Kod QR yang disediakan adalah diambil terus dari masjid atau laman sosial mereka.",
+					"Tidak, sedekah.je tidak mengambil sebarang yuran atau komisen. Sesetengah kaedah pembayaran seperti ToyyibPay mungkin mengenakan caj transaksi mereka sendiri.",
 			},
 		],
 	},
@@ -83,7 +83,7 @@ const faqCategories: FaqCategory[] = [
 				id: "keselamatan-derma",
 				question: "Selamatkah untuk membuat derma melalui platform ini?",
 				answer:
-					"Ya, platform ini hanya menyediakan senarai QR. Kod QR ditapis dan disahkan sebelum diterbitkan di laman web kami.",
+					"Platform ini hanya menyediakan senarai QR yang dihantar oleh komuniti. Setiap kod QR disemak oleh admin sebelum diterbitkan, dan hanya institusi yang mempunyai lencana Disahkan telah disahkan dengan pihak institusi. Sentiasa semak nama penerima dalam aplikasi bank anda sebelum membayar.",
 			},
 			{
 				id: "bebas-dari-pihak-ketiga",
