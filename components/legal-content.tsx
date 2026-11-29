@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PageHeader from "@/components/layout/page-header";
 
 type LegalContentProps = {
 	showTitle?: boolean;
@@ -6,19 +7,18 @@ type LegalContentProps = {
 
 export function LegalContent({ showTitle = true }: LegalContentProps) {
 	return (
-		<main className="container mx-auto max-w-4xl px-4 py-10">
+		<main className="mx-auto w-full max-w-7xl px-4 pb-12 pt-5 sm:px-6 sm:pt-8 lg:px-8 lg:pb-16">
 			{showTitle && (
-				<header className="mb-8">
-					<h1 className="text-3xl font-bold">Legal: Privacy & Terms</h1>
-					<p className="text-muted-foreground mt-2">
-						Last updated: February 23, 2026
-					</p>
-				</header>
+				<PageHeader
+					title="Privacy & Terms"
+					description="Last updated: February 23, 2026"
+					className="mb-8"
+				/>
 			)}
 
-			<div className="space-y-8 text-sm leading-7 sm:text-base">
+			<div className="max-w-3xl space-y-8 text-sm leading-7 text-foreground/90 sm:text-base [&_h2]:text-lg [&_h2]:font-bold [&_h2]:tracking-[-0.015em] [&_h2]:text-foreground">
 				<section className="space-y-2">
-					<h2 className="text-xl font-semibold">Privacy Policy</h2>
+					<h2>Privacy Policy</h2>
 					<p>
 						SedekahJe collects limited account and usage data to operate the
 						service, improve product quality, and protect the platform.
@@ -43,7 +43,7 @@ export function LegalContent({ showTitle = true }: LegalContentProps) {
 				</section>
 
 				<section className="space-y-2">
-					<h2 className="text-xl font-semibold">Terms of Service</h2>
+					<h2>Terms of Service</h2>
 					<p>
 						By using sedekah.je, you agree to use the service lawfully and not
 						abuse, disrupt, or attempt unauthorized access to the platform.
@@ -66,7 +66,7 @@ export function LegalContent({ showTitle = true }: LegalContentProps) {
 				</section>
 
 				<section className="space-y-2">
-					<h2 className="text-xl font-semibold">Contact</h2>
+					<h2>Contact</h2>
 					<p>
 						For legal, privacy, or compliance questions, contact{" "}
 						<Link href="mailto:ask@sedekah.je" className="text-primary">

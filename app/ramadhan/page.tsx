@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import PageFooter from "@/components/layout/page-footer";
+import PageHeader from "@/components/layout/page-header";
 import { Header } from "@/components/shared/header";
+import PageSection from "@/components/shared/page-section";
 import { getIslamicDateMYT, toDateString } from "@/lib/ramadhan";
 import { RamadhanCalendar } from "./_components/ramadhan-calendar";
 import { RamadhanTodayCard } from "./_components/ramadhan-today-card";
@@ -38,36 +41,40 @@ export default async function RamadhanPage() {
 
 	return (
 		<>
-			<Header compactMobileBrand />
-			<main className="container mx-auto px-4 py-8 max-w-4xl lg:max-w-6xl">
-				<header className="mb-8">
-					<h1 className="text-2xl md:text-3xl font-bold">
-						30 Hari 30 QR — Kempen Ramadan {year}
-					</h1>
-					<p className="mt-2 text-sm md:text-base text-muted-foreground">
-						Satu institusi, satu kod QR setiap hari sepanjang Ramadan. Jom
-						bersedekah!
-					</p>
-				</header>
-
-				{todaysFeatured && (
-					<section className="mb-10">
-						<RamadhanTodayCard featured={todaysFeatured} baseUrl={BASE_URL} />
-					</section>
-				)}
-
-				<section>
-					<h2 className="text-xl font-semibold mb-4">Kalendar 30 Hari</h2>
-					<RamadhanCalendar
-						year={year}
-						startDate={startDate}
-						campaignByDay={campaignByDay}
-						todayDayNumber={todayDayNumber}
-						todayDateStr={todayDateStr}
-						baseUrl={BASE_URL}
+			<Header />
+			<main>
+				<PageSection>
+					<PageHeader
+						title={`30 Hari 30 QR, Kempen Ramadan ${year}`}
+						description="Satu institusi, satu kod QR setiap hari sepanjang Ramadan. Jom bersedekah!"
 					/>
-				</section>
+
+					{todaysFeatured && (
+						<RamadhanTodayCard featured={todaysFeatured} baseUrl={BASE_URL} />
+					)}
+
+					<section
+						aria-labelledby="ramadhan-calendar"
+						className="flex flex-col gap-4"
+					>
+						<h2
+							id="ramadhan-calendar"
+							className="text-lg font-bold tracking-[-0.015em] text-foreground"
+						>
+							Kalendar 30 Hari
+						</h2>
+						<RamadhanCalendar
+							year={year}
+							startDate={startDate}
+							campaignByDay={campaignByDay}
+							todayDayNumber={todayDayNumber}
+							todayDateStr={todayDateStr}
+							baseUrl={BASE_URL}
+						/>
+					</section>
+				</PageSection>
 			</main>
+			<PageFooter />
 		</>
 	);
 }

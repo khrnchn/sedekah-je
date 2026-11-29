@@ -46,13 +46,16 @@ const paymentLogos = {
 type Props = {
 	institution: Institution;
 	/** Heading level differs: the desktop pane sits under the page h1, the sheet is its own dialog. */
-	titleAs?: "h2" | "h3";
+	titleAs?: "h1" | "h2" | "h3";
+	/** Hide the "Butiran" action when already on the institution page. */
+	hideDetailsLink?: boolean;
 	className?: string;
 };
 
 export function InstitutionQrPanel({
 	institution,
 	titleAs: Title = "h2",
+	hideDetailsLink = false,
 	className,
 }: Props) {
 	const { id, name, slug, category, city, state, qrImage, qrContent } =
@@ -188,7 +191,12 @@ export function InstitutionQrPanel({
 				</p>
 			)}
 
-			<div className="mt-5 grid grid-cols-3 gap-2">
+			<div
+				className={cn(
+					"mt-5 grid gap-2",
+					hideDetailsLink ? "grid-cols-2" : "grid-cols-3",
+				)}
+			>
 				<Button
 					type="button"
 					onClick={handleDownload}
@@ -237,16 +245,18 @@ export function InstitutionQrPanel({
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>
-				<Button
-					asChild
-					variant="outline"
-					className="h-auto flex-col gap-1 py-2.5 text-xs"
-				>
-					<Link href={href}>
-						<Eye className="size-5" aria-hidden />
-						Butiran
-					</Link>
-				</Button>
+				{!hideDetailsLink && (
+					<Button
+						asChild
+						variant="outline"
+						className="h-auto flex-col gap-1 py-2.5 text-xs"
+					>
+						<Link href={href}>
+							<Eye className="size-5" aria-hidden />
+							Butiran
+						</Link>
+					</Button>
+				)}
 			</div>
 
 			{!isAuthLoading && isAuthenticated && (

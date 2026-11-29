@@ -164,7 +164,7 @@ function SubmissionSuccess({ onAddAnother }: { onAddAnother: () => void }) {
 	}, []);
 
 	return (
-		<div className="mx-auto max-w-xl px-4 pb-20 md:px-0 md:pb-6">
+		<div className="max-w-2xl pb-20 md:pb-6">
 			<div className="space-y-4 rounded-lg border border-border/70 bg-card/70 p-6 text-center shadow-sm">
 				<CheckCircle2 className="mx-auto h-10 w-10 text-primary" />
 				<div className="space-y-1">
@@ -486,7 +486,7 @@ function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
 				}
 			}}
 			encType="multipart/form-data"
-			className="mx-auto max-w-xl space-y-6 px-4 pb-20 md:px-0 md:pb-6"
+			className="max-w-2xl space-y-6 pb-20 md:pb-6"
 		>
 			<fieldset disabled={isSubmitting} className="space-y-6 sm:space-y-7">
 				{/* Hidden fields */}
