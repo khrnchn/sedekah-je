@@ -92,8 +92,9 @@ export function PageClient({
 	/** Reset when any filter is applied so clearing filters can trigger auto-locate again. */
 	const autoLocateEligibleRef = useRef(false);
 
-	// Display state — updates immediately on input
-	const [query, setQuery] = useState<string>(initialSearchParams.search || "");
+	// Filters can commit the current draft before its debounce fires.
+	const draftQuery = useRef(initialSearchParams.search ?? "");
+	const [searchResetKey, setSearchResetKey] = useState(0);
 	const [selectedCategories, setSelectedCategories] = useState<
 		CanonicalInstitutionCategory[]
 	>(
@@ -106,7 +107,6 @@ export function PageClient({
 		initialSearchParams.state || "",
 	);
 
-	// committedQuery is the debounced version of query used in the TQ queryKey
 	const [committedQuery, setCommittedQuery] = useState<string>(
 		initialSearchParams.search || "",
 	);
@@ -280,7 +280,7 @@ export function PageClient({
 
 	const handleSearch = useCallback(
 		(newQuery: string) => {
-			setQuery(newQuery);
+			draftQuery.current = newQuery;
 			debouncedSearch(newQuery, selectedCategories, selectedState);
 		},
 		[debouncedSearch, selectedCategories, selectedState],
@@ -289,17 +289,19 @@ export function PageClient({
 	const handleStateChange = useCallback(
 		(state: string) => {
 			debouncedSearch.cancel();
+			const query = draftQuery.current;
 			setCommittedQuery(query);
 			setSelectedState(state);
 			updateURL(query, selectedCategories, state);
 			setClosestInstitution(null);
 		},
-		[debouncedSearch, query, selectedCategories, updateURL],
+		[debouncedSearch, selectedCategories, updateURL],
 	);
 
 	const handleCategoryChange = useCallback(
 		(categories: string[]) => {
 			debouncedSearch.cancel();
+			const query = draftQuery.current;
 			setCommittedQuery(query);
 			const normalizedCategories = categories.map((category) =>
 				normalizeInstitutionCategory(category),
@@ -308,12 +310,13 @@ export function PageClient({
 			updateURL(query, normalizedCategories, selectedState);
 			setClosestInstitution(null);
 		},
-		[debouncedSearch, query, selectedState, updateURL],
+		[debouncedSearch, selectedState, updateURL],
 	);
 
 	const clearFilters = useCallback(() => {
 		debouncedSearch.cancel();
-		setQuery("");
+		draftQuery.current = "";
+		setSearchResetKey((key) => key + 1);
 		setCommittedQuery("");
 		setSelectedCategories([]);
 		setSelectedState("");
@@ -341,8 +344,11 @@ export function PageClient({
 
 	const displayedInstitutions = adaptedInstitutions;
 	const isFiltered = useMemo(
-		() => query !== "" || selectedCategories.length > 0 || selectedState !== "",
-		[query, selectedCategories, selectedState],
+		() =>
+			committedQuery !== "" ||
+			selectedCategories.length > 0 ||
+			selectedState !== "",
+		[committedQuery, selectedCategories, selectedState],
 	);
 	const filteredInstitutionsContainsClosest = useMemo(
 		() =>
@@ -477,7 +483,9 @@ export function PageClient({
 		if (!("geolocation" in navigator)) return;
 
 		const noFilters =
-			query === "" && selectedCategories.length === 0 && selectedState === "";
+			committedQuery === "" &&
+			selectedCategories.length === 0 &&
+			selectedState === "";
 
 		if (!noFilters) {
 			autoLocateEligibleRef.current = false;
@@ -494,7 +502,7 @@ export function PageClient({
 		autoLocateEligibleRef.current = true;
 
 		getLocation({ fromAuto: true });
-	}, [query, selectedCategories, selectedState, getLocation]);
+	}, [committedQuery, selectedCategories, selectedState, getLocation]);
 
 	useEffect(() => {
 		return () => debouncedSearch.cancel();
@@ -628,9 +636,10 @@ export function PageClient({
 			<div className="sticky top-0 z-30 -mx-4 space-y-2.5 bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/85 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
 				<div className="flex items-center gap-2">
 					<Search
+						key={searchResetKey}
 						onSearchChange={handleSearch}
 						className="min-w-0 flex-1 lg:max-w-xl"
-						initialValue={query}
+						initialValue={committedQuery}
 					/>
 					<Button
 						onClick={() => getLocation()}

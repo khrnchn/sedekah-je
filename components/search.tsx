@@ -25,10 +25,6 @@ const Search = ({
 	const showShortcut = !hideShortcut && !isFocused && searchValue.length === 0;
 
 	useEffect(() => {
-		setSearchValue(initialValue || "");
-	}, [initialValue]);
-
-	useEffect(() => {
 		// Detect if user is on macOS
 		setIsMac(
 			typeof window !== "undefined" &&
