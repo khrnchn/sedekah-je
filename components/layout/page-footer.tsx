@@ -231,16 +231,15 @@ export default function PageFooter() {
 				<Separator className="my-8" />
 				<div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
 					<p className="text-xs text-muted-foreground">
-						&copy; {new Date().getFullYear()} Hak Cipta Terpelihara. Dibina oleh{" "}
+						&copy; {new Date().getFullYear()} sedekah.je · Dibina oleh{" "}
 						<a
 							href="https://github.com/khrnchn/sedekah-je/graphs/contributors"
 							target="_blank"
 							className="text-primary hover:underline font-medium"
 							rel="noreferrer"
 						>
-							khairin chan dan komuniti
+							komuniti
 						</a>
-						.
 					</p>
 					<div className="flex items-center gap-4 text-xs text-muted-foreground">
 						<a href="/faq" className="hover:text-foreground transition-colors">

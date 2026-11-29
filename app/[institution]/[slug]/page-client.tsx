@@ -139,7 +139,7 @@ export function InstitutionPageClient({ institution, children }: Props) {
 								Peta
 							</h2>
 							<div className="flex flex-wrap gap-2">
-								<Button asChild variant="outline" size="sm">
+								<Button asChild variant="outline" size="sm" className="gap-2">
 									<a
 										href={`https://www.google.com/maps/search/?api=1&query=${coords[0]},${coords[1]}`}
 										target="_blank"
@@ -149,7 +149,7 @@ export function InstitutionPageClient({ institution, children }: Props) {
 										Google Maps
 									</a>
 								</Button>
-								<Button asChild variant="outline" size="sm">
+								<Button asChild variant="outline" size="sm" className="gap-2">
 									<a
 										href={`https://waze.com/ul?ll=${coords[0]},${coords[1]}&navigate=yes`}
 										target="_blank"
@@ -162,6 +162,7 @@ export function InstitutionPageClient({ institution, children }: Props) {
 								<Button
 									variant="ghost"
 									size="sm"
+									className="gap-2"
 									onClick={() => setIsMapVisible((visible) => !visible)}
 									aria-expanded={isMapVisible}
 								>

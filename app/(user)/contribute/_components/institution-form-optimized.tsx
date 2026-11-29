@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, ChevronDown, ChevronUp } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import {
 	lazy,
@@ -629,8 +630,17 @@ function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
 										</SelectTrigger>
 										<SelectContent>
 											{STATE_OPTIONS.map((s) => (
-												<SelectItem key={s} value={s} className="capitalize">
-													{s}
+												<SelectItem key={s} value={s}>
+													<span className="flex items-center gap-3">
+														<Image
+															src={`/flags/${s.replaceAll(".", "").replaceAll(" ", "-")}.svg`}
+															alt=""
+															width={32}
+															height={18}
+															className="border border-border object-cover"
+														/>
+														{s}
+													</span>
 												</SelectItem>
 											))}
 										</SelectContent>
