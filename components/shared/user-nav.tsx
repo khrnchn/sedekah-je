@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { OnboardingSambungButton } from "@/components/onboarding/onboarding-sambung-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -205,69 +204,5 @@ export function UserNav() {
 				</div>
 			</SheetContent>
 		</Sheet>
-	);
-}
-
-export function UserNavDesktop() {
-	const pathname = usePathname();
-	const { user, isAdmin, signOut } = useAuth();
-
-	const handleSignOut = async () => {
-		await signOut();
-	};
-
-	return (
-		<div className="hidden md:flex items-center gap-6">
-			<div className="font-semibold text-sm">{user?.name || "User"}</div>
-			<OnboardingSambungButton variant="outline" size="sm" />
-			{userNavItems.slice(1).map((item) => {
-				const Icon = item.icon;
-				const isActive = pathname === item.href;
-
-				return (
-					<Link key={item.href} href={item.href}>
-						<div
-							className={cn(
-								"flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-muted hover:text-foreground",
-								isActive && "bg-primary/10 text-primary font-medium",
-							)}
-						>
-							<Icon className="h-4 w-4" />
-							{item.title}
-							{item.badge && (
-								<Badge variant="secondary" className="text-xs ml-1">
-									{item.badge}
-								</Badge>
-							)}
-						</div>
-					</Link>
-				);
-			})}
-
-			{isAdmin && (
-				<Link href="/admin/dashboard">
-					<div
-						className={cn(
-							"flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-muted hover:text-foreground",
-							pathname === "/admin/dashboard" &&
-								"bg-primary/10 text-primary font-medium",
-						)}
-					>
-						<Settings className="h-4 w-4" />
-						Admin Panel
-					</div>
-				</Link>
-			)}
-
-			<Button
-				variant="ghost"
-				size="sm"
-				className="text-red-600 hover:text-red-700 hover:bg-red-50"
-				onClick={handleSignOut}
-			>
-				<LogOut className="h-4 w-4 mr-2" />
-				Log Keluar
-			</Button>
-		</div>
 	);
 }
