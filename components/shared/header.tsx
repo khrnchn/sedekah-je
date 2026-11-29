@@ -77,6 +77,8 @@ const publicLinks = [
 
 interface HeaderProps {
 	compactMobileBrand?: boolean;
+	/** Full-bleed app pages (e.g. Quest's map) need the header edge-to-edge too. */
+	fluid?: boolean;
 }
 
 interface NavLinkItem {
@@ -85,7 +87,7 @@ interface NavLinkItem {
 	icon: typeof Home;
 }
 
-export const Header = (_props: HeaderProps = {}) => {
+export const Header = ({ fluid = false }: HeaderProps = {}) => {
 	const { user, isAuthenticated, isAdmin, signOut, isLoading } = useAuth();
 	const pathname = usePathname();
 	const [open, setOpen] = useState(false);
@@ -197,7 +199,12 @@ export const Header = (_props: HeaderProps = {}) => {
 
 	return (
 		<header className="border-b border-border/70 bg-background">
-			<div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 sm:h-16 sm:px-6 lg:px-8">
+			<div
+				className={cn(
+					"mx-auto flex h-14 w-full items-center gap-2 px-4 sm:h-16 sm:px-6 lg:px-8",
+					!fluid && "max-w-7xl",
+				)}
+			>
 				<Drawer open={open} onOpenChange={setOpen}>
 					<Button
 						variant="outline"

@@ -1,3 +1,5 @@
+import PageFooter from "@/components/layout/page-footer";
+import PageHeader from "@/components/layout/page-header";
 import { UserOnboardingTour } from "@/components/onboarding/user-onboarding-tour";
 import { PWAInstallPrompt } from "@/components/pwa-touch-enhancements";
 import { Header } from "@/components/shared/header";
@@ -17,32 +19,6 @@ interface UserLayoutProps {
 	pageSection?: boolean;
 }
 
-// Server component for user page header
-function UserPageHeader({
-	title,
-	description,
-}: {
-	title?: string;
-	description?: string;
-}) {
-	if (!title && !description) return null;
-
-	return (
-		<div className="text-center space-y-2">
-			{title && (
-				<h1 className="text-2xl md:text-3xl font-bold tracking-tight">
-					{title}
-				</h1>
-			)}
-			{description && (
-				<p className="text-sm md:text-base text-muted-foreground max-w-2xl mx-auto">
-					{description}
-				</p>
-			)}
-		</div>
-	);
-}
-
 // Main UserLayout server component with hybrid approach
 export function UserLayout({
 	children,
@@ -53,7 +29,7 @@ export function UserLayout({
 }: UserLayoutProps) {
 	const content = (
 		<div className="space-y-8">
-			<UserPageHeader title={title} description={description} />
+			{title && <PageHeader title={title} description={description} />}
 			{children}
 		</div>
 	);
@@ -68,11 +44,16 @@ export function UserLayout({
 						{content}
 					</PageSection>
 				) : (
-					<div className={fullWidth ? "" : "container mx-auto px-4"}>
+					<div
+						className={
+							fullWidth ? "" : "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8"
+						}
+					>
 						{content}
 					</div>
 				)}
 			</main>
+			<PageFooter />
 			<PWAInstallPrompt />
 		</>
 	);

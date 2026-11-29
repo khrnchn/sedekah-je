@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Heart } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import Image from "next/image";
 import { Separator } from "@/components/ui/separator";
 
@@ -82,7 +82,7 @@ export default function PageFooter() {
 			<h2 id="footer-heading" className="sr-only">
 				Footer
 			</h2>
-			<div className="mx-auto max-w-7xl px-6 py-12 sm:py-14 lg:px-8">
+			<div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8">
 				<div className="xl:grid xl:grid-cols-3 xl:gap-12">
 					{/* Brand Section */}
 					<div className="space-y-6 xl:col-span-1">

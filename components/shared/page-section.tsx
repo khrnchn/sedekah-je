@@ -6,6 +6,7 @@ type Props = ComponentProps<"section"> & {
 	children: React.ReactNode;
 };
 
+/** Page container; its gutters match the header so page edges line up with the logo. */
 const PageSection = forwardRef(
 	(props: Props, ref: ForwardedRef<HTMLElement | null>) => {
 		const { className, ...rest } = props;
@@ -14,8 +15,7 @@ const PageSection = forwardRef(
 			<section
 				ref={ref}
 				className={cn(
-					"max-w-5xl mx-auto px-4 lg:px-6 flex flex-col gap-2 lg:gap-4",
-					"pt-2 sm:pt-4 lg:pt-6 pb-8 sm:pb-12 lg:pb-16",
+					"mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pb-12 pt-5 sm:px-6 sm:pt-8 lg:px-8 lg:pb-16",
 					className,
 				)}
 				{...rest}
