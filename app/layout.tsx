@@ -45,9 +45,6 @@ export const metadata: Metadata = {
 	],
 	metadataBase: new URL("https://sedekah.je"),
 	manifest: "/manifest.json",
-	alternates: {
-		canonical: "https://sedekah.je",
-	},
 	applicationName: "Sedekah Je",
 	icons: {
 		icon: [
@@ -137,10 +134,9 @@ export default async function RootLayout({
 	const pathname = nextHeaders.get("x-pathname");
 
 	// opt out default layout for /qr/:slug
-	const regex = /^\/qr\/([a-zA-Z0-9_-]+)$/;
-	if (pathname && regex.test(pathname)) {
+	if (pathname?.startsWith("/qr/")) {
 		return (
-			<html suppressHydrationWarning lang="en">
+			<html suppressHydrationWarning lang="ms">
 				<body style={{ backgroundColor: PWA_BACKGROUND_COLOR }}>
 					{children}
 				</body>

@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { RamadhanBanner } from "@/components/ramadhan-banner";
 import { Header } from "@/components/shared/header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getPublicInstitutionsPage } from "@/lib/queries/institutions";
 import { PageClient } from "./page-client";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 type SearchParams = {
 	search?: string;

@@ -50,11 +50,12 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-	// `/embed` is matched only so the root layout can read `x-pathname`.
+	// Standalone QR and embed routes use x-pathname to select their layout.
 	matcher: [
 		"/admin/:path*",
 		"/my-contributions/:path*",
 		"/auth",
 		"/embed/:path*",
+		"/qr/:path*",
 	],
 };

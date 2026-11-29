@@ -50,8 +50,9 @@ const nextConfig = {
 				source: "/qr/:path*",
 				headers: [
 					{
+						// Allow public QR images from storage without sending credentials.
 						key: "Cross-Origin-Embedder-Policy",
-						value: "require-corp",
+						value: "credentialless",
 					},
 					{
 						key: "Cross-Origin-Opener-Policy",

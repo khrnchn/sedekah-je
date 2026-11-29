@@ -4,6 +4,7 @@ import { LegalContent } from "@/components/legal-content";
 import { Header } from "@/components/shared/header";
 
 export const metadata: Metadata = {
+	alternates: { canonical: "/privacy" },
 	title: "Privacy Policy",
 	description: "Privacy Policy for sedekah.je",
 };

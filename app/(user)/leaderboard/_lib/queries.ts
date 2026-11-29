@@ -73,6 +73,7 @@ export async function getLeaderboardStats(): Promise<LeaderboardStats> {
 				.from(institutions)
 				.where(
 					and(
+						isNotNull(institutions.contributorId),
 						eq(institutions.isActive, true),
 						eq(institutions.status, INSTITUTION_STATUSES.APPROVED),
 					),

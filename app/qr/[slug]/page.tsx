@@ -1,7 +1,5 @@
-// import SedekahjeLogo from "./masjid.svg";
-
+import { notFound } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
-import type { PaymentOption } from "@/app/types/institutions";
 import SedekahjeLogo from "@/components/sedekahje-logo";
 import { getInstitutionBySlug } from "@/lib/queries/institutions";
 
@@ -9,10 +7,8 @@ async function QRSlug(props: { params: Promise<{ slug: string }> }) {
 	const params = await props.params;
 	const selected = await getInstitutionBySlug(params.slug);
 
-	// make typescript happy
-	if (!selected?.qrContent) return null;
-	const type =
-		(selected.supportedPayment?.[0] as PaymentOption | undefined) ?? "duitnow";
+	if (!selected || (!selected.qrContent && !selected.qrImage)) notFound();
+	const type = selected.supportedPayment?.[0] ?? "duitnow";
 
 	const map = {
 		duitnow: {
@@ -44,26 +40,34 @@ async function QRSlug(props: { params: Promise<{ slug: string }> }) {
 
 				<p className="text-sm font-bold">SedekahJe</p>
 			</div>
-			<div className="h-[350px] w-[350px]">
-				<div
-					className={`relative flex h-full w-full items-center justify-center rounded-2xl ${map[type].bgColor}`}
-				>
-					<div className="absolute top-0 mt-2 rounded-full bg-white p-2">
-						<img
-							src={map[type].logo}
-							className={`size-10 rounded-full object-contain p-1 ${map[type].bgColor}`}
-							alt=""
-						/>
-					</div>
-					<div className="overflow-clip rounded-xl bg-white p-4">
-						<QRCodeSVG
-							value={selected?.qrContent}
-							size={250}
-							fgColor={map[type].color}
-						/>
+			{selected.qrContent ? (
+				<div className="aspect-square w-full max-w-[350px]">
+					<div
+						className={`relative flex h-full w-full items-center justify-center rounded-2xl ${map[type].bgColor}`}
+					>
+						<div className="absolute top-0 mt-2 rounded-full bg-white p-2">
+							<img
+								src={map[type].logo}
+								className={`size-10 rounded-full object-contain p-1 ${map[type].bgColor}`}
+								alt=""
+							/>
+						</div>
+						<div className="overflow-clip rounded-xl bg-white p-4">
+							<QRCodeSVG
+								value={selected.qrContent}
+								size={250}
+								fgColor={map[type].color}
+							/>
+						</div>
 					</div>
 				</div>
-			</div>
+			) : (
+				<img
+					src={selected.qrImage ?? undefined}
+					alt={`Kod QR ${selected.name}`}
+					className="max-h-[60dvh] w-full max-w-[350px] object-contain"
+				/>
+			)}
 			<div className="mt-4 w-full max-w-[500px] text-center">
 				<p className="font-bold">{selected.name}</p>
 			</div>

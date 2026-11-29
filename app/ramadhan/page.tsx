@@ -11,6 +11,7 @@ import { getCampaignByYear, getTodaysFeatured } from "./_lib/queries";
 const BASE_URL = "https://sedekah.je";
 
 export const metadata: Metadata = {
+	alternates: { canonical: "/ramadhan" },
 	title: "30 Hari 30 QR — Kempen Ramadan | SedekahJe",
 	description:
 		"Ikuti kempen #SedekahJe 30 Hari 30 QR — satu institusi, satu kod QR setiap hari sepanjang Ramadan. Imbas kod QR dan tunaikan sedekah anda dengan mudah.",
