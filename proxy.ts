@@ -41,6 +41,17 @@ export async function proxy(request: NextRequest) {
 
 	// Redirect authenticated users away from auth pages
 	if (sessionCookie && pathname === "/auth") {
+		const next = request.nextUrl.searchParams.get("next");
+		if (next?.startsWith("/") && !next.startsWith("//")) {
+			// URL parsing treats "/\host" like "//host", so confirm the origin too.
+			const target = new URL(next, request.url);
+			if (
+				target.origin === request.nextUrl.origin &&
+				target.pathname !== "/auth"
+			) {
+				return NextResponse.redirect(target);
+			}
+		}
 		return NextResponse.redirect(new URL("/", request.url));
 	}
 

@@ -39,7 +39,7 @@ import { AsyncUmamiSections } from "./_components/umami-sections";
 
 export const metadata: Metadata = {
 	alternates: { canonical: "/ramadhan-wrapped-2026" },
-	title: "Ramadhan Wrapped 2026 | Sedekah Je",
+	title: "Ramadhan Wrapped 2026",
 	description:
 		"A snapshot of the Sedekah Je community during the Ramadhan 2026 campaign.",
 	openGraph: {

@@ -5,8 +5,8 @@ import { Header } from "@/components/shared/header";
 
 export const metadata: Metadata = {
 	alternates: { canonical: "/terms" },
-	title: "Terma Perkhidmatan",
-	description: "Terma perkhidmatan sedekah.je",
+	title: "Terms of Service",
+	description: "Terms of Service for sedekah.je",
 };
 
 export default function TermsPage() {

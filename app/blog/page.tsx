@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import PageFooter from "@/components/layout/page-footer";
 import PageHeader from "@/components/layout/page-header";
 import { Header } from "@/components/shared/header";
@@ -25,10 +26,11 @@ type Props = {
 export default async function BlogPage({ searchParams }: Props) {
 	const params = await searchParams;
 	const page = Number.parseInt(params.page ?? "1", 10) || 1;
-	const [featured, list] = await Promise.all([
-		getFeaturedBlogPost(),
-		getPublishedBlogList(page, BLOG_PAGE_SIZE),
-	]);
+	const featured = await getFeaturedBlogPost();
+	const list = await getPublishedBlogList(page, BLOG_PAGE_SIZE, featured?.id);
+	if (page > list.totalPages) {
+		notFound();
+	}
 
 	return (
 		<>

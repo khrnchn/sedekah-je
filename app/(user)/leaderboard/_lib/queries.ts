@@ -133,7 +133,7 @@ export async function getTopContributors(): Promise<TopContributor[]> {
 					),
 				)
 				.groupBy(institutions.contributorId, users.name, users.avatarUrl)
-				.orderBy(desc(count()))
+				.orderBy(desc(count()), institutions.contributorId)
 				.limit(20);
 
 			return topContributorsResult.map((result, index) => {
@@ -146,7 +146,7 @@ export async function getTopContributors(): Promise<TopContributor[]> {
 						? lastInitial
 							? `${first} ${lastInitial}.`
 							: first
-						: "Tanpa Nama",
+						: "Anonymous",
 					contributions: Number(result.contributionCount),
 					avatar: result.userAvatar ?? null,
 				};
@@ -182,7 +182,7 @@ export async function getCurrentUserLeaderboardRank(
 					),
 				)
 				.groupBy(institutions.contributorId)
-				.orderBy(desc(count()));
+				.orderBy(desc(count()), institutions.contributorId);
 
 			const userIndex = ranked.findIndex(
 				(r) => r.contributorId && r.contributorId === userId,

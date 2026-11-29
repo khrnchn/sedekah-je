@@ -7,7 +7,6 @@ import { debounce } from "lodash-es";
 import { Info, LocateFixed, MapIcon, RotateCcw, Shuffle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
 	type ReactNode,
 	useCallback,
@@ -88,7 +87,6 @@ export function PageClient({
 	initialSearchParams,
 	banner,
 }: Props) {
-	const router = useRouter();
 	/** Reset when any filter is applied so clearing filters can trigger auto-locate again. */
 	const autoLocateEligibleRef = useRef(false);
 
@@ -144,9 +142,10 @@ export function PageClient({
 			if (newState) params.set("state", newState);
 
 			const newURL = params.toString() ? `/?${params.toString()}` : "/";
-			router.push(newURL, { scroll: false });
+			// Native pushState keeps the URL shareable without a server re-render; results are fetched client-side.
+			window.history.pushState(null, "", newURL);
 		},
-		[router],
+		[],
 	);
 
 	const buildInstitutionsUrl = useCallback(
@@ -277,6 +276,29 @@ export function PageClient({
 			),
 		[updateURL],
 	);
+
+	useEffect(() => {
+		const syncFromURL = () => {
+			if (window.location.pathname !== "/") return;
+			const params = new URLSearchParams(window.location.search);
+			const search = params.get("search") ?? "";
+			debouncedSearch.cancel();
+			draftQuery.current = search;
+			setSearchResetKey((key) => key + 1);
+			setCommittedQuery(search);
+			setSelectedCategories(
+				params
+					.get("category")
+					?.split(",")
+					.filter(Boolean)
+					.map((category) => normalizeInstitutionCategory(category)) ?? [],
+			);
+			setSelectedState(params.get("state") ?? "");
+			setClosestInstitution(null);
+		};
+		window.addEventListener("popstate", syncFromURL);
+		return () => window.removeEventListener("popstate", syncFromURL);
+	}, [debouncedSearch]);
 
 	const handleSearch = useCallback(
 		(newQuery: string) => {

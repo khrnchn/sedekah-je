@@ -189,11 +189,13 @@ const FAQ = () => {
 	const [activeCategory, setActiveCategory] = useState<string | null>(null);
 	const [requestedOpenValue, setRequestedOpenValue] = useState<
 		string | undefined
-	>(() => {
-		if (typeof window === "undefined") return undefined;
+	>(undefined);
+
+	// Must run before the replaceState effect below, which would strip the hash.
+	useEffect(() => {
 		const hash = window.location.hash.slice(1);
-		return hash && allFaqIds.has(hash) ? hash : undefined;
-	});
+		if (hash && allFaqIds.has(hash)) setRequestedOpenValue(hash);
+	}, []);
 
 	const filteredItems = useMemo(() => {
 		const q = query.trim().toLowerCase();

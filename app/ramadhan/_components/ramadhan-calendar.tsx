@@ -8,7 +8,6 @@ import {
 	SheetTitle,
 } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { getRamadhanDate } from "@/lib/ramadhan";
 import type { RamadhanCampaignDay } from "../_lib/queries";
 import { DETAIL_PANEL_ID, RamadhanDayCard } from "./ramadhan-day-card";
 import { RamadhanDayDetailPanel } from "./ramadhan-day-detail-panel";
@@ -40,10 +39,10 @@ export function RamadhanCalendar({
 		if (!open) setSelectedDay(null);
 	}, []);
 
-	const start = new Date(`${startDate}T12:00:00`);
 	const days = Array.from({ length: 30 }, (_, i) => {
 		const dayNumber = i + 1;
-		const date = getRamadhanDate(start, dayNumber);
+		const date = new Date(`${startDate}T00:00:00Z`);
+		date.setUTCDate(date.getUTCDate() + i);
 		const featuredDate = date.toISOString().slice(0, 10);
 		const isToday = todayDateStr === featuredDate;
 		const isPast = todayDateStr > featuredDate;
@@ -90,36 +89,24 @@ export function RamadhanCalendar({
 					<div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
 						{days}
 					</div>
-					{/* Below lg, when not mobile: show panel or placeholder below grid */}
-					{!isMobile && (
-						<section
-							id={DETAIL_PANEL_ID}
-							aria-label={
-								detailContent
-									? "Butiran institusi terpilih"
-									: "Pilih hari untuk lihat butiran"
-							}
-							className="mt-6 lg:hidden"
-						>
-							{panelContent}
-						</section>
-					)}
 				</div>
-				{/* Desktop sticky panel - visible only at lg, always show panel or placeholder */}
-				<aside className="hidden lg:block">
-					<div className="sticky top-4">
-						<section
-							id={DETAIL_PANEL_ID}
-							aria-label={
-								detailContent
-									? "Butiran institusi terpilih"
-									: "Pilih hari untuk lihat butiran"
-							}
-						>
-							{panelContent}
-						</section>
-					</div>
-				</aside>
+				{/* Below lg the panel sits under the grid; at lg it becomes the sticky side column */}
+				{!isMobile && (
+					<aside className="mt-6 lg:mt-0">
+						<div className="lg:sticky lg:top-4">
+							<section
+								id={DETAIL_PANEL_ID}
+								aria-label={
+									detailContent
+										? "Butiran institusi terpilih"
+										: "Pilih hari untuk lihat butiran"
+								}
+							>
+								{panelContent}
+							</section>
+						</div>
+					</aside>
+				)}
 			</div>
 
 			{/* Mobile bottom sheet - only mount when mobile to avoid duplicate IDs */}

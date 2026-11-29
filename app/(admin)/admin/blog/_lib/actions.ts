@@ -1,7 +1,7 @@
 "use server";
 
 import { and, eq, isNull, ne } from "drizzle-orm";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { blogAssets, blogPosts } from "@/db/schema";
@@ -269,7 +269,7 @@ export async function unpublishBlogPostAction(formData: FormData) {
 		})
 		.where(eq(blogPosts.id, postId));
 
-	revalidateTag("blog-posts", "max");
+	updateTag("blog-posts");
 	revalidatePath("/blog");
 	revalidatePath("/admin/blog");
 	redirect(`/admin/blog/${postId}`);
@@ -285,7 +285,7 @@ export async function deleteBlogPostAction(formData: FormData) {
 
 	await db.delete(blogPosts).where(eq(blogPosts.id, postId));
 
-	revalidateTag("blog-posts", "max");
+	updateTag("blog-posts");
 	revalidatePath("/blog");
 	revalidatePath("/admin/blog");
 	redirect("/admin/blog");

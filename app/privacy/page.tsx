@@ -5,8 +5,8 @@ import { Header } from "@/components/shared/header";
 
 export const metadata: Metadata = {
 	alternates: { canonical: "/privacy" },
-	title: "Dasar Privasi",
-	description: "Dasar privasi sedekah.je",
+	title: "Privacy Policy",
+	description: "Privacy Policy for sedekah.je",
 };
 
 export default function PrivacyPage() {

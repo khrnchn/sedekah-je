@@ -101,6 +101,14 @@ export async function getCurrentFridayCampaign() {
 		.limit(1);
 
 	if (settings?.activeOverrideInstitutionId) {
+		const existingRun = await getRunByDate(dateStr);
+		if (
+			existingRun?.institutionId === settings.activeOverrideInstitutionId &&
+			existingRun.source === "override"
+		) {
+			return existingRun;
+		}
+
 		await db
 			.insert(fridayCampaignRuns)
 			.values({

@@ -401,7 +401,7 @@ export async function submitInstitution(
 		revalidatePath("/admin/institutions/pending", "page");
 		revalidateTag("institutions-count", "max");
 		revalidateTag("pending-institutions", "max");
-		revalidateTag(`user_contributions_count:${contributorId}`, "max");
+		revalidateTag(`user-contributions:${contributorId}`, "max");
 
 		return { status: "success" };
 	} catch (error) {

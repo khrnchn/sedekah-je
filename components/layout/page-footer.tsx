@@ -250,14 +250,14 @@ export default function PageFooter() {
 							href="/privacy"
 							className="hover:text-foreground transition-colors"
 						>
-							Privasi
+							Privacy
 						</a>
 						<span>•</span>
 						<a
 							href="/terms"
 							className="hover:text-foreground transition-colors"
 						>
-							Terma
+							Terms
 						</a>
 						<span>•</span>
 						<a

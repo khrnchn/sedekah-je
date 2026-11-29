@@ -22,6 +22,7 @@ import {
 	SheetTitle,
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 const QRExtractionFeature = lazy(
 	() => import("@/app/(user)/contribute/_components/qr-extraction-feature"),
@@ -42,6 +43,7 @@ export function EditInstitutionSheet({
 	onSuccess,
 	isLoading = false,
 }: EditInstitutionSheetProps) {
+	const isDesktop = useMediaQuery("(min-width: 768px)");
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [name, setName] = useState(institution?.name ?? "");
 	// Only holds content decoded from a newly picked image. The server keeps the
@@ -133,7 +135,14 @@ export function EditInstitutionSheet({
 
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
-			<SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto">
+			<SheetContent
+				side={isDesktop ? "right" : "bottom"}
+				className={
+					isDesktop
+						? "w-full overflow-y-auto sm:max-w-lg"
+						: "max-h-[90vh] overflow-y-auto"
+				}
+			>
 				<SheetHeader>
 					<SheetTitle>Edit Submission Ditolak</SheetTitle>
 					<SheetDescription>

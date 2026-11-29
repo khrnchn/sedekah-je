@@ -172,7 +172,7 @@ export default async function RootLayout({
 							url: "https://sedekah.je",
 							potentialAction: {
 								"@type": "SearchAction",
-								target: "https://sedekah.je/search?q={search_term_string}",
+								target: "https://sedekah.je/?search={search_term_string}",
 								"query-input": "required name=search_term_string",
 							},
 						}),

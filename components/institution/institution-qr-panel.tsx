@@ -1,6 +1,14 @@
 "use client";
 
-import { Code2, DownloadIcon, Eye, Loader2, Share2, User } from "lucide-react";
+import {
+	Code2,
+	Copy,
+	DownloadIcon,
+	Eye,
+	Loader2,
+	Share2,
+	User,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -222,7 +230,10 @@ export function InstitutionQrPanel({
 						</Button>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="center">
-						<DropdownMenuItem onClick={handleCopyQr}>Salin QR</DropdownMenuItem>
+						<DropdownMenuItem className="gap-2" onClick={handleCopyQr}>
+							<Copy className="size-4" />
+							Salin QR
+						</DropdownMenuItem>
 						<DropdownMenuItem
 							className="gap-2"
 							onSelect={() => setShowEmbedDialog(true)}

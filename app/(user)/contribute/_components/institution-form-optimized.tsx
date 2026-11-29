@@ -352,11 +352,16 @@ function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
 	useEffect(() => {
 		if (!user?.id) return;
 
-		getContributionCooldown().then((result) => {
-			if (result?.inCooldown && result.cooldownEndsAt) {
-				setCooldownEndsAt(result.cooldownEndsAt);
-			}
-		});
+		getContributionCooldown()
+			.then((result) => {
+				if (result?.inCooldown && result.cooldownEndsAt) {
+					setCooldownEndsAt(result.cooldownEndsAt);
+				}
+			})
+			.catch((error) => {
+				// The server still enforces the cooldown on submit.
+				console.error("Failed to load contribution cooldown:", error);
+			});
 	}, [user?.id]);
 
 	/* Form submission handler */
