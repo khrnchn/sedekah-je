@@ -275,7 +275,7 @@ export async function submitInstitution(
 	// --- Upload to R2 (only after duplicate check passes)
 	if (qrBuffer && qrImageFile) {
 		try {
-			qrImageUrl = await r2Storage.uploadFile(qrBuffer, qrImageFile.name);
+			qrImageUrl = await r2Storage.uploadFile(qrBuffer);
 		} catch (uploadError) {
 			console.error("Failed to upload QR image to R2:", uploadError);
 

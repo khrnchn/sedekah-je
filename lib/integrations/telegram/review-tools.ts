@@ -110,8 +110,7 @@ export const reviewToolServices = {
 	geocode: geocodeMalaysiaInstitutionByName,
 	fetchImage: fetchReviewImage,
 	recoverQr: recoverQrFromBuffer,
-	upload: (bytes: Buffer, ext: string) =>
-		r2Storage.uploadFile(bytes, `telegram-review.${ext}`),
+	upload: (bytes: Buffer) => r2Storage.uploadFile(bytes),
 	analyse: scheduleReviewAnalysis,
 	review: reviewPendingInstitution,
 	undo: undoInstitutionReview,
@@ -244,14 +243,14 @@ export async function handleToolReply(
 			if (!file?.file_id || (file.file_size ?? 0) > 10 * 1024 * 1024)
 				throw new Error("Reply with a JPEG, PNG or WebP image under 10 MB");
 			const bytes = await client.downloadPhoto(file.file_id);
-			const ext = await validateReviewImage(bytes);
+			await validateReviewImage(bytes);
 			const qrContent = await tools.recoverQr(bytes);
 			if (!qrContent)
 				throw new Error("No QR decoded; try a closer, clearer photo");
 			// Stage under a unique immutable key. The database reference changes only on confirmation.
 			await consumePrompt(op.id, config.chatId, op.promptMessageId, tools);
 			promptConsumed = true;
-			const qrImage = await tools.upload(bytes, ext);
+			const qrImage = await tools.upload(bytes);
 			kind = "qr";
 			payload = { qrImage, qrContent };
 			description = `Old recipient: ${inspectDuitNow(row.qrContent).recipient ?? "unknown"}\nNew recipient: ${inspectDuitNow(qrContent).recipient ?? "unknown"}\nChecksum: ${inspectDuitNow(qrContent).checksum}\nNew image: ${qrImage}\nPrior image and payload will remain in audit history.`;

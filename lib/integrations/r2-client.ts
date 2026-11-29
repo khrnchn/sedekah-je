@@ -6,6 +6,7 @@ import {
 	S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import sharp from "sharp";
 import { env } from "@/env";
 
 // Create R2 client
@@ -18,6 +19,13 @@ const r2Client = new S3Client({
 	},
 });
 
+const ALLOWED_IMAGE_TYPES: Record<string, string> = {
+	jpeg: "image/jpeg",
+	png: "image/png",
+	webp: "image/webp",
+	gif: "image/gif",
+};
+
 export class R2Storage {
 	private bucketName: string;
 
@@ -26,17 +34,26 @@ export class R2Storage {
 	}
 
 	/**
-	 * Upload a file to R2
+	 * Upload an image to R2. The type comes from the bytes, never the filename or
+	 * the browser, so an SVG or HTML file can't be served from the bucket.
 	 */
-	async uploadFile(file: Buffer, originalFilename: string): Promise<string> {
-		const ext = originalFilename.split(".").pop() ?? "png";
+	async uploadFile(file: Buffer): Promise<string> {
+		const { format } = await sharp(file)
+			.metadata()
+			.catch(() => ({ format: undefined }));
+		const contentType = format && ALLOWED_IMAGE_TYPES[format];
+		if (!contentType) {
+			throw new Error("Unsupported image format");
+		}
+
+		const ext = format === "jpeg" ? "jpg" : format;
 		const filename = `uploads/${randomUUID()}.${ext}`;
 
 		const command = new PutObjectCommand({
 			Bucket: this.bucketName,
 			Key: filename,
 			Body: file,
-			ContentType: this.getContentType(ext),
+			ContentType: contentType,
 		});
 
 		await r2Client.send(command);
@@ -77,23 +94,6 @@ export class R2Storage {
 	private extractKeyFromUrl(url: string): string {
 		const urlParts = url.split("/");
 		return urlParts.slice(-2).join("/"); // Get 'uploads/filename.ext'
-	}
-
-	/**
-	 * Get content type based on file extension
-	 */
-	private getContentType(ext: string): string {
-		const contentTypes: Record<string, string> = {
-			png: "image/png",
-			jpg: "image/jpeg",
-			jpeg: "image/jpeg",
-			gif: "image/gif",
-			webp: "image/webp",
-			bmp: "image/bmp",
-			svg: "image/svg+xml",
-		};
-
-		return contentTypes[ext.toLowerCase()] || "application/octet-stream";
 	}
 }
 

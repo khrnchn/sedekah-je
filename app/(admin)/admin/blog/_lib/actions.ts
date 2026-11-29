@@ -60,10 +60,7 @@ export async function uploadBlogImage(file: File) {
 	}
 
 	const buffer = Buffer.from(await file.arrayBuffer());
-	const uploadedUrl = await r2Storage.uploadFile(
-		buffer,
-		file.name || "blog-image.png",
-	);
+	const uploadedUrl = await r2Storage.uploadFile(buffer);
 
 	await db.insert(blogAssets).values({
 		url: uploadedUrl,

@@ -298,6 +298,7 @@ export async function undoInstitutionApprovals(input: {
 	revalidateTag("institutions-count", "max");
 	revalidateTag("institutions-data", "max");
 	revalidateTag("institutions", "max"); // Homepage cache
+	revalidateTag("ramadhan-campaign", "max");
 	revalidateTag("quest-mosques", "max");
 	revalidateTag("dashboard-data", "max");
 	revalidateTag("recent-activities", "max");

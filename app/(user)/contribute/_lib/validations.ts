@@ -3,9 +3,9 @@ import { z } from "zod";
 import { institutions } from "@/db/institutions";
 import { categories, states } from "@/lib/institution-constants";
 
+// httpUrl rejects javascript: and data: links, which plain url() accepts.
 const socialUrl = z
-	.string()
-	.url({ message: "URL tidak sah" })
+	.httpUrl({ error: "URL tidak sah" })
 	.optional()
 	.or(z.literal(""));
 
@@ -55,7 +55,7 @@ export const extendedInstitutionFormClientSchema = z.object({
 	address: z.string().optional(),
 	contributorId: z.string().optional(),
 	contributorRemarks: z.string().optional(),
-	sourceUrl: z.string().optional(),
+	sourceUrl: socialUrl,
 
 	// Social media fields for form
 	facebook: socialUrl,
@@ -82,6 +82,14 @@ export const institutionFormServerSchema = createInsertSchema(institutions, {
 			(value) => (states as readonly string[]).includes(value),
 			"Sila pilih negeri",
 		),
+	sourceUrl: socialUrl.nullable(),
+	socialMedia: z
+		.object({
+			facebook: socialUrl,
+			instagram: socialUrl,
+			website: socialUrl,
+		})
+		.optional(),
 }).omit({ slug: true });
 
 export type InstitutionFormData = z.infer<

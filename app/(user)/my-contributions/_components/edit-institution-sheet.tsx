@@ -44,9 +44,9 @@ export function EditInstitutionSheet({
 }: EditInstitutionSheetProps) {
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [name, setName] = useState(institution?.name ?? "");
-	const [qrContent, setQrContent] = useState<string | null>(
-		institution?.qrContent ?? null,
-	);
+	// Only holds content decoded from a newly picked image. The server keeps the
+	// existing QR when no new image is sent.
+	const [qrContent, setQrContent] = useState<string | null>(null);
 	const [, setQrStatus] = useState({
 		qrExtracting: false,
 		qrExtractionFailed: false,
@@ -61,7 +61,7 @@ export function EditInstitutionSheet({
 	useEffect(() => {
 		if (institution) {
 			setName(institution.name);
-			setQrContent(institution.qrContent);
+			setQrContent(null);
 		}
 	}, [institution]);
 

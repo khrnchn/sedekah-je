@@ -233,15 +233,39 @@ export function InstitutionQrPanel({
 						<DropdownMenuSeparator />
 						<DropdownMenuItem
 							className="gap-2"
-							onSelect={() => shareToPlatform({ category, name }, "WHATSAPP")}
+							onSelect={() =>
+								shareToPlatform(
+									{ category: normalizedCategory, name, slug: resolvedSlug },
+									"WHATSAPP",
+								)
+							}
 						>
-							<Share data={{ category, name }} platform="WHATSAPP" />
+							<Share
+								data={{
+									category: normalizedCategory,
+									name,
+									slug: resolvedSlug,
+								}}
+								platform="WHATSAPP"
+							/>
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							className="gap-2"
-							onSelect={() => shareToPlatform({ category, name }, "X")}
+							onSelect={() =>
+								shareToPlatform(
+									{ category: normalizedCategory, name, slug: resolvedSlug },
+									"X",
+								)
+							}
 						>
-							<Share data={{ category, name }} platform="X" />
+							<Share
+								data={{
+									category: normalizedCategory,
+									name,
+									slug: resolvedSlug,
+								}}
+								platform="X"
+							/>
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>

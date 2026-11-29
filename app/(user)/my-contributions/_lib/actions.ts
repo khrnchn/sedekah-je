@@ -8,6 +8,8 @@ import { institutions } from "@/db/institutions";
 import { syncQuestForInstitutions } from "@/lib/features/quest/sync";
 import { r2Storage } from "@/lib/integrations/r2-client";
 import { logRejectedInstitutionUpdate } from "@/lib/integrations/telegram";
+import { decodeQrFromBuffer } from "@/lib/qr-decode";
+import { isToyyibpay } from "@/lib/qr-utils";
 import { getUserById } from "@/lib/queries/users";
 import { slugify } from "@/lib/utils";
 
@@ -141,11 +143,42 @@ export async function updateRejectedInstitution(
 			};
 		}
 
-		const arrayBuffer = await qrImageFile.arrayBuffer();
-		const buffer = Buffer.from(arrayBuffer);
+		const buffer = Buffer.from(await qrImageFile.arrayBuffer());
+
+		// Same order as the submit path: decode on the server, check duplicates,
+		// then upload. The client value is only a fallback for images sharp can't decode.
+		const clientQrContent = formData.get("qrContent");
+		qrContent =
+			(await decodeQrFromBuffer(buffer)) ??
+			(typeof clientQrContent === "string" && clientQrContent.trim()
+				? clientQrContent.trim()
+				: null);
+
+		if (qrContent) {
+			const [duplicate] = await db
+				.select({ id: institutions.id })
+				.from(institutions)
+				.where(
+					and(
+						eq(institutions.qrContent, qrContent),
+						ne(institutions.id, institutionId),
+					),
+				)
+				.limit(1);
+			if (duplicate) {
+				return {
+					status: "error",
+					errors: {
+						qrImage: [
+							"QR code ini telah pun wujud dalam sistem. Sila semak semula.",
+						],
+					},
+				};
+			}
+		}
 
 		try {
-			qrImageUrl = await r2Storage.uploadFile(buffer, qrImageFile.name);
+			qrImageUrl = await r2Storage.uploadFile(buffer);
 		} catch (uploadError) {
 			console.error("Failed to upload QR image to R2:", uploadError);
 			return {
@@ -153,12 +186,6 @@ export async function updateRejectedInstitution(
 				errors: { qrImage: ["Gagal memuat naik imej QR. Sila cuba lagi."] },
 			};
 		}
-
-		const qrContentFromForm = formData.get("qrContent");
-		qrContent =
-			qrContentFromForm && typeof qrContentFromForm === "string"
-				? qrContentFromForm
-				: null;
 	}
 
 	const newSlug = await generateUniqueSlugForUpdate(name.trim(), institutionId);
@@ -172,6 +199,7 @@ export async function updateRejectedInstitution(
 					slug: newSlug,
 					qrImage: qrImageUrl,
 					qrContent,
+					supportedPayment: [isToyyibpay(qrContent) ? "toyyibpay" : "duitnow"],
 					status: "pending",
 					adminNotes: null,
 					reviewedBy: null,

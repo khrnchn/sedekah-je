@@ -146,6 +146,7 @@ export async function updateInstitutionByAdmin(
 	revalidateTag("institutions-count", "max");
 	revalidateTag("institutions-data", "max");
 	revalidateTag("institutions", "max"); // Homepage cache
+	revalidateTag("ramadhan-campaign", "max");
 	revalidateTag("dashboard-data", "max");
 	revalidateTag("recent-activities", "max");
 	revalidateTag("user-contributions", "max");
@@ -201,6 +202,7 @@ export async function assignContributorToInstitution(
 	revalidateTag("approved-institutions", "max");
 	revalidateTag("institutions-data", "max");
 	revalidateTag("institutions", "max"); // Homepage cache
+	revalidateTag("ramadhan-campaign", "max");
 	revalidateTag("dashboard-data", "max");
 	revalidateTag("recent-activities", "max");
 	revalidateTag("user-contributions", "max"); // old and new contributor's "my contributions" list
@@ -260,6 +262,7 @@ export async function undoApproval(id: number, adminNotes?: string) {
 	revalidateTag("institutions-count", "max");
 	revalidateTag("institutions-data", "max");
 	revalidateTag("institutions", "max"); // Homepage cache
+	revalidateTag("ramadhan-campaign", "max");
 	revalidateTag("dashboard-data", "max");
 	revalidateTag("recent-activities", "max");
 	revalidateTag("user-contributions", "max");

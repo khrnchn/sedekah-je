@@ -30,14 +30,18 @@ export default async function RamadhanPage() {
 		getTodaysFeatured(),
 	]);
 
-	const campaignByDay = Object.fromEntries(
-		campaign.map((c) => [c.dayNumber, c]),
-	) as Record<number, (typeof campaign)[number]>;
-
 	const todayDateStr = toDateString(getIslamicDateMYT());
 	const todayDayNumber = todaysFeatured?.dayNumber ?? null;
 
-	const startDate = campaignByDay[1]?.featuredDate ?? `${year}-03-01`;
+	const startDate =
+		campaign.find((c) => c.dayNumber === 1)?.featuredDate ?? `${year}-03-01`;
+
+	// Upcoming days must not reach the client payload.
+	const campaignByDay = Object.fromEntries(
+		campaign
+			.filter((c) => c.featuredDate <= todayDateStr)
+			.map((c) => [c.dayNumber, c]),
+	) as Record<number, (typeof campaign)[number]>;
 
 	return (
 		<>

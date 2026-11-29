@@ -188,6 +188,12 @@ export async function POST(request: NextRequest) {
 	if (!city) {
 		return json({ status: "error", message: "City is required." }, 400);
 	}
+	if (sourceUrl && !z.httpUrl().safeParse(sourceUrl).success) {
+		return json(
+			{ status: "error", message: "sourceUrl must be an http(s) URL." },
+			400,
+		);
+	}
 
 	// --- Optional coordinates, both or neither
 	let coords: [number, number] | undefined;
@@ -335,7 +341,7 @@ export async function POST(request: NextRequest) {
 	// --- Upload QR image to R2
 	let qrImageUrl: string;
 	try {
-		qrImageUrl = await r2Storage.uploadFile(qrBuffer, qrImageFile.name);
+		qrImageUrl = await r2Storage.uploadFile(qrBuffer);
 	} catch (error) {
 		console.error("R2 upload failed:", error);
 		return json({ status: "error", message: "Failed to upload image." }, 500);

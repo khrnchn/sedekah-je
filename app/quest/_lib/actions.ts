@@ -204,7 +204,7 @@ export async function submitQuestAttempt(
 
 	let qrImageUrl: string;
 	try {
-		qrImageUrl = await r2Storage.uploadFile(qrBuffer, qrImageFile.name);
+		qrImageUrl = await r2Storage.uploadFile(qrBuffer);
 	} catch (error) {
 		console.error("Failed to upload quest QR image to R2:", error);
 		return {
