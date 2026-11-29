@@ -253,13 +253,14 @@ export const Header = ({ fluid = false }: HeaderProps = {}) => {
 				</nav>
 
 				<div className="ml-auto flex items-center gap-2">
-					<Button asChild variant="outline" size="icon">
-						<Link
-							href="/rawak"
-							aria-label="Sedekah rawak"
-							title="Sedekah rawak"
-						>
+					<Button
+						asChild
+						variant="outline"
+						className="size-10 p-0 lg:w-auto lg:gap-2 lg:px-3"
+					>
+						<Link href="/rawak" aria-label="Sedekah Rawak">
 							<Shuffle className="size-4" />
+							<span className="hidden lg:inline">Sedekah Rawak</span>
 						</Link>
 					</Button>
 					<ModeToggle />

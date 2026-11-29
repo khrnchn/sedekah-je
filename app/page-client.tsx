@@ -4,7 +4,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { findNearest, getDistance } from "geolib";
 import type { GeolibInputCoordinates } from "geolib/es/types";
 import { debounce } from "lodash-es";
-import { Info, LocateFixed, MapIcon, RotateCcw } from "lucide-react";
+import { Info, LocateFixed, MapIcon, RotateCcw, Shuffle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -614,7 +614,7 @@ export function PageClient({
 		"grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4";
 
 	return (
-		<div className="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+		<div className="mx-auto w-full max-w-7xl px-4 pb-28 sm:px-6 md:pb-16 lg:px-8">
 			<section className="flex flex-col gap-1.5 pb-1 pt-5 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:pt-8">
 				<h1 className="text-balance text-[26px] font-extrabold leading-[1.1] tracking-[-0.035em] text-foreground sm:text-4xl">
 					Imbas, sedekah, selesai.
@@ -839,6 +839,18 @@ export function PageClient({
 			</Drawer>
 
 			<ScrollToTopButton />
+
+			{/* Rawak is a signature feature; on phones it stays one thumb-tap away. */}
+			<Link
+				href="/rawak"
+				className={cn(
+					"fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-40 inline-flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95 md:hidden",
+					isSheetOpen && "pointer-events-none opacity-0",
+				)}
+			>
+				<Shuffle className="size-5" />
+				Sedekah Rawak
+			</Link>
 		</div>
 	);
 }

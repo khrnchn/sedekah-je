@@ -1,10 +1,18 @@
 import { ChevronRight } from "lucide-react";
 import moment from "moment-hijri";
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { getCurrentFridayCampaign } from "@/app/friday/_lib/queries";
+import {
+	type FridayCampaignFeature,
+	getCurrentFridayCampaign,
+} from "@/app/friday/_lib/queries";
 import { getQuestDistrictStats } from "@/app/quest/_lib/queries";
 import { getTodaysFeatured } from "@/app/ramadhan/_lib/queries";
+import type { PaymentOption } from "@/app/types/institutions";
+import QrCodeDisplay from "@/components/institution/qr-code-display";
+import { normalizeInstitutionCategory } from "@/lib/institution-categories";
+import { capitalizeWords } from "@/lib/utils";
 import RamadhanCountdown from "./ramadhan-countdown";
 
 export async function RamadhanBanner() {
@@ -24,14 +32,7 @@ export async function RamadhanBanner() {
 
 		const fridayFeatured = await getCurrentFridayCampaign();
 		if (fridayFeatured) {
-			return (
-				<BannerRow
-					href={`/${fridayFeatured.institutionCategory}/${fridayFeatured.institutionSlug}`}
-					label="QR Jumaat Pilihan"
-					title={`${fridayFeatured.institutionName}, ${fridayFeatured.institutionCity}`}
-					action="Lihat QR"
-				/>
-			);
+			return <FridayBanner feature={fridayFeatured} />;
 		}
 
 		// Sya'ban (Hijri month index 7) is the run-up month, so the countdown takes the slot back.
@@ -77,6 +78,90 @@ export async function RamadhanBanner() {
 	} catch {
 		return null;
 	}
+}
+
+export function FridayBanner({ feature }: { feature: FridayCampaignFeature }) {
+	const name = capitalizeWords(feature.institutionName);
+	const date = new Intl.DateTimeFormat("ms-MY", {
+		weekday: "long",
+		day: "numeric",
+		month: "short",
+		timeZone: "Asia/Kuala_Lumpur",
+	}).format(new Date(`${feature.featuredDate}T12:00:00+08:00`));
+	const supportedPayment = (feature.supportedPayment ?? []) as PaymentOption[];
+
+	return (
+		<Link
+			href={`/${normalizeInstitutionCategory(feature.institutionCategory)}/${feature.institutionSlug}`}
+			className="group relative grid grid-cols-[88px_minmax(0,1fr)] items-center gap-4 overflow-hidden rounded-xl border border-primary/40 bg-card p-3 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[104px_minmax(0,1fr)] sm:p-4 lg:max-w-4xl"
+		>
+			<GirihPattern />
+			<span className="relative">
+				{feature.qrContent ? (
+					<QrCodeDisplay
+						decorative
+						fluid
+						qrContent={feature.qrContent}
+						supportedPayment={supportedPayment}
+						className="rounded-sm"
+					/>
+				) : feature.qrImage ? (
+					<Image
+						src={feature.qrImage}
+						alt=""
+						width={104}
+						height={104}
+						className="aspect-square w-full rounded-sm bg-white object-cover object-top"
+					/>
+				) : null}
+			</span>
+			<span className="relative flex min-w-0 flex-col gap-1">
+				<span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+					<span className="rounded-full bg-primary px-2 py-0.5 font-bold text-primary-foreground">
+						QR Jumaat Pilihan
+					</span>
+					<span className="text-muted-foreground">{date}</span>
+				</span>
+				<span className="line-clamp-2 text-balance text-base font-extrabold leading-tight tracking-[-0.02em] text-foreground sm:text-lg">
+					{name}
+				</span>
+				<span className="truncate text-sm text-muted-foreground">
+					{capitalizeWords(feature.institutionCity)},{" "}
+					{capitalizeWords(feature.institutionState)}
+				</span>
+				<span className="mt-0.5 flex items-center gap-0.5 text-xs font-semibold text-primary">
+					Buka QR
+					<ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+				</span>
+			</span>
+		</Link>
+	);
+}
+
+// Khatam (8-point star) lattice: one star outline per cell, its tips joined to the
+// cell edges so neighbouring cells interlock into one continuous line pattern.
+function GirihPattern() {
+	return (
+		<svg
+			aria-hidden
+			className="pointer-events-none absolute inset-y-0 right-0 h-full w-3/4 text-primary opacity-25 [mask-image:linear-gradient(to_left,black_35%,transparent)] sm:w-1/2 sm:opacity-40"
+		>
+			<defs>
+				<pattern
+					id="friday-khatam"
+					width="64"
+					height="64"
+					patternUnits="userSpaceOnUse"
+				>
+					<g fill="none" stroke="currentColor" strokeWidth="1">
+						<polygon points="32.00,10.00 38.44,16.44 47.56,16.44 47.56,25.56 54.00,32.00 47.56,38.44 47.56,47.56 38.44,47.56 32.00,54.00 25.56,47.56 16.44,47.56 16.44,38.44 10.00,32.00 16.44,25.56 16.44,16.44 25.56,16.44" />
+						<path d="M32 0v10M32 54V64M0 32h10M54 32H64M0 0L16.44 16.44M64 0L47.56 16.44M0 64L16.44 47.56M64 64L47.56 47.56" />
+					</g>
+				</pattern>
+			</defs>
+			<rect width="100%" height="100%" fill="url(#friday-khatam)" />
+		</svg>
+	);
 }
 
 function BannerRow({

@@ -1,7 +1,7 @@
 "use client";
 
 import { QrCode, RotateCcw, Shuffle } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Institution as OldInstitution } from "@/app/types/institutions";
 import FilterState from "@/components/filter-state";
 import GetdoaFooter from "@/components/getdoa-footer";
@@ -18,7 +18,7 @@ import {
 } from "@/lib/institution-categories";
 import { categories } from "@/lib/institution-constants";
 import type { PublicInstitution } from "@/lib/queries/public-institution";
-import { removeDuplicateInstitutions } from "@/lib/utils";
+import { cn, removeDuplicateInstitutions } from "@/lib/utils";
 
 type Props = {
 	initialInstitutions: Array<PublicInstitution & { updatedAt: Date | null }>;
@@ -40,6 +40,19 @@ export function RawakClient({ initialInstitutions }: Props) {
 	>([]);
 	const [selectedState, setSelectedState] = useState<string>("");
 	const resultRef = useRef<HTMLDivElement>(null);
+	const inlineButtonRef = useRef<HTMLDivElement>(null);
+	const [isInlineButtonVisible, setIsInlineButtonVisible] = useState(true);
+
+	// The mobile bottom bar only appears once the main button scrolls out of view.
+	useEffect(() => {
+		const node = inlineButtonRef.current;
+		if (!node) return;
+		const observer = new IntersectionObserver(([entry]) =>
+			setIsInlineButtonVisible(entry.isIntersecting),
+		);
+		observer.observe(node);
+		return () => observer.disconnect();
+	}, []);
 
 	const institutions = useMemo(() => {
 		const adapted = initialInstitutions.map((inst) => ({
@@ -171,7 +184,10 @@ export function RawakClient({ initialInstitutions }: Props) {
 								</div>
 							</fieldset>
 
-							<div className="flex flex-col gap-2 sm:max-w-md">
+							<div
+								ref={inlineButtonRef}
+								className="flex flex-col gap-2 sm:max-w-md"
+							>
 								<Button
 									type="button"
 									size="lg"
@@ -234,6 +250,33 @@ export function RawakClient({ initialInstitutions }: Props) {
 				</PageSection>
 			</main>
 			<PageFooter />
+
+			{randomInstitution && (
+				<>
+					{/* Keeps the footer clear of the fixed bar below. */}
+					<div aria-hidden className="h-20 lg:hidden" />
+					<div
+						className={cn(
+							"fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur transition-transform duration-200 ease-out lg:hidden",
+							"pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]",
+							isInlineButtonVisible && "pointer-events-none translate-y-full",
+						)}
+						aria-hidden={isInlineButtonVisible}
+					>
+						<Button
+							type="button"
+							size="lg"
+							onClick={pickRandom}
+							disabled={filteredInstitutions.length === 0}
+							tabIndex={isInlineButtonVisible ? -1 : undefined}
+							className="h-12 w-full gap-2 text-base"
+						>
+							<Shuffle className="size-5" />
+							Jana lagi
+						</Button>
+					</div>
+				</>
+			)}
 		</>
 	);
 }
