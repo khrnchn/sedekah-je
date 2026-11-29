@@ -5,8 +5,8 @@ import { Header } from "@/components/shared/header";
 
 export const metadata: Metadata = {
 	alternates: { canonical: "/legal" },
-	title: "Legal",
-	description: "Privacy Policy and Terms of Service for sedekah.je",
+	title: "Privasi & Terma",
+	description: "Dasar privasi dan terma perkhidmatan sedekah.je",
 };
 
 export default function LegalPage() {

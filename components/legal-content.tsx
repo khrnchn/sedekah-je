@@ -10,65 +10,114 @@ export function LegalContent({ showTitle = true }: LegalContentProps) {
 		<main className="mx-auto w-full max-w-7xl px-4 pb-12 pt-5 sm:px-6 sm:pt-8 lg:px-8 lg:pb-16">
 			{showTitle && (
 				<PageHeader
-					title="Privacy & Terms"
-					description="Last updated: February 23, 2026"
+					title="Privasi & Terma"
+					description="Dikemas kini: 30 November 2026"
 					className="mb-8"
 				/>
 			)}
 
-			<div className="max-w-3xl space-y-8 text-sm leading-7 text-foreground/90 sm:text-base [&_h2]:text-lg [&_h2]:font-bold [&_h2]:tracking-[-0.015em] [&_h2]:text-foreground">
+			<div className="max-w-3xl space-y-8 text-sm leading-7 text-foreground/90 sm:text-base [&_h2]:text-lg [&_h2]:font-bold [&_h2]:tracking-[-0.015em] [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
 				<section className="space-y-2">
-					<h2>Privacy Policy</h2>
+					<h2>Dasar Privasi</h2>
 					<p>
-						SedekahJe collects limited account and usage data to operate the
-						service, improve product quality, and protect the platform.
+						sedekah.je mengumpul data yang terhad untuk menjalankan
+						perkhidmatan, menyemak QR yang dihantar dan melindungi platform.
+						Kami mematuhi Akta Perlindungan Data Peribadi 2010 (PDPA).
 					</p>
+					<p>Data yang kami proses:</p>
+					<ul>
+						<li>
+							Akaun: nama, e-mel dan gambar profil daripada log masuk Google.
+						</li>
+						<li>
+							Sumbangan: imej QR, butiran institusi, lokasi institusi dan
+							catatan yang anda hantar.
+						</li>
+						<li>
+							Teknikal: log pelayan dan maklumat pelayar seperti alamat IP.
+						</li>
+					</ul>
+				</section>
+
+				<section className="space-y-2">
+					<h2>Apa yang dipaparkan secara umum</h2>
 					<p>
-						We may process information such as name, email, profile image,
-						contribution records, and technical logs (for example browser, IP,
-						and request metadata).
+						Institusi yang diluluskan, termasuk imej QR dan lokasinya,
+						dipaparkan kepada semua. Carta Penghantar QR memaparkan nama
+						pertama, huruf awal nama akhir dan gambar profil anda bersama
+						bilangan QR yang diluluskan. E-mel anda tidak pernah dipaparkan.
 					</p>
+				</section>
+
+				<section className="space-y-2">
+					<h2>Pihak ketiga</h2>
 					<p>
-						We do not sell personal data. Data may be shared with infrastructure
-						providers used to run the service (for example hosting, database,
-						storage, analytics, and authentication providers).
+						Kami tidak menjual data peribadi. Data dikongsi hanya dengan
+						perkhidmatan yang diperlukan untuk menjalankan sedekah.je:
 					</p>
+					<ul>
+						<li>Google: log masuk akaun.</li>
+						<li>Cloudflare R2: penyimpanan imej QR.</li>
+						<li>
+							Google Gemini: membantu admin menyemak imej QR dan butiran
+							institusi yang dihantar.
+						</li>
+						<li>
+							Telegram: menghantar butiran penghantaran kepada admin untuk
+							semakan.
+						</li>
+						<li>
+							OpenStreetMap (Nominatim) dan Google Maps: menukar lokasi
+							institusi kepada alamat.
+						</li>
+						<li>MailerSend: e-mel pemberitahuan apabila QR anda diluluskan.</li>
+						<li>Umami: analitik trafik tanpa kuki pengiklanan.</li>
+					</ul>
+				</section>
+
+				<section className="space-y-2">
+					<h2>Hak anda</h2>
 					<p>
-						To request account/data deletion or privacy-related support, contact{" "}
+						Anda boleh meminta salinan data anda, membetulkannya, atau memadam
+						akaun anda dengan menghubungi{" "}
 						<Link href="mailto:ask@sedekah.je" className="text-primary">
 							ask@sedekah.je
 						</Link>
-						.
+						. Data akaun disimpan selagi akaun anda aktif. Institusi yang telah
+						diluluskan kekal dipaparkan kerana ia milik komuniti.
 					</p>
 				</section>
 
 				<section className="space-y-2">
-					<h2>Terms of Service</h2>
+					<h2>Terma Perkhidmatan</h2>
 					<p>
-						By using sedekah.je, you agree to use the service lawfully and not
-						abuse, disrupt, or attempt unauthorized access to the platform.
+						Dengan menggunakan sedekah.je, anda bersetuju untuk menggunakannya
+						secara sah dan tidak menyalahguna, mengganggu atau cuba mengakses
+						platform tanpa kebenaran.
 					</p>
 					<p>
-						Contributed content (including QR references and institution data)
-						must be accurate to the best of your knowledge. We may moderate,
-						update, or remove submissions at our discretion.
+						Kandungan yang anda hantar, termasuk kod QR dan butiran institusi,
+						mestilah tepat setakat pengetahuan anda. Kami boleh menyemak,
+						mengemas kini atau membuang penghantaran mengikut budi bicara kami.
 					</p>
 					<p>
-						The service is provided on an &quot;as is&quot; basis without
-						warranties. To the maximum extent permitted by law, SedekahJe is not
-						liable for indirect or consequential losses arising from use of the
-						service.
+						Kod QR disenaraikan oleh komuniti. Sentiasa semak nama penerima
+						dalam aplikasi bank anda sebelum membayar. Perkhidmatan ini
+						disediakan &quot;seadanya&quot; tanpa jaminan, dan setakat yang
+						dibenarkan oleh undang-undang, sedekah.je tidak bertanggungjawab
+						atas kerugian tidak langsung akibat penggunaannya.
 					</p>
 					<p>
-						These terms may be updated from time to time. Continued use after
-						changes means acceptance of the updated terms.
+						Terma ini boleh dikemas kini dari semasa ke semasa. Penggunaan
+						berterusan selepas perubahan bermakna anda menerima terma yang
+						dikemas kini.
 					</p>
 				</section>
 
 				<section className="space-y-2">
-					<h2>Contact</h2>
+					<h2>Hubungi kami</h2>
 					<p>
-						For legal, privacy, or compliance questions, contact{" "}
+						Untuk soalan undang-undang, privasi atau pematuhan, hubungi{" "}
 						<Link href="mailto:ask@sedekah.je" className="text-primary">
 							ask@sedekah.je
 						</Link>
