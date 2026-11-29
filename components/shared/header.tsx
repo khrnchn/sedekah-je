@@ -28,6 +28,14 @@ import {
 	DrawerHeader,
 	DrawerTitle,
 } from "@/components/ui/drawer";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
 import { signInWithGoogle } from "@/lib/auth-client";
 import { isCurrentGregorianYearRamadhanActive } from "@/lib/ramadhan";
@@ -265,17 +273,59 @@ export const Header = ({ fluid = false }: HeaderProps = {}) => {
 					</Button>
 					<ModeToggle />
 					{isAuthenticated ? (
-						<Button
-							variant="outline"
-							size="sm"
-							className="hidden h-10 gap-2 md:inline-flex"
-							onClick={() => setOpen(true)}
-						>
-							<User className="size-4" />
-							<span className="max-w-[12ch] truncate">
-								{user?.name?.split(" ")[0] || "Akaun"}
-							</span>
-						</Button>
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<Button
+									variant="outline"
+									size="sm"
+									className="hidden h-10 gap-2 md:inline-flex"
+								>
+									<User className="size-4" />
+									<span className="max-w-[12ch] truncate">
+										{user?.name?.split(" ")[0] || "Akaun"}
+									</span>
+								</Button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end" className="w-56">
+								<DropdownMenuLabel className="truncate">
+									{user?.name || "Akaun"}
+								</DropdownMenuLabel>
+								<OnboardingSambungButton
+									variant="ghost"
+									size="sm"
+									className="w-full justify-start"
+								/>
+								<DropdownMenuSeparator />
+								<DropdownMenuItem asChild>
+									<Link href="/my-contributions">
+										<LayoutDashboard className="mr-2 size-4" />
+										Submission Saya
+									</Link>
+								</DropdownMenuItem>
+								{isAdmin && (
+									<DropdownMenuItem asChild>
+										<Link href="/admin/dashboard">
+											<LayoutDashboard className="mr-2 size-4" />
+											Admin Panel
+										</Link>
+									</DropdownMenuItem>
+								)}
+								<DropdownMenuItem asChild>
+									<Link href="/faq">
+										<HelpCircle className="mr-2 size-4" />
+										Soalan Lazim
+									</Link>
+								</DropdownMenuItem>
+								<DropdownMenuSeparator />
+								<DropdownMenuItem
+									className="text-destructive focus:text-destructive"
+									onSelect={() => signOut()}
+								>
+									<LogOut className="mr-2 size-4" />
+									Log Keluar
+								</DropdownMenuItem>
+							</DropdownMenuContent>
+						</DropdownMenu>
 					) : (
 						<Button
 							variant="default"
