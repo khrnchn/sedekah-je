@@ -46,10 +46,10 @@ export const extendedInstitutionFormClientSchema = z.object({
 	// Database fields from institutions table
 	name: z.string().min(1, "Nama institusi diperlukan"),
 	category: z.enum(categories, {
-		errorMap: () => ({ message: "Sila pilih kategori" }),
+		error: "Sila pilih kategori",
 	}),
 	state: z.enum(states, {
-		errorMap: () => ({ message: "Sila pilih negeri" }),
+		error: "Sila pilih negeri",
 	}),
 	city: z.string().min(1, "Bandar diperlukan"),
 	address: z.string().optional(),
@@ -68,8 +68,7 @@ export const extendedInstitutionFormClientSchema = z.object({
 	lon: longitudeString,
 });
 
-// Slug is generated after validation. drizzle-zod builds on zod/v4, so refine
-// through callbacks instead of mixing in schemas from the v3 `z` above.
+// Slug is generated after validation.
 export const institutionFormServerSchema = createInsertSchema(institutions, {
 	name: (schema) => schema.min(1, "Nama institusi diperlukan"),
 	city: (schema) => schema.min(1, "Bandar diperlukan"),
