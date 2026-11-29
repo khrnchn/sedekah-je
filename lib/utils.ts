@@ -21,6 +21,28 @@ export function cn(...inputs: ClassValue[]) {
 	return twMerge(clsx(inputs));
 }
 
+// power do atif
+export const capitalizeWords = (str: string): string => {
+	return str.replace(/\S+/g, (word) => {
+		// Kalau semua huruf besar atau huruf besar dengan titik (contoh: "IIUM", "W.P."), biar je
+		if (/^[A-Z]+$/.test(word) || (/^[A-Z.]+$/.test(word) && word.length > 1))
+			return word;
+		// Kalau ada dalam kurungan (contoh: "(abc)"), apply the function recursively
+		if (word.startsWith("(") && word.endsWith(")")) {
+			const inner = word.slice(1, -1);
+			return capitalizeWords(inner);
+		}
+		// Kalau ada dash (contoh: "an-nur"), capitalize kedua-dua belah perkataan
+		if (word.includes("-"))
+			return word
+				.split("-")
+				.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+				.join("-");
+		// Default capitalization
+		return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+	});
+};
+
 /**
  * Converts a string to a URL-friendly slug
  * @param str Input string

@@ -50,33 +50,15 @@ import {
 	getInstitutionCategoryLabel,
 	normalizeInstitutionCategory,
 } from "@/lib/institution-categories";
-import { paymentBrands } from "@/lib/payment-brands";
-import { cn, slugify } from "@/lib/utils";
+import {
+	copyCanvasToClipboard,
+	downloadCanvas,
+	renderQrCanvas,
+} from "@/lib/qr-image";
+import { capitalizeWords, cn, slugify } from "@/lib/utils";
 import { ClaimModal } from "./claim-modal";
 import { EmbedDialog } from "./embed-dialog";
 import QrCodeDisplay from "./qr-code-display";
-
-// power do atif
-const capitalizeWords = (str: string): string => {
-	return str.replace(/\S+/g, (word) => {
-		// Kalau semua huruf besar atau huruf besar dengan titik (contoh: "IIUM", "W.P."), biar je
-		if (/^[A-Z]+$/.test(word) || (/^[A-Z.]+$/.test(word) && word.length > 1))
-			return word;
-		// Kalau ada dalam kurungan (contoh: "(abc)"), apply the function recursively
-		if (word.startsWith("(") && word.endsWith(")")) {
-			const inner = word.slice(1, -1);
-			return capitalizeWords(inner);
-		}
-		// Kalau ada dash (contoh: "an-nur"), capitalize kedua-dua belah perkataan
-		if (word.includes("-"))
-			return word
-				.split("-")
-				.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-				.join("-");
-		// Default capitalization
-		return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-	});
-};
 
 const formatDistance = (distanceInMeter?: number): string | null => {
 	if (!distanceInMeter) return null;
@@ -87,15 +69,6 @@ const formatDistance = (distanceInMeter?: number): string | null => {
 
 	return `${Math.round(distanceInMeter)} m`;
 };
-
-const CLIPBOARD_WRITE_TIMEOUT_MS = 12_000;
-
-const paymentLogoMap = {
-	duitnow: "/icons/duitnow.png",
-	tng: "/icons/tng.png",
-	boost: "/icons/boost.png",
-	toyyibpay: "/icons/toyyibpay-wordmark.png",
-} as const;
 
 const InstitutionCard = forwardRef<
 	HTMLDivElement,
@@ -170,272 +143,18 @@ const InstitutionCard = forwardRef<
 			setHasMounted(true);
 		}, []);
 
-		const createImage = (options: { src: string }) => {
-			const img = document.createElement("img");
-			img.crossOrigin = "anonymous";
-			if (options.src) {
-				img.src = options.src;
-			}
-			return img;
-		};
-
-		const loadImage = (src: string) =>
-			new Promise<HTMLImageElement>((resolve, reject) => {
-				const img = createImage({ src });
-				img.onload = () => resolve(img);
-				img.onerror = reject;
+		const getQrCanvas = () =>
+			renderQrCanvas({
+				svg: qrContent ? printRef.current?.querySelector("svg") : null,
+				qrImage,
+				name: capitalizedName,
+				supportedPayment,
 			});
-
-		const canvasToBlob = (
-			canvas: HTMLCanvasElement,
-			type = "image/png",
-			quality = 1,
-		) =>
-			new Promise<Blob>((resolve, reject) => {
-				canvas.toBlob(
-					(blob) => {
-						if (blob) {
-							resolve(blob);
-						} else {
-							reject(new Error("Unable to create image blob"));
-						}
-					},
-					type,
-					quality,
-				);
-			});
-
-		const withTimeout = async <T,>(
-			promise: Promise<T>,
-			message: string,
-			timeoutMs = CLIPBOARD_WRITE_TIMEOUT_MS,
-		) => {
-			let timeoutId: number | undefined;
-
-			try {
-				return await Promise.race([
-					promise,
-					new Promise<never>((_resolve, reject) => {
-						timeoutId = window.setTimeout(
-							() => reject(new Error(message)),
-							timeoutMs,
-						);
-					}),
-				]);
-			} finally {
-				if (timeoutId !== undefined) {
-					window.clearTimeout(timeoutId);
-				}
-			}
-		};
-
-		const writePngBlobToClipboard = async (pngBlob: Blob) => {
-			if (!navigator.clipboard?.write || !("ClipboardItem" in window)) {
-				throw new Error("Image clipboard is not supported");
-			}
-
-			await withTimeout(
-				navigator.clipboard.write([
-					new ClipboardItem({
-						[pngBlob.type]: pngBlob,
-					}),
-				]),
-				"Clipboard write timed out",
-			);
-		};
-
-		const drawContainedImage = (
-			ctx: CanvasRenderingContext2D,
-			img: HTMLImageElement,
-			x: number,
-			y: number,
-			width: number,
-			height: number,
-		) => {
-			const ratio = Math.min(
-				width / img.naturalWidth,
-				height / img.naturalHeight,
-			);
-			const drawWidth = img.naturalWidth * ratio;
-			const drawHeight = img.naturalHeight * ratio;
-			ctx.drawImage(
-				img,
-				x + (width - drawWidth) / 2,
-				y + (height - drawHeight) / 2,
-				drawWidth,
-				drawHeight,
-			);
-		};
-
-		const renderQrContentToCanvas = async () => {
-			const payment = supportedPayment?.[0];
-			const brand = payment ? paymentBrands[payment] : undefined;
-			const svg = printRef.current?.querySelector("svg");
-
-			if (!svg) {
-				throw new Error("QR SVG unavailable");
-			}
-
-			const canvas = document.createElement("canvas");
-			const size = 600;
-			const qrCardSize = 350;
-			const qrSize = 250;
-			const ctx = canvas.getContext("2d");
-
-			canvas.width = size;
-			canvas.height = size;
-
-			if (!ctx) {
-				throw new Error("Canvas context unavailable");
-			}
-
-			ctx.fillStyle = "#ffffff";
-			ctx.fillRect(0, 0, size, size);
-
-			ctx.fillStyle = "#111827";
-			ctx.font = "700 18px sans-serif";
-			ctx.textAlign = "center";
-			ctx.fillText("SedekahJe", size / 2, 92);
-
-			const cardX = (size - qrCardSize) / 2;
-			const cardY = 125;
-			const radius = 24;
-			ctx.fillStyle = brand?.color ?? "#e5e7eb";
-			ctx.beginPath();
-			ctx.roundRect(cardX, cardY, qrCardSize, qrCardSize, radius);
-			ctx.fill();
-
-			if (payment && paymentLogoMap[payment]) {
-				try {
-					const logo = await loadImage(paymentLogoMap[payment]);
-					const logoWidth = payment === "toyyibpay" ? 118 : 58;
-					const logoHeight = 58;
-					const logoX = (size - logoWidth) / 2;
-					const logoY = cardY + 8;
-
-					ctx.fillStyle = "#ffffff";
-					ctx.beginPath();
-					ctx.roundRect(
-						logoX - 8,
-						logoY - 4,
-						logoWidth + 16,
-						logoHeight + 8,
-						999,
-					);
-					ctx.fill();
-
-					if (payment !== "tng" && payment !== "toyyibpay") {
-						ctx.fillStyle = brand?.color ?? "#e5e7eb";
-						ctx.beginPath();
-						ctx.arc(
-							size / 2,
-							logoY + logoHeight / 2,
-							logoHeight / 2,
-							0,
-							Math.PI * 2,
-						);
-						ctx.fill();
-					}
-
-					drawContainedImage(ctx, logo, logoX, logoY, logoWidth, logoHeight);
-				} catch (error) {
-					console.error("QR logo render error:", error);
-				}
-			}
-
-			const qrBackgroundSize = 282;
-			const qrBackgroundX = (size - qrBackgroundSize) / 2;
-			const qrBackgroundY = cardY + 52;
-			ctx.fillStyle = "#ffffff";
-			ctx.beginPath();
-			ctx.roundRect(
-				qrBackgroundX,
-				qrBackgroundY,
-				qrBackgroundSize,
-				qrBackgroundSize,
-				12,
-			);
-			ctx.fill();
-
-			const qrClone = svg.cloneNode(true) as SVGElement;
-			qrClone.setAttribute("width", String(qrSize));
-			qrClone.setAttribute("height", String(qrSize));
-			for (const element of Array.from(qrClone.querySelectorAll("*"))) {
-				const fill = element.getAttribute("fill");
-				if (fill && fill !== "none" && fill.toLowerCase() !== "#ffffff") {
-					element.setAttribute("fill", brand?.color ?? "#111827");
-				}
-			}
-
-			const serializedSvg = new XMLSerializer().serializeToString(qrClone);
-			const svgBlob = new Blob([serializedSvg], {
-				type: "image/svg+xml;charset=utf-8",
-			});
-			const svgUrl = window.URL.createObjectURL(svgBlob);
-
-			try {
-				const qrImageEl = await loadImage(svgUrl);
-				ctx.drawImage(
-					qrImageEl,
-					(size - qrSize) / 2,
-					qrBackgroundY + (qrBackgroundSize - qrSize) / 2,
-					qrSize,
-					qrSize,
-				);
-			} finally {
-				window.URL.revokeObjectURL(svgUrl);
-			}
-
-			ctx.fillStyle = "#111827";
-			ctx.font = "700 20px sans-serif";
-			ctx.textAlign = "center";
-			const maxTextWidth = 500;
-			let displayName = capitalizedName;
-			while (
-				ctx.measureText(displayName).width > maxTextWidth &&
-				displayName.length > 12
-			) {
-				displayName = `${displayName.slice(0, -2)}...`;
-			}
-			ctx.fillText(displayName, size / 2, 535);
-
-			return canvas;
-		};
-		const copyCanvasToClipboard = async (canvas: HTMLCanvasElement) => {
-			const pngBlob = await canvasToBlob(canvas);
-			await writePngBlobToClipboard(pngBlob);
-		};
-
-		const copyImg = async (src: string) => {
-			const res = await fetch(src);
-			const imgBlob = await res.blob();
-			const objectUrl = window.URL.createObjectURL(imgBlob);
-
-			try {
-				const imageEl = await loadImage(objectUrl);
-				const canvas = document.createElement("canvas");
-				canvas.width = imageEl.naturalWidth;
-				canvas.height = imageEl.naturalHeight;
-				const ctx = canvas.getContext("2d");
-				if (!ctx) {
-					throw new Error("Canvas context unavailable");
-				}
-				ctx.drawImage(imageEl, 0, 0);
-				await copyCanvasToClipboard(canvas);
-			} finally {
-				window.URL.revokeObjectURL(objectUrl);
-			}
-		};
 
 		const handleCopyQr = async () => {
 			const toastId = toast.loading("Menyalin kod QR...");
 			try {
-				if (qrContent) {
-					const canvas = await renderQrContentToCanvas();
-					await copyCanvasToClipboard(canvas);
-				} else {
-					await copyImg(qrImage);
-				}
+				await copyCanvasToClipboard(await getQrCanvas());
 				toast.success("Berjaya menyalin kod QR ke papan klip.", {
 					id: toastId,
 				});
@@ -452,38 +171,9 @@ const InstitutionCard = forwardRef<
 			setIsDownloading(true);
 			setDownloadStage("Menyediakan kod QR...");
 			try {
-				let canvas: HTMLCanvasElement;
-
-				if (qrContent) {
-					canvas = await renderQrContentToCanvas();
-				} else {
-					setDownloadStage("Mengambil gambar kod QR...");
-					const imageEl = createImage({ src: qrImage });
-					const { promise, resolve, reject } = Promise.withResolvers<
-						Event | string
-					>();
-					imageEl.onload = resolve;
-					imageEl.onerror = reject;
-					await promise;
-					const imageCanvas = document.createElement("canvas");
-					imageCanvas.width = imageEl.naturalWidth;
-					imageCanvas.height = imageEl.naturalHeight;
-					const ctx = imageCanvas.getContext("2d");
-					if (!ctx) {
-						throw new Error("Canvas context unavailable");
-					}
-					ctx.drawImage(imageEl, 0, 0);
-					canvas = imageCanvas;
-				}
-
+				const canvas = await getQrCanvas();
 				setDownloadStage("Menyediakan fail untuk dimuat turun...");
-				const data = canvas.toDataURL("image/png");
-				const link = document.createElement("a");
-				link.href = data;
-				link.download = `sedekahje-${resolvedSlug}.png`;
-				document.body.appendChild(link);
-				link.click();
-				document.body.removeChild(link);
+				downloadCanvas(canvas, `sedekahje-${resolvedSlug}.png`);
 				toast.success("Berjaya memuat turun kod QR.");
 			} catch (error) {
 				console.error("Download error:", error);
