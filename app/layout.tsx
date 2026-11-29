@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Poppins } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { headers } from "next/headers";
 import Script from "next/script";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -12,7 +12,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
-const poppins = Poppins({ weight: ["400", "700", "900"], subsets: ["latin"] });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"] });
 const PWA_THEME_COLOR = "#007d70";
 const PWA_BACKGROUND_COLOR = "#f2fafb";
 
@@ -152,7 +152,7 @@ export default async function RootLayout({
 	if (pathname?.startsWith("/embed/")) {
 		return (
 			<html lang="ms" suppressHydrationWarning>
-				<body className={cn("bg-transparent", poppins.className)}>
+				<body className={cn("bg-transparent", jakarta.className)}>
 					{children}
 				</body>
 			</html>
@@ -191,7 +191,7 @@ export default async function RootLayout({
 			<body
 				className={cn(
 					"bg-background transition-colors duration-200 ease-in-out overscroll-y-none",
-					poppins.className,
+					jakarta.className,
 				)}
 			>
 				<NuqsAdapter>
