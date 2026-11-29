@@ -6,7 +6,7 @@ export type ApprovalSendResult =
 
 const responseSchema = z.object({
 	statusCode: z.number(),
-	headers: z.record(z.unknown()).optional(),
+	headers: z.record(z.string(), z.unknown()).optional(),
 	body: z.unknown().optional(),
 });
 

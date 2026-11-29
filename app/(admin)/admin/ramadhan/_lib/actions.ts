@@ -18,7 +18,7 @@ export async function saveCampaign(input: SaveCampaignInput) {
 
 	const parsed = saveCampaignSchema.safeParse(input);
 	if (!parsed.success) {
-		throw new Error(parsed.error.errors.map((e) => e.message).join(", "));
+		throw new Error(parsed.error.issues.map((e) => e.message).join(", "));
 	}
 
 	const { year, startDate, days } = parsed.data;

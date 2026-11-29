@@ -42,9 +42,9 @@ export const env = createEnv({
 			.string()
 			.url()
 			.refine((value) => {
-				const url = new URL(value);
+				const url = URL.parse(value);
 				return (
-					url.protocol === "https:" &&
+					url?.protocol === "https:" &&
 					!url.username &&
 					!url.password &&
 					!url.search &&
