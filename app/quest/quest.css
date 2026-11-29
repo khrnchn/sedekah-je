@@ -1,128 +1,18 @@
-@font-face {
-	font-family: "Quest Geist";
-	src: url("/fonts/geist/Geist-Regular.ttf") format("truetype");
-	font-weight: 400;
-	font-display: swap;
-}
-@font-face {
-	font-family: "Quest Geist";
-	src: url("/fonts/geist/Geist-Medium.ttf") format("truetype");
-	font-weight: 500;
-	font-display: swap;
-}
-@font-face {
-	font-family: "Quest Geist";
-	src: url("/fonts/geist/Geist-SemiBold.ttf") format("truetype");
-	font-weight: 600;
-	font-display: swap;
-}
-@font-face {
-	font-family: "Quest Geist";
-	src: url("/fonts/geist/Geist-Bold.ttf") format("truetype");
-	font-weight: 700;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Quest Merriweather";
-	src: url("/fonts/merriweather/merriweather-latin-400-normal.woff2")
-		format("woff2");
-	font-weight: 400;
-	font-display: swap;
-}
-@font-face {
-	font-family: "Quest Merriweather";
-	src: url("/fonts/merriweather/merriweather-latin-700-normal.woff2")
-		format("woff2");
-	font-weight: 700;
-	font-display: swap;
-}
-
-/* Portalled dialogs carry the same route-local tokens as the page. */
-/* Light follows the Vintage Paper preset on a cream ground; dark follows Dark Matter. */
+/* Quest inherits the site theme; it only adds status inks and base type. */
 .quest-surface,
 .quest-portal {
-	--background: 0.985 0.012 92;
-	--foreground: 0.153 0.006 107.1;
-	--card: 0.993 0.006 92;
-	--card-foreground: 0.153 0.006 107.1;
-	--popover: 0.993 0.006 92;
-	--popover-foreground: 0.153 0.006 107.1;
-	--primary: 0.555 0.163 48.998;
-	--primary-foreground: 0.987 0.022 95.277;
-	--secondary: 0.95 0.016 92;
-	--secondary-foreground: 0.228 0.013 107.4;
-	--muted: 0.952 0.016 92;
-	--muted-foreground: 0.5 0.03 107.3;
-	--accent: 0.952 0.016 92;
-	--accent-foreground: 0.228 0.013 107.4;
-	--border: 0.89 0.02 95;
-	--input: 0.86 0.022 95;
-	--ring: 0.555 0.163 48.998;
-	--radius: 0.25rem;
-	/* Status inks: green for an approved QR, amber for missing or in review. */
-	--quest-ink-qr: #0f6b4f;
-	--quest-ink-review: #b4610f;
-	--quest-display: "Quest Merriweather", Georgia, serif;
-	--font-heading: "Quest Merriweather";
-	--font-body: "Quest Geist";
-	font-family: "Quest Geist", sans-serif;
+	/* Status inks: teal for an approved QR, amber for missing or in review. */
+	--quest-ink-qr: oklch(var(--primary));
+	--quest-ink-review: oklch(0.6 0.13 70);
 	color: oklch(var(--foreground));
 	font-size: 14px;
 	-webkit-font-smoothing: antialiased;
-	font-synthesis: none;
 	scrollbar-color: oklch(var(--border)) transparent;
 	scrollbar-width: thin;
 }
 .dark .quest-surface,
 .dark .quest-portal {
-	--background: 0.148 0.004 228.8;
-	--foreground: 0.987 0.002 197.1;
-	--card: 0.218 0.008 223.9;
-	--card-foreground: 0.987 0.002 197.1;
-	--popover: 0.218 0.008 223.9;
-	--popover-foreground: 0.987 0.002 197.1;
-	--primary: 0.62 0.15 52;
-	--primary-foreground: 0.148 0.004 228.8;
-	--secondary: 0.275 0.011 216.9;
-	--secondary-foreground: 0.987 0.002 197.1;
-	--muted: 0.24 0.011 216.9;
-	--muted-foreground: 0.723 0.014 214.4;
-	--accent: 0.275 0.011 216.9;
-	--accent-foreground: 0.987 0.002 197.1;
-	--border: 0.28 0.011 220;
-	--input: 0.33 0.011 220;
-	--ring: 0.72 0.15 60;
-	--quest-ink-qr: #5fd3a5;
-	--quest-ink-review: #f2b552;
-}
-/* Faint paper fibre on light surfaces; the map and dark theme stay clean. */
-.quest-surface {
-	--quest-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.3 0 0 0 0 0.18 0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-	background-image: var(--quest-paper);
-}
-/* Higher specificity than the later background shorthands, so only the image layer is added. */
-.quest-surface
-:is(
-	.quest-header,
-	.quest-board,
-	.quest-board-tools,
-	.quest-detail,
-	.quest-map-dock
-) {
-	background-image: var(--quest-paper);
-}
-.dark .quest-surface,
-.dark
-	.quest-surface
-	:is(
-		.quest-header,
-		.quest-board,
-		.quest-board-tools,
-		.quest-detail,
-		.quest-map-dock
-	) {
-	background-image: none;
+	--quest-ink-review: oklch(0.8 0.12 78);
 }
 .quest-surface ::selection,
 .quest-portal ::selection {
@@ -152,7 +42,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	color: oklch(var(--background));
 }
 .quest-title {
@@ -161,7 +51,6 @@
 	min-width: 0;
 }
 .quest-title h1 {
-	font-family: var(--quest-display);
 	font-weight: 700;
 	line-height: 1.3;
 }
@@ -207,7 +96,7 @@
 	align-items: center;
 	justify-content: center;
 	color: oklch(var(--muted-foreground));
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 }
 .quest-theme-button:hover {
 	background: oklch(var(--muted));
@@ -255,7 +144,7 @@
 	transform: translateX(-50%);
 	background: oklch(var(--background));
 	border: 1px solid oklch(var(--border));
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	overflow: hidden;
 }
 .quest-map-legend {
@@ -270,7 +159,7 @@
 	flex: 1;
 	min-width: 0;
 	height: 44px;
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	color: oklch(var(--muted-foreground));
 }
 .quest-map-legend button:hover,
@@ -305,7 +194,6 @@
 	margin-bottom: 20px;
 }
 .quest-board-heading h2 {
-	font-family: var(--quest-display);
 	font-size: 20px;
 	letter-spacing: -0.01em;
 	font-weight: 700;
@@ -354,7 +242,7 @@
 	gap: 16px;
 	padding: 14px 8px;
 	text-align: left;
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	transition: background 140ms;
 }
 .quest-board-row:hover,
@@ -468,7 +356,7 @@
 	min-height: 168px;
 	padding: 10px 10px 12px;
 	text-align: center;
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	border: 1px solid oklch(var(--border));
 	background: oklch(var(--card));
 	transition:
@@ -545,7 +433,6 @@
 }
 .quest-stamp-ink text {
 	fill: currentColor;
-	font-family: "Quest Geist", sans-serif;
 	font-size: 9.5px;
 	font-weight: 700;
 	letter-spacing: 0.14em;
@@ -613,7 +500,6 @@
 	background: oklch(var(--background));
 }
 .quest-detail h2 {
-	font-family: var(--quest-display);
 	font-weight: 700;
 	line-height: 1.3;
 }
@@ -632,7 +518,7 @@
 	justify-content: center;
 	width: 44px;
 	height: 44px;
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	color: oklch(var(--muted-foreground));
 }
 .quest-detail-close:hover {
@@ -743,7 +629,7 @@
 
 .quest-submit-dialog {
 	width: calc(100% - 32px);
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 }
 .quest-portal > button:last-child {
 	top: 8px;
@@ -805,7 +691,7 @@
 .quest-theme-button,
 .quest-leaderboard-trigger {
 	color: oklch(var(--muted-foreground));
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 }
 .quest-navigation {
 	min-height: 64px;
@@ -816,13 +702,13 @@
 .quest-view-tabs {
 	gap: 2px;
 	padding: 3px;
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	background: oklch(var(--muted));
 }
 .quest-view-tab {
 	height: 44px;
 	min-width: 80px;
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	font-size: 12px;
 }
 .quest-view-tab.is-active {
@@ -901,10 +787,9 @@
 }
 .quest-map-container .leaflet-tooltip {
 	border: 1px solid oklch(var(--border));
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	background: oklch(var(--background));
 	color: oklch(var(--foreground));
-	font-family: "Quest Geist", sans-serif;
 	font-size: 11px;
 	box-shadow: none;
 	padding: 7px 10px;
@@ -1055,7 +940,7 @@
 		width: auto;
 		max-height: 56dvh;
 		border: 1px solid oklch(var(--border));
-		border-radius: 4px;
+		border-radius: calc(var(--radius) - 2px);
 		overflow: hidden;
 	}
 	.quest-detail-scroll {
@@ -1145,7 +1030,6 @@
 	align-items: center;
 	justify-content: center;
 	color: oklch(var(--foreground));
-	font-family: "Quest Geist", sans-serif;
 	line-height: 1;
 }
 .quest-cluster-count strong {
@@ -1275,7 +1159,7 @@
 	height: 44px;
 	padding: 0 12px;
 	border: 1px solid oklch(var(--border));
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	background: oklch(var(--background));
 	color: oklch(var(--muted-foreground));
 	font-size: 11px;
@@ -1378,7 +1262,7 @@
 	gap: 4px;
 	min-height: 44px;
 	padding: 0 8px;
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	color: oklch(var(--foreground));
 	font-weight: 500;
 }
@@ -1419,7 +1303,7 @@
 }
 .quest-map-container .leaflet-control-zoom {
 	border: 1px solid oklch(var(--border));
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	box-shadow: none;
 	overflow: hidden;
 }
@@ -1456,7 +1340,7 @@
 	height: 44px;
 	flex-shrink: 0;
 	margin-left: -10px;
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	color: oklch(var(--foreground));
 }
 .quest-back:hover {
@@ -1501,7 +1385,7 @@
 	min-height: 56px;
 	margin-bottom: 20px;
 	padding: 10px 16px;
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	background: oklch(var(--primary));
 	color: oklch(var(--primary-foreground));
 }
@@ -1538,7 +1422,6 @@
 	margin-top: 24px;
 }
 .quest-overview-heading h2 {
-	font-family: var(--quest-display);
 	font-size: 20px;
 	font-weight: 700;
 	letter-spacing: -0.01em;
@@ -1550,7 +1433,7 @@
 	height: 44px;
 	padding: 0 14px;
 	border: 1px solid oklch(var(--border));
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	font-size: 12px;
 	font-weight: 500;
 }
@@ -1575,7 +1458,7 @@
 	gap: 8px;
 	min-height: 72px;
 	padding: 14px 8px;
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	transition: background 140ms;
 }
 .quest-district-row:hover {
@@ -1616,7 +1499,7 @@
 	gap: 6px;
 	padding: 6px 10px;
 	border: 1px solid oklch(var(--border));
-	border-radius: 4px;
+	border-radius: calc(var(--radius) - 2px);
 	background: oklch(var(--background));
 	color: oklch(var(--muted-foreground));
 	font-size: 10px;
@@ -1625,7 +1508,7 @@
 .quest-overview-legend-ramp {
 	width: 56px;
 	height: 6px;
-	border-radius: 3px;
+	border-radius: calc(var(--radius) - 4px);
 	background: linear-gradient(
 		to right,
 		rgb(5 150 105 / 6%),
@@ -1646,7 +1529,6 @@
 	font-variant-numeric: tabular-nums;
 }
 .quest-rank:is([data-rank="1"], [data-rank="2"], [data-rank="3"]) {
-	font-family: var(--quest-display);
 	font-weight: 700;
 	color: var(--quest-medal);
 	border: 1.5px solid var(--quest-medal);
@@ -1686,4 +1568,66 @@
 	height: 16px;
 	mask: url("/masjid.svg") center / contain no-repeat;
 	background: var(--quest-ink-qr);
+}
+
+/* Headings follow the site type: heavy weight, tight tracking. */
+.quest-surface
+:is(
+	.quest-title h1,
+	.quest-board-heading h2,
+	.quest-detail h2,
+	.quest-overview h2
+),
+.quest-portal :is(h2, h3) {
+	font-weight: 800;
+	letter-spacing: -0.025em;
+}
+/* Sits under the site header, so the Quest bar stays compact and aligned to the page gutters. */
+.quest-topbar {
+	height: 56px;
+	padding-inline: max(16px, env(safe-area-inset-left, 0px));
+}
+@media (min-width: 640px) {
+	.quest-topbar {
+		padding-inline: 24px;
+	}
+}
+@media (min-width: 1024px) {
+	.quest-topbar {
+		padding-inline: 32px;
+	}
+}
+.quest-title h1 {
+	font-size: 18px;
+	line-height: 1.2;
+}
+/* Desktop: title, view tabs, progress and actions share one row under the site header. */
+@media (min-width: 768px) {
+	.quest-header:has(.quest-navigation) {
+		display: flex;
+		align-items: center;
+		gap: 20px;
+		height: 56px;
+		padding-inline: 24px;
+	}
+	.quest-header:has(.quest-navigation) .quest-topbar {
+		display: contents;
+	}
+	.quest-header:has(.quest-navigation) .quest-navigation {
+		order: 2;
+		flex: 1;
+		min-height: 0;
+		padding: 0;
+		border: 0;
+		gap: 20px;
+	}
+	.quest-header:has(.quest-navigation) .quest-header-actions {
+		order: 3;
+		margin-left: 0;
+	}
+}
+@media (min-width: 1024px) {
+	.quest-header:has(.quest-navigation) {
+		padding-inline: 32px;
+	}
 }

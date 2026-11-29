@@ -1,16 +1,7 @@
 "use client";
 
-import {
-	ChevronLeft,
-	Grid2X2,
-	List,
-	Map as MapIcon,
-	Moon,
-	Sun,
-} from "lucide-react";
-import Image from "next/image";
+import { ChevronLeft, Grid2X2, List, Map as MapIcon } from "lucide-react";
 import Link from "next/link";
-import { useTheme } from "next-themes";
 import type { QuestLeaderboardEntry, QuestStats } from "@/app/quest/_lib/types";
 import type { QuestView } from "@/app/quest/_lib/url-state";
 import { cn } from "@/lib/utils";
@@ -37,7 +28,6 @@ export default function QuestHeader({
 	view,
 	onViewChange,
 }: QuestHeaderProps) {
-	const { resolvedTheme, setTheme } = useTheme();
 	const pct = stats.total > 0 ? (stats.hasQr / stats.total) * 100 : 0;
 
 	return (
@@ -51,26 +41,12 @@ export default function QuestHeader({
 				>
 					<ChevronLeft size={20} aria-hidden />
 				</Link>
-				<Link href="/" aria-label="Sedekah Je home" className="quest-brand">
-					<Image src="/masjid.svg" width={36} height={36} alt="" />
-				</Link>
 				<div className="quest-title">
 					<h1>{districtName}</h1>
 					<span className="quest-district">Mosque Quest, Selangor</span>
 				</div>
 				<div className="quest-header-actions">
 					<QuestLeaderboard leaderboard={leaderboard} scope={districtName} />
-					<button
-						type="button"
-						className="quest-theme-button"
-						aria-label="Toggle light or dark theme"
-						onClick={() =>
-							setTheme(resolvedTheme === "dark" ? "light" : "dark")
-						}
-					>
-						<Sun size={17} className="dark:hidden" />
-						<Moon size={17} className="hidden dark:block" />
-					</button>
 				</div>
 			</div>
 			<div className="quest-navigation">

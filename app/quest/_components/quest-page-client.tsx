@@ -15,6 +15,7 @@ import {
 	type QuestView,
 	questPath,
 } from "@/app/quest/_lib/url-state";
+import { Header } from "@/components/shared/header";
 import QuestBoard from "./quest-board";
 import QuestCard from "./quest-card";
 import QuestGrid from "./quest-grid";
@@ -110,6 +111,7 @@ export default function QuestPageClient({
 			lang="en"
 			className="quest-surface flex h-dvh w-full flex-col bg-background"
 		>
+			<Header fluid />
 			<QuestHeader
 				districtName={district.name}
 				stats={stats}

@@ -2,15 +2,14 @@
 
 import "../quest.css";
 
-import { ArrowRight, Loader2, LocateFixed, Moon, Sun } from "lucide-react";
+import { ArrowRight, Loader2, LocateFixed } from "lucide-react";
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import type { QuestLeaderboardEntry } from "@/app/quest/_lib/types";
 import { LAST_DISTRICT_KEY } from "@/app/quest/_lib/url-state";
+import { Header } from "@/components/shared/header";
 import { Skeleton } from "@/components/ui/skeleton";
 import QuestLeaderboard from "./quest-leaderboard";
 
@@ -37,7 +36,6 @@ export default function QuestOverview({
 	leaderboard,
 }: QuestOverviewProps) {
 	const router = useRouter();
-	const { resolvedTheme, setTheme } = useTheme();
 	const [lastDistrict, setLastDistrict] = useState<{
 		slug: string;
 		name: string;
@@ -93,28 +91,15 @@ export default function QuestOverview({
 			lang="en"
 			className="quest-surface flex h-dvh w-full flex-col bg-background"
 		>
+			<Header fluid />
 			<header className="quest-header shrink-0">
 				<div className="quest-topbar">
-					<Link href="/" aria-label="Sedekah Je home" className="quest-brand">
-						<Image src="/masjid.svg" width={36} height={36} alt="" priority />
-					</Link>
 					<div className="quest-title">
 						<h1>Mosque Quest</h1>
 						<span className="quest-district">Selangor</span>
 					</div>
 					<div className="quest-header-actions">
 						<QuestLeaderboard leaderboard={leaderboard} scope="Selangor" />
-						<button
-							type="button"
-							className="quest-theme-button"
-							aria-label="Toggle light or dark theme"
-							onClick={() =>
-								setTheme(resolvedTheme === "dark" ? "light" : "dark")
-							}
-						>
-							<Sun size={17} className="dark:hidden" />
-							<Moon size={17} className="hidden dark:block" />
-						</button>
 					</div>
 				</div>
 			</header>
