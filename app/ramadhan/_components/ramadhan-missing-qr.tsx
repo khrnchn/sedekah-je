@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { questPath } from "@/app/quest/_lib/url-state";
@@ -94,7 +94,10 @@ export function RamadhanMissingQr({
 	return (
 		<section
 			aria-labelledby="ramadhan-missing-qr-title"
-			className={cn("rounded-xl border border-border bg-card p-4", className)}
+			className={cn(
+				"rounded-xl border border-border bg-card p-4 sm:p-5",
+				className,
+			)}
 		>
 			<div className="flex items-start justify-between gap-4">
 				<div className="min-w-0">
@@ -104,36 +107,42 @@ export function RamadhanMissingQr({
 					>
 						Masjid berdekatan belum ada QR
 					</h2>
-					<p className="mt-1 max-w-[52ch] text-sm text-muted-foreground">
+					<p className="mt-1.5 max-w-[52ch] text-sm leading-relaxed text-muted-foreground">
 						Anda berada di Selangor. Bantu lengkapkan kod QR untuk masjid
 						berhampiran.
 					</p>
 				</div>
 				<Link
 					href="/quest"
-					className="group inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-primary"
+					className="group inline-flex shrink-0 items-center gap-0.5 rounded-md text-xs font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
 				>
 					Lihat Quest
 					<ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
 				</Link>
 			</div>
 
-			<ul className="mt-3 divide-y divide-border/70">
+			<ul className="mt-4 flex flex-col gap-0.5 border-t border-border/60 pt-2">
 				{nearest.map((mosque) => (
 					<li key={mosque.id}>
 						<Link
 							href={questPath(mosque.districtSlug, "board", mosque.id)}
-							className="group flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
+							className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						>
+							<span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+								<MapPin className="size-4" aria-hidden />
+							</span>
 							<span className="min-w-0 flex-1">
 								<span className="block truncate text-sm font-semibold text-foreground">
 									{mosque.name}
 								</span>
-								<span className="block text-xs text-muted-foreground">
+								<span className="mt-0.5 block truncate text-xs text-muted-foreground">
 									{mosque.district} · {STATUS_LABEL[mosque.status]}
 								</span>
 							</span>
-							<ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+							<ChevronRight
+								className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+								aria-hidden
+							/>
 						</Link>
 					</li>
 				))}

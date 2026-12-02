@@ -3,7 +3,7 @@
 import { ChevronRight, Moon } from "lucide-react";
 import moment from "moment-hijri";
 import Link from "next/link";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { calculateSunsetTime } from "@/lib/utils/sunset";
 import { getUserLocation, type Location } from "@/lib/utils/timezone";
 
@@ -120,11 +120,7 @@ function calculateRamadanStatus(
 	};
 }
 
-export default function RamadhanCountdown({
-	missingQr,
-}: {
-	missingQr?: ReactNode;
-}) {
+export default function RamadhanCountdown() {
 	// Get user location from timezone (synchronous, no permission needed)
 	const location = useMemo(() => getUserLocation(), []);
 
@@ -186,7 +182,6 @@ export default function RamadhanCountdown({
 					aria-hidden
 				/>
 			</Link>
-			{missingQr}
 		</div>
 	);
 }

@@ -54,7 +54,8 @@ November redesign.
    - 30 rows for 2027 are curated by hand in `/admin/ramadhan`. Nobody has
      done this yet. Needed at least a week before the start date.
 3. **Missing-QR block.**
-   - Shown on `/ramadhan` and in the countdown state of the banner.
+   - Shown on `/ramadhan`. The homepage banner keeps only the countdown; a
+     list of mosques there crowded the hero.
    - Only runs when the Permissions API reports location as already granted.
      It never prompts. If the API is unavailable, the block stays hidden.
    - If the position is inside Selangor, show the nearest 1 to 3 Quest mosques
@@ -80,7 +81,7 @@ November redesign.
 
 ## Left to the builder
 
-- Exact copy, placement inside the countdown card and page.
+- Exact copy and placement inside `/ramadhan`.
 - Selangor bounding box values, and whether Putrajaya and KL are excluded
   (Quest already cuts Putrajaya out of Sepang).
 - Tests for the 2027 window and the nearest-missing selection.

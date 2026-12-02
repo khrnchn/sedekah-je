@@ -8,11 +8,7 @@ import {
 	getCurrentFridayCampaign,
 } from "@/app/friday/_lib/queries";
 import { getQuestDistrictStats } from "@/app/quest/_lib/queries";
-import { RamadhanMissingQr } from "@/app/ramadhan/_components/ramadhan-missing-qr";
-import {
-	getMissingQrMosques,
-	getTodaysFeatured,
-} from "@/app/ramadhan/_lib/queries";
+import { getTodaysFeatured } from "@/app/ramadhan/_lib/queries";
 import type { PaymentOption } from "@/app/types/institutions";
 import QrCodeDisplay from "@/components/institution/qr-code-display";
 import { normalizeInstitutionCategory } from "@/lib/institution-categories";
@@ -22,17 +18,6 @@ import RamadhanCountdown from "./ramadhan-countdown";
 
 export async function RamadhanBanner() {
 	try {
-		const countdownWithMissingQr = async () => {
-			const mosques = await getMissingQrMosques();
-			return (
-				<RamadhanCountdown
-					missingQr={
-						<RamadhanMissingQr mosques={mosques} className="sm:max-w-2xl" />
-					}
-				/>
-			);
-		};
-
 		const featured = await getTodaysFeatured();
 		if (featured) {
 			return (
@@ -55,13 +40,13 @@ export async function RamadhanBanner() {
 		// the slot back. Use the MYT Islamic date so the server timezone cannot
 		// shift the month at midnight.
 		if (moment(getIslamicDateMYT()).iMonth() === 7) {
-			return countdownWithMissingQr();
+			return <RamadhanCountdown />;
 		}
 
 		const stats = await getQuestDistrictStats();
 		const total = stats.reduce((sum, d) => sum + d.total, 0);
 		const hasQr = stats.reduce((sum, d) => sum + d.hasQr, 0);
-		if (total === 0 || hasQr >= total) return countdownWithMissingQr();
+		if (total === 0 || hasQr >= total) return <RamadhanCountdown />;
 		const percent = Math.round((hasQr / total) * 100);
 
 		return (
