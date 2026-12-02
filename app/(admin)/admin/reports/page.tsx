@@ -7,7 +7,7 @@ import {
 	type QrReportStatus,
 	qrReportStatuses,
 } from "@/lib/features/qr-report/reasons";
-import { getQrReports } from "./_lib/queries";
+import { getQrReports, QR_REPORTS_PAGE_SIZE } from "./_lib/queries";
 import { ReportsTable } from "./reports-table";
 
 const statusTabs: { value: QrReportStatus; label: string }[] = [
@@ -23,12 +23,24 @@ function parseStatus(value: string | string[] | undefined): QrReportStatus {
 		: "open";
 }
 
+function parseBefore(value: string | string[] | undefined) {
+	const raw = Array.isArray(value) ? value[0] : value;
+	const parsed = Number.parseInt(raw ?? "", 10);
+	return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
 export default async function ReportsPage(props: {
 	searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
 	const searchParams = await props.searchParams;
 	const status = parseStatus(searchParams.status);
-	const reports = await getQrReports(status);
+	const before = parseBefore(searchParams.before);
+	const reports = await getQrReports(status, before);
+	const oldestId = reports.at(-1)?.id;
+	const olderHref =
+		reports.length === QR_REPORTS_PAGE_SIZE && oldestId
+			? `/admin/reports?status=${status}&before=${oldestId}`
+			: null;
 
 	return (
 		<SidebarProvider>
@@ -58,6 +70,22 @@ export default async function ReportsPage(props: {
 							))}
 						</div>
 						<ReportsTable reports={reports} status={status} />
+						{(before || olderHref) && (
+							<div className="flex flex-wrap items-center justify-center gap-2">
+								{before && (
+									<Button asChild variant="outline" size="sm">
+										<Link href={`/admin/reports?status=${status}`}>
+											Kembali ke terbaru
+										</Link>
+									</Button>
+								)}
+								{olderHref && (
+									<Button asChild variant="outline" size="sm">
+										<Link href={olderHref}>Laporan lebih lama</Link>
+									</Button>
+								)}
+							</div>
+						)}
 					</div>
 				</AdminLayout>
 			</SidebarInset>

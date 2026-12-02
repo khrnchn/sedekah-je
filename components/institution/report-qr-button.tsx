@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, Flag, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,13 +33,18 @@ export function ReportQrButton({ institutionId, institutionName }: Props) {
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [isSubmitted, setIsSubmitted] = useState(false);
 	const [wasDuplicate, setWasDuplicate] = useState(false);
+	// Closing the dialog starts a new session; a late response from the old
+	// one must not repopulate the fresh form with a success state.
+	const sessionRef = useRef(0);
 
 	const reset = () => {
+		sessionRef.current += 1;
 		setReason(null);
 		setNote("");
 		setHoneypot("");
 		setIsSubmitted(false);
 		setWasDuplicate(false);
+		setIsSubmitting(false);
 	};
 
 	const handleOpenChange = (next: boolean) => {
@@ -51,6 +56,7 @@ export function ReportQrButton({ institutionId, institutionName }: Props) {
 		event.preventDefault();
 		if (!reason) return;
 
+		const session = sessionRef.current;
 		setIsSubmitting(true);
 		try {
 			const response = await fetch("/api/reports", {
@@ -69,17 +75,25 @@ export function ReportQrButton({ institutionId, institutionName }: Props) {
 			} | null;
 
 			if (!response.ok) {
-				toast.error(data?.error ?? "Gagal menghantar laporan. Cuba lagi.");
+				if (sessionRef.current === session) {
+					toast.error(data?.error ?? "Gagal menghantar laporan. Cuba lagi.");
+				}
 				return;
 			}
+
+			if (sessionRef.current !== session) return;
 
 			setWasDuplicate(Boolean(data?.duplicate));
 			setIsSubmitted(true);
 		} catch (error) {
 			console.error("Report QR error:", error);
-			toast.error("Gagal menghantar laporan. Cuba lagi.");
+			if (sessionRef.current === session) {
+				toast.error("Gagal menghantar laporan. Cuba lagi.");
+			}
 		} finally {
-			setIsSubmitting(false);
+			if (sessionRef.current === session) {
+				setIsSubmitting(false);
+			}
 		}
 	};
 

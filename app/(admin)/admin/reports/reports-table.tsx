@@ -75,7 +75,7 @@ export function ReportsTable({ reports, status }: Props) {
 							</TableCell>
 							<TableCell className="max-w-[280px]">
 								{report.note ? (
-									<p className="line-clamp-3 whitespace-pre-wrap text-sm text-muted-foreground">
+									<p className="whitespace-pre-wrap text-sm text-muted-foreground">
 										{report.note}
 									</p>
 								) : (

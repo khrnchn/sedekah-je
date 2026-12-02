@@ -1,10 +1,11 @@
-import { and, count, eq, gte } from "drizzle-orm";
+import { and, count, eq, gte, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { institutions } from "@/db/institutions";
 import { qrReports } from "@/db/qr_reports";
+import { checkReportRequestLimit } from "@/lib/features/qr-report/rate-limit";
 import { qrReportSchema } from "@/lib/features/qr-report/validations";
 
 /** Signed-in reporters may file this many reports in a rolling day. */
@@ -17,6 +18,14 @@ function json(body: Record<string, unknown>, status = 200) {
 		status,
 		headers: { "Cache-Control": "no-store" },
 	});
+}
+
+/** Railway and Cloudflare put the client first in x-forwarded-for. */
+function clientAddress(request: NextRequest) {
+	const forwarded = request.headers.get("x-forwarded-for");
+	return (
+		forwarded?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || null
+	);
 }
 
 export async function POST(request: NextRequest) {
@@ -39,6 +48,16 @@ export async function POST(request: NextRequest) {
 		return json({ ok: true });
 	}
 
+	// Throttle before touching the database. Skipped when the proxy supplies
+	// no address, so a misconfigured deployment does not share one bucket.
+	const address = clientAddress(request);
+	if (address && !checkReportRequestLimit(address)) {
+		return json(
+			{ error: "Terlalu banyak laporan. Sila cuba lagi sebentar lagi." },
+			429,
+		);
+	}
+
 	const [institution] = await db
 		.select({ id: institutions.id })
 		.from(institutions)
@@ -55,54 +74,76 @@ export async function POST(request: NextRequest) {
 	}
 
 	const windowStart = new Date(Date.now() - DUPLICATE_WINDOW_MS);
-
-	const [duplicate] = await db
-		.select({ id: qrReports.id })
-		.from(qrReports)
-		.where(
-			and(
-				eq(qrReports.institutionId, institutionId),
-				eq(qrReports.reason, reason),
-				eq(qrReports.status, "open"),
-				gte(qrReports.createdAt, windowStart),
-			),
-		)
-		.limit(1);
-
-	if (duplicate) {
-		return json({ ok: true, duplicate: true });
-	}
-
 	const session = await auth.api.getSession({ headers: await headers() });
 	const reporterId = session?.user.id ?? null;
 
-	if (reporterId) {
-		const [{ value }] = await db
-			.select({ value: count() })
+	const outcome = await db.transaction(async (tx) => {
+		// Serialize identical reports so two concurrent requests cannot both
+		// queue the same problem. Locks are taken in a fixed order to avoid
+		// deadlocks: institution+reason first, then reporter.
+		await tx.execute(
+			sql`select pg_advisory_xact_lock(hashtext(${`qr-report:${institutionId}:${reason}`}))`,
+		);
+
+		const [duplicate] = await tx
+			.select({ id: qrReports.id })
 			.from(qrReports)
 			.where(
 				and(
-					eq(qrReports.reporterId, reporterId),
+					eq(qrReports.institutionId, institutionId),
+					eq(qrReports.reason, reason),
+					eq(qrReports.status, "open"),
 					gte(qrReports.createdAt, windowStart),
 				),
+			)
+			.limit(1);
+
+		if (duplicate) {
+			return { duplicate: true as const };
+		}
+
+		if (reporterId) {
+			await tx.execute(
+				sql`select pg_advisory_xact_lock(hashtext(${`qr-report-user:${reporterId}`}))`,
 			);
 
-		if (value >= REPORTS_PER_DAY) {
-			return json(
-				{
-					error: "Anda telah mencapai had laporan harian. Sila cuba lagi esok.",
-				},
-				429,
-			);
+			const [{ value }] = await tx
+				.select({ value: count() })
+				.from(qrReports)
+				.where(
+					and(
+						eq(qrReports.reporterId, reporterId),
+						gte(qrReports.createdAt, windowStart),
+					),
+				);
+
+			if (value >= REPORTS_PER_DAY) {
+				return { limited: true as const };
+			}
 		}
+
+		await tx.insert(qrReports).values({
+			institutionId,
+			reason,
+			note: note?.trim() ? note.trim() : null,
+			reporterId,
+		});
+
+		return { ok: true as const };
+	});
+
+	if ("duplicate" in outcome) {
+		return json({ ok: true, duplicate: true });
 	}
 
-	await db.insert(qrReports).values({
-		institutionId,
-		reason,
-		note: note?.trim() ? note.trim() : null,
-		reporterId,
-	});
+	if ("limited" in outcome) {
+		return json(
+			{
+				error: "Anda telah mencapai had laporan harian. Sila cuba lagi esok.",
+			},
+			429,
+		);
+	}
 
 	return json({ ok: true }, 201);
 }

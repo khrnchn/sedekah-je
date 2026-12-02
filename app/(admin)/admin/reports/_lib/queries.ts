@@ -1,4 +1,4 @@
-import { count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, lt } from "drizzle-orm";
 import { db } from "@/db";
 import { institutions, qrReports, users } from "@/db/schema";
 import { requireAdminSession } from "@/lib/auth-helpers";
@@ -39,8 +39,15 @@ export type QrReportRow = {
 	createdAt: Date;
 };
 
-export async function getQrReports(status: QrReportStatus) {
+export const QR_REPORTS_PAGE_SIZE = 50;
+
+export async function getQrReports(status: QrReportStatus, beforeId?: number) {
 	await requireAdminSession();
+
+	const conditions = [eq(qrReports.status, status)];
+	if (beforeId) {
+		conditions.push(lt(qrReports.id, beforeId));
+	}
 
 	return db
 		.select({
@@ -58,7 +65,7 @@ export async function getQrReports(status: QrReportStatus) {
 		.from(qrReports)
 		.innerJoin(institutions, eq(qrReports.institutionId, institutions.id))
 		.leftJoin(users, eq(qrReports.reporterId, users.id))
-		.where(eq(qrReports.status, status))
-		.orderBy(desc(qrReports.createdAt), desc(qrReports.id))
-		.limit(200);
+		.where(and(...conditions))
+		.orderBy(desc(qrReports.id))
+		.limit(QR_REPORTS_PAGE_SIZE);
 }
