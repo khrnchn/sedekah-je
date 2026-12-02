@@ -40,6 +40,7 @@ import { ClaimModal } from "./claim-modal";
 import { EmbedDialog } from "./embed-dialog";
 import QrCodeDisplay from "./qr-code-display";
 import { ReportQrButton } from "./report-qr-button";
+import { SaveInstitutionButton } from "./save-button";
 
 const paymentLogos = {
 	duitnow: { src: "/icons/duitnow.png", label: "DuitNow", width: 20 },
@@ -139,9 +140,25 @@ export function InstitutionQrPanel({
 
 	return (
 		<div className={cn("flex flex-col", className)}>
-			<Title className="text-balance text-xl font-bold leading-tight tracking-[-0.02em] text-foreground">
-				{displayName}
-			</Title>
+			<div className="flex items-start justify-between gap-2">
+				<Title className="text-balance text-xl font-bold leading-tight tracking-[-0.02em] text-foreground">
+					{displayName}
+				</Title>
+				<SaveInstitutionButton
+					institution={{
+						slug: resolvedSlug,
+						name: displayName,
+						category: normalizedCategory,
+						city,
+						state,
+						qrContent: qrContent ?? null,
+						qrImage: qrImage || null,
+						supportedPayment:
+							supportedPayment.length > 0 ? supportedPayment : null,
+					}}
+					className="-mr-2 -mt-1 h-8 w-8"
+				/>
+			</div>
 			<p
 				data-cat={normalizedCategory}
 				className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"

@@ -2,6 +2,7 @@
 
 import {
 	BarChart,
+	Bookmark,
 	HeartHandshake,
 	HelpCircle,
 	Home,
@@ -49,6 +50,11 @@ const links = [
 		icon: Home,
 	},
 	{
+		name: "Simpan",
+		href: "/simpan",
+		icon: Bookmark,
+	},
+	{
 		name: "Submission Saya",
 		href: "/my-contributions",
 		icon: LayoutDashboard,
@@ -77,6 +83,7 @@ const links = [
 
 const publicLinks = [
 	{ name: "Laman Utama", href: "/", icon: Home },
+	{ name: "Simpan", href: "/simpan", icon: Bookmark },
 	{ name: "Hantar QR", href: "/contribute", icon: HeartHandshake },
 	{ name: "Quest", href: "/quest", icon: MapPinned },
 	{ name: "Carta Penghantar QR", href: "/leaderboard", icon: BarChart },
@@ -105,7 +112,10 @@ export const Header = ({ fluid = false }: HeaderProps = {}) => {
 		.filter((link) => showRamadhanLink || link.href !== "/ramadhan");
 	const desktopLinks: NavLinkItem[] = publicLinks.filter(
 		(link) =>
-			link.href !== "/" && (showRamadhanLink || link.href !== "/ramadhan"),
+			link.href !== "/" &&
+			// Simpan gets its own compact icon control on the right.
+			link.href !== "/simpan" &&
+			(showRamadhanLink || link.href !== "/ramadhan"),
 	);
 
 	const handleSignOut = async () => {
@@ -261,6 +271,16 @@ export const Header = ({ fluid = false }: HeaderProps = {}) => {
 				</nav>
 
 				<div className="ml-auto flex items-center gap-2">
+					<Button
+						asChild
+						variant="outline"
+						className="size-10 p-0 lg:w-auto lg:gap-2 lg:px-3"
+					>
+						<Link href="/simpan" aria-label="Institusi disimpan">
+							<Bookmark className="size-4" />
+							<span className="hidden lg:inline">Simpan</span>
+						</Link>
+					</Button>
 					<Button
 						asChild
 						variant="outline"
