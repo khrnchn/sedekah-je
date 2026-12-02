@@ -39,6 +39,7 @@ import { capitalizeWords, cn, slugify } from "@/lib/utils";
 import { ClaimModal } from "./claim-modal";
 import { EmbedDialog } from "./embed-dialog";
 import QrCodeDisplay from "./qr-code-display";
+import { ReportQrButton } from "./report-qr-button";
 
 const paymentLogos = {
 	duitnow: { src: "/icons/duitnow.png", label: "DuitNow", width: 20 },
@@ -294,23 +295,26 @@ export function InstitutionQrPanel({
 				)}
 			</div>
 
-			{!isAuthLoading && isAuthenticated && (
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					onClick={handleClaimClick}
-					disabled={isCheckingClaim}
-					className="mt-2 gap-1.5 self-center text-xs text-muted-foreground"
-				>
-					{isCheckingClaim ? (
-						<Loader2 className="size-3.5 animate-spin" />
-					) : (
-						<User className="size-3.5" />
-					)}
-					Tuntut institusi ini
-				</Button>
-			)}
+			<div className="mt-2 flex flex-wrap items-center justify-center gap-x-1">
+				<ReportQrButton institutionId={id} institutionName={name} />
+				{!isAuthLoading && isAuthenticated && (
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						onClick={handleClaimClick}
+						disabled={isCheckingClaim}
+						className="gap-1.5 text-xs text-muted-foreground"
+					>
+						{isCheckingClaim ? (
+							<Loader2 className="size-3.5 animate-spin" />
+						) : (
+							<User className="size-3.5" />
+						)}
+						Tuntut institusi ini
+					</Button>
+				)}
+			</div>
 
 			<ClaimModal
 				open={showClaimModal}
