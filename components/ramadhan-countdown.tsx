@@ -1,8 +1,9 @@
 "use client";
 
+import { ChevronRight, Moon } from "lucide-react";
 import moment from "moment-hijri";
-import { useEffect, useMemo, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import Link from "next/link";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { calculateSunsetTime } from "@/lib/utils/sunset";
 import { getUserLocation, type Location } from "@/lib/utils/timezone";
 
@@ -119,7 +120,11 @@ function calculateRamadanStatus(
 	};
 }
 
-export default function RamadhanCountdown() {
+export default function RamadhanCountdown({
+	missingQr,
+}: {
+	missingQr?: ReactNode;
+}) {
 	// Get user location from timezone (synchronous, no permission needed)
 	const location = useMemo(() => getUserLocation(), []);
 
@@ -150,35 +155,49 @@ export default function RamadhanCountdown() {
 
 	// Show countdown before Ramadan
 	return (
-		<Card className="relative overflow-hidden border-accent/40 bg-accent/15">
-			<div className="absolute inset-0 opacity-20 ramadhan-bg" />
-			<CardContent className="relative p-4 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6">
-				<span className="text-sm text-muted-foreground">
-					Ramadan bermula dalam:
+		<div className="flex flex-col gap-2 sm:max-w-2xl">
+			<Link
+				href="/ramadhan"
+				className="group flex items-center gap-3 overflow-hidden rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:border-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			>
+				<span
+					aria-hidden
+					className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"
+				>
+					<Moon className="size-4" />
 				</span>
-				<div className="flex items-center gap-4 sm:gap-6">
-					{status.days > 0 && (
-						<span className="flex items-baseline gap-1">
-							<span className="text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
-								{status.days}
-							</span>
-							<span className="text-xs text-muted-foreground">hari</span>
-						</span>
-					)}
-					<span className="flex items-baseline gap-1">
-						<span className="text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
-							{status.hours}
-						</span>
-						<span className="text-xs text-muted-foreground">jam</span>
+				<span className="min-w-0 flex-1">
+					<span className="block text-xs text-muted-foreground">
+						Kempen 30 Hari 30 QR
 					</span>
-					<span className="flex items-baseline gap-1">
-						<span className="text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
-							{status.minutes}
+					<span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm font-semibold text-foreground">
+						Ramadan bermula dalam
+						<span className="flex items-baseline gap-2.5">
+							{status.days > 0 && (
+								<CountdownUnit value={status.days} label="hari" />
+							)}
+							<CountdownUnit value={status.hours} label="jam" />
+							<CountdownUnit value={status.minutes} label="minit" />
 						</span>
-						<span className="text-xs text-muted-foreground">minit</span>
 					</span>
-				</div>
-			</CardContent>
-		</Card>
+				</span>
+				<ChevronRight
+					className="size-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5"
+					aria-hidden
+				/>
+			</Link>
+			{missingQr}
+		</div>
+	);
+}
+
+function CountdownUnit({ value, label }: { value: number; label: string }) {
+	return (
+		<span className="flex items-baseline gap-0.5">
+			<span className="text-lg font-bold tabular-nums text-foreground">
+				{value}
+			</span>
+			<span className="text-xs font-normal text-muted-foreground">{label}</span>
+		</span>
 	);
 }

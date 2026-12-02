@@ -21,7 +21,11 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { getRamadhanDate } from "@/lib/ramadhan";
+import {
+	getRamadhanDate,
+	getRamadhanWindowForGregorianYear,
+	toDateString,
+} from "@/lib/ramadhan";
 import { cn } from "@/lib/utils";
 import { saveCampaign } from "../_lib/actions";
 import { InstitutionPicker } from "./institution-picker";
@@ -48,6 +52,14 @@ type CampaignManagerProps = {
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: 11 }, (_, i) => CURRENT_YEAR - 2 + i);
+
+function resolveStartDate(year: number, campaign: CampaignDayRow[]): string {
+	const saved = campaign[0]?.featuredDate;
+	if (saved) return saved;
+
+	const window = getRamadhanWindowForGregorianYear(year);
+	return window ? toDateString(window.startDate) : `${year}-03-01`;
+}
 
 function buildDaysFromExisting(
 	startDateStr: string,
@@ -76,11 +88,7 @@ export function CampaignManager({
 }: CampaignManagerProps) {
 	const router = useRouter();
 
-	// Derive start date from first campaign day if available
-	const defaultStartDate =
-		initialCampaign.length > 0
-			? (initialCampaign[0]?.featuredDate ?? `${initialYear}-03-01`)
-			: `${initialYear}-03-01`;
+	const defaultStartDate = resolveStartDate(initialYear, initialCampaign);
 
 	const [year, setYear] = useState(initialYear);
 	const [startDate, setStartDate] = useState(defaultStartDate);
@@ -138,10 +146,7 @@ export function CampaignManager({
 	// Sync when initialYear changes (e.g. user switched year via URL)
 	useEffect(() => {
 		setYear(initialYear);
-		const defaultStart =
-			initialCampaign.length > 0
-				? (initialCampaign[0]?.featuredDate ?? `${initialYear}-03-01`)
-				: `${initialYear}-03-01`;
+		const defaultStart = resolveStartDate(initialYear, initialCampaign);
 		setStartDate(defaultStart);
 		setDays(buildDaysFromExisting(defaultStart, initialCampaign));
 	}, [initialYear, initialCampaign]);

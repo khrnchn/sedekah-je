@@ -5,6 +5,7 @@ export type QuestMosqueView = {
 	id: number;
 	name: string;
 	address: string | null;
+	district: string;
 	coords: [number, number] | null;
 	status: QuestStatus;
 	pendingAttempts: number;

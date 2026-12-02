@@ -13,6 +13,7 @@ const make = (
 	id,
 	name,
 	address,
+	district: "Petaling",
 	coords,
 	status,
 	pendingAttempts: 0,

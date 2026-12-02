@@ -11,8 +11,13 @@ import {
 	toDateString,
 } from "@/lib/ramadhan";
 import { RamadhanCalendar } from "./_components/ramadhan-calendar";
+import { RamadhanMissingQr } from "./_components/ramadhan-missing-qr";
 import { RamadhanTodayCard } from "./_components/ramadhan-today-card";
-import { getCampaignByYear, getTodaysFeatured } from "./_lib/queries";
+import {
+	getCampaignByYear,
+	getMissingQrMosques,
+	getTodaysFeatured,
+} from "./_lib/queries";
 
 const BASE_URL = "https://sedekah.je";
 
@@ -37,9 +42,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RamadhanPage() {
 	const year = getTodayMYT().getFullYear();
 
-	const [campaign, todaysFeatured] = await Promise.all([
+	const [campaign, todaysFeatured, missingQrMosques] = await Promise.all([
 		getCampaignByYear(year),
 		getTodaysFeatured(),
+		getMissingQrMosques(),
 	]);
 
 	const todayDateStr = toDateString(getIslamicDateMYT());
@@ -70,6 +76,8 @@ export default async function RamadhanPage() {
 					{todaysFeatured && (
 						<RamadhanTodayCard featured={todaysFeatured} baseUrl={BASE_URL} />
 					)}
+
+					<RamadhanMissingQr mosques={missingQrMosques} />
 
 					<section
 						aria-labelledby="ramadhan-calendar"

@@ -2,9 +2,12 @@
 
 import { and, eq } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
+import { getQuestMosques } from "@/app/quest/_lib/queries";
 import { db } from "@/db";
 import { institutions, ramadhanCampaigns } from "@/db/schema";
+import { districtByName } from "@/lib/features/quest/districts";
 import { getIslamicDateMYT, toDateString } from "@/lib/ramadhan";
+import type { MissingQrMosque } from "./missing-qr";
 
 export type RamadhanCampaignDay = {
 	id: number;
@@ -132,4 +135,30 @@ const getTodaysFeaturedInternal = (dateStr: string) =>
 export async function getTodaysFeatured() {
 	const dateStr = toDateString(getIslamicDateMYT());
 	return getTodaysFeaturedInternal(dateStr);
+}
+
+/**
+ * Quest mosques that still need a QR, trimmed to what the location-gated
+ * Ramadhan block needs. The underlying Quest query is cached for 5 minutes and
+ * tied to the `quest-mosques` tag.
+ */
+export async function getMissingQrMosques(): Promise<MissingQrMosque[]> {
+	const mosques = await getQuestMosques(null);
+
+	return mosques.flatMap((mosque) => {
+		if (mosque.status === "has_qr" || !mosque.coords) return [];
+		const district = districtByName(mosque.district);
+		if (!district) return [];
+
+		return [
+			{
+				id: mosque.id,
+				name: mosque.name,
+				district: district.name,
+				districtSlug: district.slug,
+				coords: mosque.coords,
+				status: mosque.status,
+			},
+		];
+	});
 }

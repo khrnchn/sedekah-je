@@ -1,4 +1,5 @@
 import type { QuestMosqueView } from "@/app/quest/_lib/types";
+import { haversineKm } from "@/lib/features/quest/nearest";
 import type { QuestStatus } from "@/lib/features/quest/rules";
 
 const STATUS_ORDER: Record<QuestStatus, number> = {
@@ -6,16 +7,6 @@ const STATUS_ORDER: Record<QuestStatus, number> = {
 	in_review: 1,
 	has_qr: 2,
 };
-
-function haversineKm(a: [number, number], b: [number, number]) {
-	const toRad = (deg: number) => (deg * Math.PI) / 180;
-	const dLat = toRad(b[0] - a[0]);
-	const dLon = toRad(b[1] - a[1]);
-	const h =
-		Math.sin(dLat / 2) ** 2 +
-		Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLon / 2) ** 2;
-	return 2 * 6371 * Math.asin(Math.sqrt(h));
-}
 
 export function filterAndSortMosques(
 	mosques: QuestMosqueView[],

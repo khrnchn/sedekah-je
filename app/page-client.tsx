@@ -523,7 +523,27 @@ export function PageClient({
 		if (autoLocateEligibleRef.current) return;
 		autoLocateEligibleRef.current = true;
 
-		getLocation({ fromAuto: true });
+		// Never prompt on first paint: only auto-locate when the browser already
+		// has permission. Tapping the locate button still asks when needed.
+		let cancelled = false;
+		const autoLocate = async () => {
+			if (!("permissions" in navigator)) return;
+			try {
+				const permission = await navigator.permissions.query({
+					name: "geolocation",
+				});
+				if (permission.state !== "granted" || cancelled) return;
+			} catch {
+				return;
+			}
+			getLocation({ fromAuto: true });
+		};
+
+		void autoLocate();
+
+		return () => {
+			cancelled = true;
+		};
 	}, [committedQuery, selectedCategories, selectedState, getLocation]);
 
 	useEffect(() => {

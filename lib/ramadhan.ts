@@ -32,14 +32,14 @@ export function toDateString(d: Date): string {
 /**
  * Get today's date in Asia/Kuala_Lumpur timezone.
  */
-export function getTodayMYT(): Date {
+export function getTodayMYT(now: Date = new Date()): Date {
 	const formatter = new Intl.DateTimeFormat("en-CA", {
 		timeZone: TIMEZONE,
 		year: "numeric",
 		month: "2-digit",
 		day: "2-digit",
 	});
-	const parts = formatter.formatToParts(new Date());
+	const parts = formatter.formatToParts(now);
 	const year = Number(parts.find((p) => p.type === "year")?.value ?? 0);
 	const month = Number(parts.find((p) => p.type === "month")?.value ?? 1) - 1;
 	const day = Number(parts.find((p) => p.type === "day")?.value ?? 1);
@@ -51,7 +51,7 @@ export function getTodayMYT(): Date {
  * In the Islamic calendar, the new day begins at Maghrib (~7pm).
  * So after 7pm MYT, this returns tomorrow's Gregorian date.
  */
-export function getIslamicDateMYT(): Date {
+export function getIslamicDateMYT(now: Date = new Date()): Date {
 	const formatter = new Intl.DateTimeFormat("en-CA", {
 		timeZone: TIMEZONE,
 		year: "numeric",
@@ -60,7 +60,7 @@ export function getIslamicDateMYT(): Date {
 		hour: "2-digit",
 		hour12: false,
 	});
-	const parts = formatter.formatToParts(new Date());
+	const parts = formatter.formatToParts(now);
 	const year = Number(parts.find((p) => p.type === "year")?.value ?? 0);
 	const month = Number(parts.find((p) => p.type === "month")?.value ?? 1) - 1;
 	const day = Number(parts.find((p) => p.type === "day")?.value ?? 1);
@@ -117,17 +117,22 @@ export function getRamadhanWindowForGregorianYear(
 	year: number,
 ): RamadhanWindow | null {
 	const candidateHijriYears = [year - 581, year - 580, year - 579];
+	// Anchor the Hijri lookup at noon UTC. Using the current instant made the
+	// result depend on the server clock, which could land on the previous day
+	// around MYT midnight.
+	const anchor = moment.utc(`${year}-01-01T12:00:00Z`);
 
 	for (const hijriYear of candidateHijriYears) {
-		const ramadhanStart = moment().iYear(hijriYear).iMonth(8).iDate(1).toDate();
+		const ramadhanStart = anchor.clone().iYear(hijriYear).iMonth(8).iDate(1);
 
-		if (ramadhanStart.getFullYear() !== year) continue;
+		if (ramadhanStart.year() !== year) continue;
 
 		const daysInRamadhan = moment.iDaysInMonth(hijriYear, 8);
+		// Keep the window as local-calendar dates, matching the rest of the app.
 		const startDate = new Date(
-			ramadhanStart.getFullYear(),
-			ramadhanStart.getMonth(),
-			ramadhanStart.getDate(),
+			ramadhanStart.year(),
+			ramadhanStart.month(),
+			ramadhanStart.date(),
 		);
 		const endDate = new Date(startDate);
 		endDate.setDate(endDate.getDate() + daysInRamadhan - 1);
@@ -139,10 +144,14 @@ export function getRamadhanWindowForGregorianYear(
 }
 
 /**
- * Check if today's MYT date falls within the Ramadan window for the current Gregorian year.
+ * Check if today's Islamic date in MYT falls within this Gregorian year's
+ * Ramadan window. Using the Islamic date keeps nav visibility and noindex in
+ * step with the campaign: both switch at Maghrib, not at civil midnight.
  */
-export function isCurrentGregorianYearRamadhanActive(): boolean {
-	const today = getTodayMYT();
+export function isCurrentGregorianYearRamadhanActive(
+	now: Date = new Date(),
+): boolean {
+	const today = getIslamicDateMYT(now);
 	const window = getRamadhanWindowForGregorianYear(today.getFullYear());
 
 	if (!window) return false;
