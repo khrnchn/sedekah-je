@@ -4,6 +4,7 @@ import {
 	CheckCircle2,
 	ChevronRight,
 	Clock,
+	Eye,
 	Inbox,
 	Pencil,
 	XCircle,
@@ -38,6 +39,7 @@ interface Contribution {
 interface ContributionListProps {
 	contributions: Contribution[];
 	onEditRejected?: (institutionId: string) => void;
+	onViewPending?: (institutionId: string) => void;
 }
 
 const getStatusIcon = (status: string) => {
@@ -81,11 +83,14 @@ const STATUS_TABS = [
 function ContributionItem({
 	contribution,
 	onEditRejected,
+	onViewPending,
 }: {
 	contribution: Contribution;
 	onEditRejected?: (institutionId: string) => void;
+	onViewPending?: (institutionId: string) => void;
 }) {
 	const isApproved = contribution.status === "approved";
+	const isPending = contribution.status === "pending";
 	const isRejected = contribution.status === "rejected";
 	const categoryLabel = getInstitutionCategoryLabel(contribution.type);
 	const statusLabel = STATUS_LABELS[contribution.status] ?? contribution.status;
@@ -138,6 +143,18 @@ function ContributionItem({
 						<ChevronRight className="size-4" aria-hidden="true" />
 					</span>
 				)}
+				{isPending && onViewPending && (
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						className="ml-auto h-9 shrink-0 gap-1.5 px-3"
+						onClick={() => onViewPending(contribution.id)}
+					>
+						<Eye className="h-4 w-4" />
+						Lihat submission
+					</Button>
+				)}
 				{isRejected && onEditRejected && (
 					<Button
 						type="button"
@@ -181,6 +198,7 @@ function ContributionItem({
 export function ContributionList({
 	contributions,
 	onEditRejected,
+	onViewPending,
 }: ContributionListProps) {
 	// Memoize filtered contributions for performance
 	const filteredContributions = useMemo(
@@ -263,6 +281,7 @@ export function ContributionList({
 											key={contribution.id}
 											contribution={contribution}
 											onEditRejected={onEditRejected}
+											onViewPending={onViewPending}
 										/>
 									))
 								)}
@@ -282,6 +301,7 @@ export function ContributionList({
 											key={contribution.id}
 											contribution={contribution}
 											onEditRejected={onEditRejected}
+											onViewPending={onViewPending}
 										/>
 									))
 								)}
@@ -301,6 +321,7 @@ export function ContributionList({
 											key={contribution.id}
 											contribution={contribution}
 											onEditRejected={onEditRejected}
+											onViewPending={onViewPending}
 										/>
 									))
 								)}

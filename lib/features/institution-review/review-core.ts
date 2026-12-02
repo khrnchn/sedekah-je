@@ -16,6 +16,12 @@ export type ReviewInput = {
 	reviewerId: string;
 	decision: InstitutionReviewDecision;
 	adminNotes?: string;
+	/**
+	 * Version the reviewer loaded. When present, a contributor edit or review
+	 * that landed in the meantime makes the decision fail instead of deciding a
+	 * newer submission.
+	 */
+	expectedVersion?: string;
 };
 
 export type BatchReviewInput = {

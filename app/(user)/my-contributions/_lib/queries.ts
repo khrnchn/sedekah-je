@@ -6,7 +6,9 @@ import { headers } from "next/headers";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { institutions } from "@/db/schema";
+import { submissionVersion } from "@/lib/features/institution-review/submission-version";
 import { normalizeInstitutionCategory } from "@/lib/institution-categories";
+import type { categories, states } from "@/lib/institution-constants";
 
 export interface MyContributionsStats {
 	totalContributions: number;
@@ -122,6 +124,100 @@ export async function getContributionStats() {
 export async function getContributionList() {
 	const data = await getMyContributions("contributions");
 	return data?.contributions ?? [];
+}
+
+export interface PendingSubmissionForOwner {
+	id: string;
+	name: string;
+	status: "pending";
+	category: (typeof categories)[number];
+	state: (typeof states)[number];
+	city: string;
+	address: string | null;
+	coords: [number, number] | null;
+	qrImage: string | null;
+	qrContent: string | null;
+	supportedPayment: string[] | null;
+	socialMedia: {
+		facebook?: string;
+		instagram?: string;
+		website?: string;
+	} | null;
+	contributorRemarks: string | null;
+	sourceUrl: string | null;
+	createdAt: string;
+	version: string;
+}
+
+/**
+ * Private read for the contributor's own pending submission. The version is what
+ * the edit form sends back so a save cannot overwrite a newer submission or a
+ * reviewer's decision.
+ */
+export async function getPendingSubmissionForOwner(
+	institutionId: string,
+): Promise<PendingSubmissionForOwner | null> {
+	const hdrs = await headers();
+	const session = await auth.api.getSession({ headers: hdrs });
+
+	if (!session?.user?.id) {
+		return null;
+	}
+
+	const parsedId = Number.parseInt(institutionId, 10);
+	if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+		return null;
+	}
+
+	const [inst] = await db
+		.select({
+			id: institutions.id,
+			name: institutions.name,
+			category: institutions.category,
+			state: institutions.state,
+			city: institutions.city,
+			address: institutions.address,
+			coords: institutions.coords,
+			qrImage: institutions.qrImage,
+			qrContent: institutions.qrContent,
+			supportedPayment: institutions.supportedPayment,
+			socialMedia: institutions.socialMedia,
+			contributorRemarks: institutions.contributorRemarks,
+			sourceUrl: institutions.sourceUrl,
+			createdAt: institutions.createdAt,
+		})
+		.from(institutions)
+		.where(
+			and(
+				eq(institutions.id, parsedId),
+				eq(institutions.contributorId, session.user.id),
+				eq(institutions.status, "pending"),
+			),
+		)
+		.limit(1);
+
+	if (!inst) {
+		return null;
+	}
+
+	return {
+		id: inst.id.toString(),
+		name: inst.name,
+		status: "pending",
+		category: normalizeInstitutionCategory(inst.category),
+		state: inst.state,
+		city: inst.city,
+		address: inst.address ?? null,
+		coords: inst.coords ?? null,
+		qrImage: inst.qrImage ?? null,
+		qrContent: inst.qrContent ?? null,
+		supportedPayment: inst.supportedPayment ?? null,
+		socialMedia: inst.socialMedia ?? null,
+		contributorRemarks: inst.contributorRemarks ?? null,
+		sourceUrl: inst.sourceUrl ?? null,
+		createdAt: inst.createdAt?.toISOString() ?? "",
+		version: submissionVersion(inst),
+	};
 }
 
 export interface InstitutionForEdit {

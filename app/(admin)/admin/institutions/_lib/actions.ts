@@ -8,6 +8,10 @@ import { requireAdminSession } from "@/lib/auth-helpers";
 import { sendTrackedApprovalEmail } from "@/lib/email/approval-delivery";
 import { reviewPendingInstitution } from "@/lib/features/institution-review/review";
 import { assertActiveAdminReviewer } from "@/lib/features/institution-review/review-core";
+import {
+	STALE_SUBMISSION_MESSAGE,
+	submissionVersion,
+} from "@/lib/features/institution-review/submission-version";
 import { syncQuestForInstitutions } from "@/lib/features/quest/sync";
 import { normalizeInstitutionCategory } from "@/lib/institution-categories";
 import { reverseGeocodeInstitution } from "@/lib/integrations/geocode";
@@ -51,6 +55,7 @@ export async function approveInstitution(
 	id: number,
 	_reviewerId: string, // kept for backward-compatibility – ignored
 	adminNotes?: string,
+	expectedVersion?: string,
 ) {
 	const { session } = await requireAdminSession();
 	const row = await reviewPendingInstitution({
@@ -58,6 +63,7 @@ export async function approveInstitution(
 		reviewerId: session.user.id,
 		decision: "approved",
 		adminNotes,
+		expectedVersion,
 	});
 	return [row];
 }
@@ -69,6 +75,7 @@ export async function rejectInstitution(
 	id: number,
 	_reviewerId: string, // kept for backward-compatibility – ignored
 	adminNotes?: string,
+	expectedVersion?: string,
 ) {
 	const { session } = await requireAdminSession();
 	const row = await reviewPendingInstitution({
@@ -76,6 +83,7 @@ export async function rejectInstitution(
 		reviewerId: session.user.id,
 		decision: "rejected",
 		adminNotes,
+		expectedVersion,
 	});
 	return [row];
 }
@@ -115,6 +123,7 @@ export async function updateInstitutionByAdmin(
 			| "slug"
 		>
 	>,
+	expectedVersion?: string,
 ) {
 	await requireAdminSession();
 
@@ -129,11 +138,26 @@ export async function updateInstitutionByAdmin(
 		updatePayload.slug = newSlug;
 	}
 
-	const result = await db
-		.update(institutions)
-		.set(updatePayload)
-		.where(eq(institutions.id, id))
-		.returning();
+	const result = await db.transaction(async (tx) => {
+		const [current] = await tx
+			.select()
+			.from(institutions)
+			.where(eq(institutions.id, id))
+			.for("update")
+			.limit(1);
+
+		if (!current) throw new Error("Institution not found");
+		if (expectedVersion && submissionVersion(current) !== expectedVersion) {
+			throw new Error(STALE_SUBMISSION_MESSAGE);
+		}
+
+		const [row] = await tx
+			.update(institutions)
+			.set(updatePayload)
+			.where(eq(institutions.id, id))
+			.returning();
+		return row;
+	});
 
 	// Revalidate relevant pages to update the UI
 	revalidatePath("/admin/institutions/pending", "page");
@@ -151,7 +175,7 @@ export async function updateInstitutionByAdmin(
 	revalidateTag("recent-activities", "max");
 	revalidateTag("user-contributions", "max");
 
-	return result;
+	return [{ ...result, version: submissionVersion(result) }];
 }
 
 /**

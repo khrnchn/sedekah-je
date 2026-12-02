@@ -441,16 +441,21 @@ export async function submitInstitution(
 // rest. Same disclosure rules as the submit path via findDuplicateQr.
 export async function checkQrDuplicate(
 	qrContent: string,
+	excludeInstitutionId?: number,
 ): Promise<DuplicateQrState | null> {
 	const hdrs = await headers();
 	const session = await auth.api.getSession({ headers: hdrs });
 	const trimmed = qrContent.trim();
 	if (!session?.user?.id || !trimmed) return null;
 
-	const duplicate = await findDuplicateQr(trimmed, {
-		kind: "session",
-		id: session.user.id,
-	});
+	const duplicate = await findDuplicateQr(
+		trimmed,
+		{
+			kind: "session",
+			id: session.user.id,
+		},
+		excludeInstitutionId ? { excludeInstitutionId } : {},
+	);
 	if (!duplicate) return null;
 
 	return {

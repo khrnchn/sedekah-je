@@ -32,6 +32,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/hooks/use-auth";
 import { type DuitNowPrefill, readDuitNowPrefill } from "@/lib/duitnow-prefill";
+import { STALE_SUBMISSION_MESSAGE_MS } from "@/lib/features/institution-review/submission-version";
 import { validateAndCompressImage } from "@/lib/image-utils";
 import {
 	categories as CATEGORY_OPTIONS,
@@ -60,6 +61,7 @@ function SubmitButton({
 	isAuthenticated,
 	isInCooldown,
 	isDuplicateQr,
+	mode,
 }: {
 	isSubmitting: boolean;
 	qrExtracting: boolean;
@@ -67,25 +69,28 @@ function SubmitButton({
 	isAuthenticated: boolean;
 	isInCooldown: boolean;
 	isDuplicateQr: boolean;
+	mode: "create" | "edit";
 }) {
-	const isDisabled =
-		isSubmitting ||
-		qrExtracting ||
-		!hasFile ||
-		!isAuthenticated ||
-		isInCooldown ||
-		isDuplicateQr;
+	const isEdit = mode === "edit";
+	const isDisabled = isEdit
+		? isSubmitting || qrExtracting || isDuplicateQr
+		: isSubmitting ||
+			qrExtracting ||
+			!hasFile ||
+			!isAuthenticated ||
+			isInCooldown ||
+			isDuplicateQr;
 
 	// Only explain the button when it can't be pressed.
 	const helperText = isSubmitting
 		? null
-		: !isAuthenticated
+		: !isEdit && !isAuthenticated
 			? "Log masuk diperlukan sebelum submission boleh dihantar."
-			: isInCooldown
+			: !isEdit && isInCooldown
 				? "Tunggu tempoh cooldown tamat sebelum menghantar submission baharu."
 				: qrExtracting
 					? "Tunggu sehingga QR selesai diproses."
-					: !hasFile
+					: !isEdit && !hasFile
 						? "Muat naik gambar QR dahulu."
 						: isDuplicateQr
 							? "QR ini sudah ada dalam sistem. Tukar gambar QR untuk teruskan."
@@ -101,10 +106,12 @@ function SubmitButton({
 				{isSubmitting ? (
 					<>
 						<Spinner size="small" className="mr-2" />
-						Menghantar...
+						{isEdit ? "Menyimpan..." : "Menghantar..."}
 					</>
-				) : !isAuthenticated ? (
+				) : !isEdit && !isAuthenticated ? (
 					"Log masuk untuk hantar"
+				) : isEdit ? (
+					"Simpan perubahan"
 				) : (
 					"Hantar untuk semakan"
 				)}
@@ -199,6 +206,40 @@ function SubmissionSuccess({ onAddAnother }: { onAddAnother: () => void }) {
 	);
 }
 
+export type InstitutionEditPrefill = {
+	id: string;
+	name: string;
+	category: (typeof CATEGORY_OPTIONS)[number];
+	state: (typeof STATE_OPTIONS)[number];
+	city: string;
+	address: string | null;
+	coords: [number, number] | null;
+	qrImage: string | null;
+	qrContent: string | null;
+	socialMedia: {
+		facebook?: string;
+		instagram?: string;
+		website?: string;
+	} | null;
+	contributorRemarks: string | null;
+	sourceUrl: string | null;
+	version: string;
+};
+
+export type InstitutionEditSaveResult =
+	| { status: "success"; version: string }
+	| { status: "stale" }
+	| { status: "error"; errors: Record<string, string[]> };
+
+type InstitutionFormProps = {
+	mode: "create" | "edit";
+	initialValues?: InstitutionEditPrefill | null;
+	onSave?: (formData: FormData) => Promise<InstitutionEditSaveResult>;
+	onSuccess?: (version?: string) => void;
+	onCancel?: () => void;
+	onStale?: () => void;
+};
+
 // Unmounting the form on success means "Tambah institusi lain" gets a fresh
 // form, including the QR upload state that lives in child components.
 export default function InstitutionFormOptimized() {
@@ -206,11 +247,47 @@ export default function InstitutionFormOptimized() {
 	if (submitted) {
 		return <SubmissionSuccess onAddAnother={() => setSubmitted(false)} />;
 	}
-	return <InstitutionForm onSuccess={() => setSubmitted(true)} />;
+	return <InstitutionForm mode="create" onSuccess={() => setSubmitted(true)} />;
 }
 
-function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
+export function InstitutionEditForm({
+	initialValues,
+	onSave,
+	onSuccess,
+	onCancel,
+	onStale,
+}: {
+	initialValues: InstitutionEditPrefill;
+	onSave: (formData: FormData) => Promise<InstitutionEditSaveResult>;
+	onSuccess?: (version?: string) => void;
+	onCancel?: () => void;
+	onStale?: () => void;
+}) {
+	return (
+		<InstitutionForm
+			mode="edit"
+			initialValues={initialValues}
+			onSave={onSave}
+			onSuccess={onSuccess}
+			onCancel={onCancel}
+			onStale={onStale}
+		/>
+	);
+}
+
+function InstitutionForm({
+	mode,
+	initialValues,
+	onSave,
+	onSuccess,
+	onCancel,
+	onStale,
+}: InstitutionFormProps) {
 	const { user } = useAuth();
+	const isEdit = mode === "edit";
+	const editInstitutionId = initialValues?.id
+		? Number.parseInt(initialValues.id, 10)
+		: undefined;
 
 	/* QR and location state */
 	const [qrContent, setQrContent] = useState<string | null>(null);
@@ -229,7 +306,7 @@ function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
 		SubmitInstitutionFormState,
 		{ status: "error" }
 	> | null>(null);
-	const [additionalInfoExpanded, setAdditionalInfoExpanded] = useState(false);
+	const [additionalInfoExpanded, setAdditionalInfoExpanded] = useState(isEdit);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [enableAdvancedFeatures, setEnableAdvancedFeatures] = useState(false);
 	const [cooldownEndsAt, setCooldownEndsAt] = useState<string | null>(null);
@@ -238,19 +315,20 @@ function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
 	const form = useForm<InstitutionFormData>({
 		resolver: zodResolver(extendedInstitutionFormClientSchema),
 		defaultValues: {
-			name: "",
-			category: undefined,
-			state: undefined,
-			city: "",
-			facebook: "",
-			instagram: "",
-			website: "",
-			contributorRemarks: "",
-			fromSocialMedia: false,
-			sourceUrl: "",
+			name: initialValues?.name ?? "",
+			category: initialValues?.category,
+			state: initialValues?.state,
+			city: initialValues?.city ?? "",
+			address: initialValues?.address ?? "",
+			facebook: initialValues?.socialMedia?.facebook ?? "",
+			instagram: initialValues?.socialMedia?.instagram ?? "",
+			website: initialValues?.socialMedia?.website ?? "",
+			contributorRemarks: initialValues?.contributorRemarks ?? "",
+			fromSocialMedia: Boolean(initialValues?.sourceUrl),
+			sourceUrl: initialValues?.sourceUrl ?? "",
 			contributorId: user?.id ?? "",
-			lat: "",
-			lon: "",
+			lat: initialValues?.coords ? String(initialValues.coords[0]) : "",
+			lon: initialValues?.coords ? String(initialValues.coords[1]) : "",
 		},
 	});
 
@@ -301,7 +379,7 @@ function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
 			lastPrefillRef.current = prefill;
 
 			// Submit re-checks on the server, so a failed lookup here is harmless.
-			checkQrDuplicate(content)
+			checkQrDuplicate(content, editInstitutionId)
 				.then((result) => {
 					if (result && latestQrContentRef.current === content) {
 						setDuplicateFeedback(result);
@@ -309,7 +387,7 @@ function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
 				})
 				.catch(() => {});
 		},
-		[getValues, setValue],
+		[getValues, setValue, editInstitutionId],
 	);
 
 	/* Progressive Enhancement: Enable advanced features after initial load */
@@ -348,9 +426,9 @@ function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
 		}
 	}, [user?.id, setValue]);
 
-	/* Proactive cooldown check on mount */
+	/* Proactive cooldown check on mount (new submissions only) */
 	useEffect(() => {
-		if (!user?.id) return;
+		if (isEdit || !user?.id) return;
 
 		getContributionCooldown()
 			.then((result) => {
@@ -362,7 +440,7 @@ function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
 				// The server still enforces the cooldown on submit.
 				console.error("Failed to load contribution cooldown:", error);
 			});
-	}, [user?.id]);
+	}, [isEdit, user?.id]);
 
 	/* Form submission handler */
 	const onSubmit = async (data: InstitutionFormData) => {
@@ -385,6 +463,14 @@ function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
 
 			// Add form fields
 			for (const [key, value] of Object.entries(data)) {
+				if (key === "sourceUrl") {
+					// Unchecking "from social media" clears an existing source URL.
+					formData.append(
+						"sourceUrl",
+						data.fromSocialMedia && value ? value.toString() : "",
+					);
+					continue;
+				}
 				if (value !== undefined && value !== null) {
 					formData.append(key, value.toString());
 				}
@@ -430,20 +516,50 @@ function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
 				formData.append("qrImage", uploadFile);
 			}
 
-			const result = await submitInstitution(undefined, formData);
+			const result = isEdit
+				? await (onSave?.(formData) ?? {
+						status: "error" as const,
+						errors: {
+							general: ["Gagal menyimpan perubahan. Sila cuba lagi."],
+						},
+					})
+				: await submitInstitution(undefined, formData);
 
 			if (result.status === "success") {
-				onSuccess();
+				if (isEdit) {
+					toast.success("Perubahan disimpan", {
+						description: "Submission anda masih dalam semakan.",
+					});
+					onSuccess?.(
+						"version" in result && typeof result.version === "string"
+							? result.version
+							: undefined,
+					);
+				} else {
+					onSuccess?.();
+				}
+				return;
+			} else if (result.status === "stale") {
+				toast.error("Submission telah berubah", {
+					description: STALE_SUBMISSION_MESSAGE_MS,
+				});
+				onStale?.();
 				return;
 			} else if (result.status === "error") {
 				// Handle rate limit with cooldown: show timer, don't set form error
-				if (result.cooldownEndsAt) {
+				if (
+					!isEdit &&
+					"cooldownEndsAt" in result &&
+					typeof result.cooldownEndsAt === "string"
+				) {
 					setCooldownEndsAt(result.cooldownEndsAt);
 					return;
 				}
 
-				if (result.code === "duplicate_qr") {
-					setDuplicateFeedback(result);
+				if (!isEdit && "code" in result && result.code === "duplicate_qr") {
+					setDuplicateFeedback(
+						result as Extract<SubmitInstitutionFormState, { status: "error" }>,
+					);
 					return;
 				}
 
@@ -519,6 +635,8 @@ function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
 							onQrContentChange={handleQrContentChange}
 							onStatusChange={setQrStatus}
 							onClearQrContent={setClearQrContent}
+							optional={isEdit}
+							initialImageUrl={initialValues?.qrImage ?? null}
 						/>
 					</Suspense>
 					<div aria-live="polite" aria-atomic="true">
@@ -871,7 +989,7 @@ function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
 					)}
 				</div>
 
-				<div data-tour="contribute-submit">
+				<div data-tour="contribute-submit" className="space-y-3">
 					<SubmitButton
 						isSubmitting={isSubmitting}
 						qrExtracting={qrStatus.qrExtracting}
@@ -879,12 +997,24 @@ function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
 						isAuthenticated={!!user?.id}
 						isInCooldown={!!cooldownEndsAt}
 						isDuplicateQr={!!duplicateFeedback}
+						mode={mode}
 					/>
+					{isEdit && onCancel && (
+						<Button
+							type="button"
+							variant="outline"
+							className="h-12 w-full text-base"
+							disabled={isSubmitting}
+							onClick={onCancel}
+						>
+							Batal
+						</Button>
+					)}
 				</div>
 			</fieldset>
 
 			<output className="block" aria-live="polite" aria-atomic="true">
-				{cooldownEndsAt ? (
+				{!isEdit && cooldownEndsAt ? (
 					<CooldownTimer
 						cooldownEndsAt={cooldownEndsAt}
 						onCooldownEnd={() => setCooldownEndsAt(null)}

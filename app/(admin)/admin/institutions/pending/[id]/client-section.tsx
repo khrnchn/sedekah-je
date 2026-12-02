@@ -40,6 +40,7 @@ type Props = {
 	total: number;
 	includeAutomated: boolean;
 	duplicate: QrDuplicate | null;
+	version: string;
 };
 
 export default function ClientSection({
@@ -50,6 +51,7 @@ export default function ClientSection({
 	total,
 	includeAutomated,
 	duplicate,
+	version,
 }: Props) {
 	const router = useRouter();
 	const formRef = useRef<ReviewFormHandle | null>(null);
@@ -108,6 +110,7 @@ export default function ClientSection({
 					total={total}
 					includeAutomated={includeAutomated}
 					duplicate={duplicate}
+					version={version}
 				/>
 			</div>
 
@@ -120,6 +123,7 @@ export default function ClientSection({
 							contributorRemarks: institution.contributorRemarks ?? undefined,
 						}}
 						ref={formRef}
+						version={version}
 					/>
 				</div>
 				<div className="lg:col-span-1">

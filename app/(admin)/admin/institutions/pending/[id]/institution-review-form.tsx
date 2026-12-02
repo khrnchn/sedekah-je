@@ -15,7 +15,9 @@ import {
 import { useRouter } from "next/navigation";
 import {
 	forwardRef,
+	useEffect,
 	useImperativeHandle,
+	useRef,
 	useState,
 	useTransition,
 } from "react";
@@ -57,6 +59,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Institution } from "@/db/institutions";
 import { env } from "@/env";
 import { formatFullDate, formatTime } from "@/lib/date-utils";
+import { STALE_SUBMISSION_MESSAGE } from "@/lib/features/institution-review/submission-version";
 import { normalizeInstitutionCategory } from "@/lib/institution-categories";
 import {
 	categories as CATEGORY_OPTIONS,
@@ -84,10 +87,12 @@ type PartialInstitution = Partial<Institution> & {
 
 type Props = {
 	institution: PartialInstitution;
+	version: string;
 };
 
 export type ReviewFormHandle = {
 	save: () => Promise<boolean>;
+	getVersion: () => string;
 	setQrContent: (qrContent: string) => void;
 };
 
@@ -182,8 +187,12 @@ const reviewSchema = (institution: PartialInstitution) =>
 	});
 
 const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
-	function InstitutionReviewForm({ institution }, ref) {
+	function InstitutionReviewForm({ institution, version }, ref) {
 		const router = useRouter();
+		const versionRef = useRef(version);
+		useEffect(() => {
+			versionRef.current = version;
+		}, [version]);
 
 		const [_isPending, startTransition] = useTransition();
 		const [isRecalibrating, setIsRecalibrating] = useState(false);
@@ -326,11 +335,23 @@ const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
 		async function saveChanges(data: LocalFormData) {
 			startTransition(async () => {
 				try {
-					await updateInstitutionByAdmin(institution.id, buildPayload(data));
+					const [updated] = await updateInstitutionByAdmin(
+						institution.id,
+						buildPayload(data),
+						versionRef.current,
+					);
+					if (updated?.version) versionRef.current = updated.version;
 					toast.success("Changes saved");
 					router.refresh();
 				} catch (e) {
 					console.error(e);
+					if (e instanceof Error && e.message === STALE_SUBMISSION_MESSAGE) {
+						toast.error("Submission changed", {
+							description: STALE_SUBMISSION_MESSAGE,
+						});
+						router.refresh();
+						return;
+					}
 					toast.error("Failed to save changes");
 				}
 			});
@@ -346,14 +367,27 @@ const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
 				}
 				const values = getValues();
 				try {
-					await updateInstitutionByAdmin(institution.id, buildPayload(values));
+					const [updated] = await updateInstitutionByAdmin(
+						institution.id,
+						buildPayload(values),
+						versionRef.current,
+					);
+					if (updated?.version) versionRef.current = updated.version;
 					return true;
 				} catch (e) {
 					console.error(e);
+					if (e instanceof Error && e.message === STALE_SUBMISSION_MESSAGE) {
+						toast.error("Submission changed", {
+							description: STALE_SUBMISSION_MESSAGE,
+						});
+						router.refresh();
+						return false;
+					}
 					toast.error("Failed to save changes");
 					return false;
 				}
 			},
+			getVersion: () => versionRef.current,
 			setQrContent: (qrContent: string) => {
 				setValue("qrContent", qrContent, {
 					shouldDirty: true,

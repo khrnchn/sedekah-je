@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { AdminLayout } from "@/components/layout/admin-layout";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { submissionVersion } from "@/lib/features/institution-review/submission-version";
 import {
 	getNextPendingInstitutionId,
 	getPendingInstitutionPosition,
@@ -69,6 +70,7 @@ export default async function PendingInstitutionReviewPage(props: Props) {
 				>
 					<ClientSection
 						institution={institution}
+						version={submissionVersion(institution)}
 						prevId={prevId}
 						nextId={nextId}
 						position={positionData.position}

@@ -13,6 +13,7 @@ type DuplicateCaller = { kind: "partner" | "session"; id: string };
 export async function findDuplicateQr(
 	qrContent: string,
 	caller: DuplicateCaller,
+	options: { excludeInstitutionId?: number } = {},
 ): Promise<{ existingInstitution?: ExistingInstitution } | null> {
 	const matches = await db
 		.select({
@@ -25,7 +26,12 @@ export async function findDuplicateQr(
 			contributorId: institutions.contributorId,
 		})
 		.from(institutions)
-		.where(eq(institutions.qrContent, qrContent));
+		.where(eq(institutions.qrContent, qrContent))
+		.then((rows) =>
+			options.excludeInstitutionId
+				? rows.filter((row) => row.id !== options.excludeInstitutionId)
+				: rows,
+		);
 
 	function isOwnedPending(match: (typeof matches)[number]) {
 		return (

@@ -41,7 +41,11 @@ import {
 	scheduleReviewAnalysis,
 	shouldAutoAnalyseSubmission,
 } from "./review-analysis";
-import { reviewCardDigest, syncReviewCard } from "./review-card-sync";
+import {
+	refreshChangedReviewCard,
+	reviewCardDigest,
+	syncReviewCard,
+} from "./review-card-sync";
 import { sendReviewPayload, sendReviewText } from "./review-text";
 import {
 	handleToolCallback,
@@ -668,6 +672,25 @@ export async function notifyInstitutionSubmission(
 		scope,
 	);
 	return true;
+}
+
+/**
+ * Refresh the review card reviewers already have after the contributor edited
+ * the submission. No-op when Telegram review is not configured or no card is
+ * bound to this record.
+ */
+export async function refreshInstitutionReviewCard(
+	institutionId: number,
+): Promise<void> {
+	const client = getTelegramClient();
+	if (!client || !env.TELEGRAM_CHAT_ID) return;
+	const adminBaseUrl =
+		env.TELEGRAM_ADMIN_BASE_URL ?? process.env.BETTER_AUTH_URL ?? null;
+	await refreshChangedReviewCard(
+		client,
+		{ chatId: env.TELEGRAM_CHAT_ID, adminBaseUrl },
+		institutionId,
+	);
 }
 
 export async function notifyQuestAttempt(attemptId: number): Promise<boolean> {

@@ -24,15 +24,15 @@ export async function editBoundReviewCard(
 	config: { chatId: string; adminBaseUrl: string | null },
 	candidate: TelegramReviewCandidate,
 	target: CardTarget,
+	options: { force?: boolean } = {},
 ): Promise<CardTarget> {
-	if (
-		target.chatId !== config.chatId ||
-		target.version !== reviewVersion(candidate)
-	)
+	if (target.chatId !== config.chatId) return target;
+	if (!options.force && target.version !== reviewVersion(candidate))
 		return target;
 	const card = buildReviewCard(candidate, target.scope, config);
 	const digest = reviewCardDigest(card);
-	if (digest === target.digest) return target;
+	const version = reviewVersion(candidate);
+	if (digest === target.digest && version === target.version) return target;
 	const common = {
 		chatId: target.chatId,
 		messageId: target.messageId,
@@ -50,7 +50,7 @@ export async function editBoundReviewCard(
 		)
 			throw error;
 	}
-	return { ...target, digest };
+	return { ...target, version, digest };
 }
 
 export async function syncReviewCard(
@@ -87,6 +87,49 @@ export async function syncReviewCard(
 			candidate,
 			target,
 		);
+		await tx
+			.update(institutions)
+			.set({
+				updatedAt: row.updatedAt,
+				reviewMetadata: { ...row.reviewMetadata, telegramCard: updated },
+			})
+			.where(eq(institutions.id, institutionId));
+	});
+}
+
+/**
+ * Rebind an existing card after a contributor edited the submission. Unlike
+ * syncReviewCard this intentionally edits across versions: the old card is the
+ * one reviewers already have, and its buttons must stop matching the old row.
+ */
+export async function refreshChangedReviewCard(
+	client: TelegramBotClient,
+	config: { chatId: string; adminBaseUrl: string | null },
+	institutionId: number,
+): Promise<void> {
+	await db.transaction(async (tx) => {
+		const [row] = await tx
+			.select()
+			.from(institutions)
+			.where(eq(institutions.id, institutionId))
+			.for("update");
+		if (!row || row.status !== "pending") return;
+		const target = row.reviewMetadata?.telegramCard;
+		if (!target || target.chatId !== config.chatId) return;
+		const candidate = await getTelegramReviewCandidate(
+			institutionId,
+			"all",
+			tx,
+		);
+		if (!candidate) return;
+		const updated = await editBoundReviewCard(
+			client,
+			config,
+			candidate,
+			target,
+			{ force: true },
+		);
+		if (updated === target) return;
 		await tx
 			.update(institutions)
 			.set({

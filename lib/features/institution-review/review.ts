@@ -13,6 +13,10 @@ import {
 	createInstitutionReviewModule,
 	type InstitutionReviewDecision,
 } from "@/lib/features/institution-review/review-core";
+import {
+	STALE_SUBMISSION_MESSAGE,
+	submissionVersion,
+} from "@/lib/features/institution-review/submission-version";
 import { syncQuestForInstitutions } from "@/lib/features/quest/sync";
 import {
 	appendReviewHistory,
@@ -169,6 +173,21 @@ export const reviewPendingInstitution = createInstitutionReviewModule({
 							{ status: input.decision, adminNotes: input.adminNotes },
 						),
 					};
+				}
+				if (input.expectedVersion) {
+					const [current] = await tx
+						.select()
+						.from(institutions)
+						.where(eq(institutions.id, input.institutionId))
+						.for("update")
+						.limit(1);
+					if (
+						!current ||
+						current.status !== "pending" ||
+						submissionVersion(current) !== input.expectedVersion
+					) {
+						throw new Error(STALE_SUBMISSION_MESSAGE);
+					}
 				}
 				// Applied here (not just the admin UI's manual "Capitalize" button)
 				// so Telegram approvals, which skip the review form entirely, get

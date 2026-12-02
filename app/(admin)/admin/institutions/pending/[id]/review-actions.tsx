@@ -88,6 +88,7 @@ type Props = {
 	total: number;
 	includeAutomated: boolean;
 	duplicate?: QrDuplicate | null;
+	version: string;
 };
 
 export default function ReviewActions({
@@ -101,6 +102,7 @@ export default function ReviewActions({
 	total,
 	includeAutomated,
 	duplicate,
+	version,
 }: Props) {
 	const { user } = useAuth();
 	const router = useRouter();
@@ -113,6 +115,11 @@ export default function ReviewActions({
 	const [isPending, startTransition] = useTransition();
 	const [isSaving, setIsSaving] = useState(false);
 	const [showShortcuts, setShowShortcuts] = useState(false);
+
+	const resolveVersion = useCallback(
+		() => formRef.current?.getVersion() ?? version,
+		[formRef, version],
+	);
 
 	const handleReject = useCallback(async () => {
 		if (!user?.id) {
@@ -131,7 +138,12 @@ export default function ReviewActions({
 				console.error("[next-navigation]", e);
 			}
 
-			const promise = rejectInstitution(institutionId, user.id, notes);
+			const promise = rejectInstitution(
+				institutionId,
+				user.id,
+				notes,
+				resolveVersion(),
+			);
 			toast.promise(promise, {
 				loading: "Submitting...",
 				success: `${institutionName} has been rejected.`,
@@ -166,6 +178,7 @@ export default function ReviewActions({
 		institutionName,
 		notes,
 		router,
+		resolveVersion,
 	]);
 
 	/**
@@ -196,7 +209,12 @@ export default function ReviewActions({
 				console.error("[next-navigation]", e);
 			}
 			try {
-				await approveInstitution(institutionId, user.id, approveNotes);
+				await approveInstitution(
+					institutionId,
+					user.id,
+					approveNotes,
+					resolveVersion(),
+				);
 				if (nextId != null) {
 					router.push(getPendingReviewHref(nextId, includeAutomated));
 				} else {
@@ -218,7 +236,14 @@ export default function ReviewActions({
 				setIsSaving(false);
 			}
 		},
-		[user?.id, institutionId, includeAutomated, router, formRef],
+		[
+			user?.id,
+			institutionId,
+			includeAutomated,
+			router,
+			formRef,
+			resolveVersion,
+		],
 	);
 
 	const saveOnly = useCallback(async () => {
