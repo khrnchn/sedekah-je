@@ -25,10 +25,6 @@ const Search = ({
 	const showShortcut = !hideShortcut && !isFocused && searchValue.length === 0;
 
 	useEffect(() => {
-		setSearchValue(initialValue || "");
-	}, [initialValue]);
-
-	useEffect(() => {
 		// Detect if user is on macOS
 		setIsMac(
 			typeof window !== "undefined" &&
@@ -59,7 +55,7 @@ const Search = ({
 				placeholder="Cari masjid/surau/institusi..."
 				className={cn(
 					"w-full rounded-md text-sm",
-					showShortcut ? "pr-16" : "pr-3",
+					showShortcut ? "pr-3 sm:pr-16" : "pr-3",
 				)}
 				value={searchValue}
 				onChange={handleSearchChange}
@@ -67,7 +63,7 @@ const Search = ({
 				onBlur={() => setIsFocused(false)}
 			/>
 			{showShortcut && (
-				<div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none">
+				<div className="absolute right-3 top-1/2 -translate-y-1/2 hidden items-center gap-1 pointer-events-none sm:flex">
 					<Kbd variant="outline">{isMac ? "⌘" : "Ctrl"}</Kbd>
 					<Kbd variant="outline">K</Kbd>
 				</div>

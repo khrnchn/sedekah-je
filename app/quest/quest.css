@@ -1,0 +1,1633 @@
+/* Quest inherits the site theme; it only adds status inks and base type. */
+.quest-surface,
+.quest-portal {
+	/* Status inks: teal for an approved QR, amber for missing or in review. */
+	--quest-ink-qr: oklch(var(--primary));
+	--quest-ink-review: oklch(0.6 0.13 70);
+	color: oklch(var(--foreground));
+	font-size: 14px;
+	-webkit-font-smoothing: antialiased;
+	scrollbar-color: oklch(var(--border)) transparent;
+	scrollbar-width: thin;
+}
+.dark .quest-surface,
+.dark .quest-portal {
+	--quest-ink-review: oklch(0.8 0.12 78);
+}
+.quest-surface ::selection,
+.quest-portal ::selection {
+	background: oklch(var(--primary) / 0.22);
+	color: oklch(var(--foreground));
+}
+.quest-surface :is(button, a, input, select):focus-visible,
+.quest-portal :is(button, a, input, select):focus-visible {
+	outline: 2px solid oklch(var(--ring));
+	outline-offset: 3px;
+}
+.quest-surface button,
+.quest-surface a {
+	-webkit-tap-highlight-color: transparent;
+}
+.quest-header {
+	background: oklch(var(--background));
+	border-bottom: 1px solid oklch(var(--border));
+	z-index: 30;
+}
+.quest-topbar {
+	display: flex;
+	align-items: center;
+	padding: 0 28px;
+}
+.quest-brand {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: calc(var(--radius) - 2px);
+	color: oklch(var(--background));
+}
+.quest-title {
+	align-items: center;
+	gap: 16px;
+	min-width: 0;
+}
+.quest-title h1 {
+	font-weight: 700;
+	line-height: 1.3;
+}
+.quest-district {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	color: oklch(var(--muted-foreground));
+}
+.quest-header-actions {
+	display: flex;
+	align-items: center;
+	margin-left: auto;
+}
+.quest-progress-summary p {
+	font-size: 12px;
+	color: oklch(var(--muted-foreground));
+	font-variant-numeric: tabular-nums;
+}
+.quest-progress-summary strong {
+	color: oklch(var(--foreground));
+	font-weight: 600;
+}
+.quest-progress-label {
+	margin-left: 4px;
+}
+.quest-progress {
+	height: 3px;
+	background: oklch(var(--muted));
+	overflow: hidden;
+	border-radius: 2px;
+}
+.quest-progress > * {
+	display: block;
+	height: 100%;
+	background: var(--quest-ink-qr);
+	border-radius: inherit;
+}
+.quest-theme-button {
+	height: 44px;
+	width: 44px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: oklch(var(--muted-foreground));
+	border-radius: calc(var(--radius) - 2px);
+}
+.quest-theme-button:hover {
+	background: oklch(var(--muted));
+	color: oklch(var(--foreground));
+}
+.quest-navigation {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 28px;
+}
+.quest-view-tabs {
+	display: flex;
+}
+.quest-view-tab {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	color: oklch(var(--muted-foreground));
+	transition: color 140ms;
+}
+.quest-view-tab:hover,
+.quest-view-tab.is-active {
+	color: oklch(var(--foreground));
+}
+.quest-view-tab.is-active {
+	font-weight: 500;
+}
+.quest-view-tab.is-active::after {
+	content: "";
+	position: absolute;
+	height: 2px;
+	background: oklch(var(--foreground));
+	bottom: -1px;
+	inset-inline: 0;
+}
+.quest-map-dock {
+	position: absolute;
+	z-index: 1000;
+	left: 50%;
+	width: 420px;
+	max-width: calc(100% - 32px);
+	transform: translateX(-50%);
+	background: oklch(var(--background));
+	border: 1px solid oklch(var(--border));
+	border-radius: calc(var(--radius) - 2px);
+	overflow: hidden;
+}
+.quest-map-legend {
+	display: flex;
+	padding: 6px;
+	gap: 4px;
+}
+.quest-map-legend button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: 1;
+	min-width: 0;
+	height: 44px;
+	border-radius: calc(var(--radius) - 2px);
+	color: oklch(var(--muted-foreground));
+}
+.quest-map-legend button:hover,
+.quest-map-legend button[aria-pressed="true"] {
+	background: oklch(var(--muted));
+	color: oklch(var(--foreground));
+}
+.quest-map-legend button span:last-child {
+	font-variant-numeric: tabular-nums;
+	color: oklch(var(--foreground));
+	font-weight: 500;
+}
+.quest-board {
+	background: oklch(var(--background));
+}
+.quest-board-inner {
+	max-width: 1040px;
+	margin: 0 auto;
+}
+.quest-board-tools {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	background: oklch(var(--background));
+	border-bottom: 1px solid oklch(var(--border));
+	padding: 28px 32px 0;
+}
+.quest-board-heading {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	margin-bottom: 20px;
+}
+.quest-board-heading h2 {
+	font-size: 20px;
+	letter-spacing: -0.01em;
+	font-weight: 700;
+}
+.quest-board-heading span {
+	font-size: 12px;
+	color: oklch(var(--muted-foreground));
+	font-variant-numeric: tabular-nums;
+}
+.quest-board-filters {
+	margin-top: 12px;
+	display: flex;
+	gap: 20px;
+	overflow-x: auto;
+}
+.quest-board-filters button {
+	position: relative;
+	flex-shrink: 0;
+	min-height: 44px;
+	font-size: 12px;
+	color: oklch(var(--muted-foreground));
+}
+.quest-board-filters button[aria-pressed="true"] {
+	color: oklch(var(--foreground));
+	font-weight: 500;
+}
+.quest-board-filters button[aria-pressed="true"]::after {
+	content: "";
+	position: absolute;
+	height: 2px;
+	bottom: 0;
+	inset-inline: 0;
+	background: oklch(var(--foreground));
+}
+.quest-board-list {
+	padding: 0 32px 32px;
+}
+.quest-board-list li {
+	border-bottom: 1px solid oklch(var(--border));
+}
+.quest-board-row {
+	display: flex;
+	min-height: 78px;
+	width: 100%;
+	align-items: center;
+	gap: 16px;
+	padding: 14px 8px;
+	text-align: left;
+	border-radius: calc(var(--radius) - 2px);
+	transition: background 140ms;
+}
+.quest-board-row:hover,
+.quest-board-row[aria-current="true"] {
+	background: oklch(var(--muted));
+}
+.quest-board-row .quest-row-index {
+	width: 28px;
+	flex-shrink: 0;
+	font-size: 11px;
+	color: oklch(var(--muted-foreground));
+	font-variant-numeric: tabular-nums;
+}
+.quest-row-seal {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	flex-shrink: 0;
+	border-radius: 50%;
+	color: oklch(var(--muted-foreground) / 0.5);
+	border: 1.5px dashed currentColor;
+}
+.quest-row-seal > span {
+	width: 18px;
+	height: 18px;
+	mask: url("/masjid.svg") center / contain no-repeat;
+	background: currentColor;
+}
+.quest-row-seal[data-status="has_qr"] {
+	color: var(--quest-ink-qr);
+	border: 2px solid currentColor;
+	box-shadow:
+		inset 0 0 0 2px oklch(var(--background)),
+		inset 0 0 0 3px currentColor;
+}
+.quest-row-seal[data-status="in_review"] {
+	color: var(--quest-ink-review);
+	border-width: 2px;
+}
+.quest-row-review {
+	flex-shrink: 0;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--quest-ink-review);
+}
+.quest-board-row .quest-row-name {
+	font-size: 14px;
+	font-weight: 500;
+	letter-spacing: -0.015em;
+}
+.quest-board-row .quest-row-address {
+	margin-top: 4px;
+	font-size: 12px;
+}
+.quest-grid-wrap {
+	max-width: 1040px;
+	margin: 0 auto;
+	padding: 32px;
+}
+.quest-grid-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+	margin-bottom: 24px;
+	font-size: 12px;
+	color: oklch(var(--muted-foreground));
+}
+.quest-grid-legend li {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.quest-grid-legend-count {
+	margin-left: 2px;
+	color: oklch(var(--foreground));
+	font-variant-numeric: tabular-nums;
+}
+.quest-legend-dot {
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+}
+.quest-legend-dot.is-has-qr {
+	border: 1.5px solid var(--quest-ink-qr);
+	box-shadow: inset 0 0 0 1.5px oklch(var(--background));
+	background: var(--quest-ink-qr);
+}
+.quest-legend-dot.is-review {
+	border: 1.5px solid var(--quest-ink-review);
+	box-shadow: inset 0 0 0 1.5px oklch(var(--background));
+	background: var(--quest-ink-review);
+}
+.quest-legend-dot.is-missing {
+	border: 1.5px dashed oklch(var(--muted-foreground));
+}
+
+/* Grid as a stamp book: each tile is a page slot, approved QRs leave an ink stamp. */
+.quest-collection {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+	gap: 10px;
+}
+.quest-tile {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	min-height: 168px;
+	padding: 10px 10px 12px;
+	text-align: center;
+	border-radius: calc(var(--radius) - 2px);
+	border: 1px solid oklch(var(--border));
+	background: oklch(var(--card));
+	transition:
+		border-color 140ms,
+		box-shadow 140ms;
+}
+.quest-tile:hover {
+	border-color: oklch(var(--muted-foreground) / 0.6);
+	box-shadow:
+		0 1px 0 oklch(var(--border)),
+		0 6px 14px -10px oklch(var(--foreground) / 0.35);
+}
+.quest-tile[aria-current="true"] {
+	outline: 2px solid oklch(var(--ring));
+	outline-offset: 2px;
+}
+.quest-tile[data-status="missing"] {
+	background: transparent;
+	border-style: dashed;
+}
+.quest-tile-meta {
+	align-self: flex-start;
+	font-size: 10px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: oklch(var(--muted-foreground));
+	font-variant-numeric: tabular-nums;
+}
+.quest-stamp {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 76px;
+	height: 76px;
+	flex-shrink: 0;
+	color: var(--quest-ink-qr);
+	transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.quest-tile[data-status="in_review"] .quest-stamp {
+	color: var(--quest-ink-review);
+}
+.quest-tile:hover .quest-stamp {
+	transform: scale(1.06);
+}
+.quest-stamp > svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+.quest-stamp-ink {
+	filter: url(#quest-ink);
+	mix-blend-mode: multiply;
+	opacity: 0.88;
+}
+.dark .quest-stamp-ink {
+	mix-blend-mode: normal;
+	opacity: 0.82;
+}
+.quest-stamp-ink circle {
+	fill: none;
+	stroke: currentColor;
+}
+.quest-stamp-ink .is-outer {
+	stroke-width: 3.5;
+}
+.quest-stamp-ink .is-inner {
+	stroke-width: 1.4;
+}
+.quest-tile[data-status="in_review"] .quest-stamp-ink .is-outer {
+	stroke-width: 2.4;
+	stroke-dasharray: 5 3.2;
+}
+.quest-stamp-ink text {
+	fill: currentColor;
+	font-size: 9.5px;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	text-anchor: middle;
+	dominant-baseline: central;
+}
+.quest-tile[data-status="in_review"] .quest-stamp-ink text {
+	letter-spacing: 0.06em;
+}
+.quest-stamp-ink .is-dot {
+	fill: currentColor;
+	stroke: none;
+}
+.quest-stamp-slot circle {
+	fill: none;
+	stroke: oklch(var(--muted-foreground) / 0.45);
+	stroke-width: 1.5;
+	stroke-dasharray: 4 4;
+}
+.quest-stamp-mosque {
+	width: 36px;
+	height: 36px;
+	mask: url("/masjid.svg") center / contain no-repeat;
+	background: currentColor;
+}
+.quest-tile[data-status="has_qr"] .quest-stamp-mosque,
+.quest-tile[data-status="in_review"] .quest-stamp-mosque {
+	opacity: 0.9;
+	mix-blend-mode: multiply;
+}
+.dark .quest-tile .quest-stamp-mosque {
+	mix-blend-mode: normal;
+}
+.quest-tile[data-status="missing"] .quest-stamp {
+	color: oklch(var(--muted-foreground) / 0.35);
+}
+.quest-tile[data-status="missing"] .quest-stamp-mosque {
+	width: 32px;
+	height: 32px;
+}
+.quest-tile-name {
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 1.35;
+	letter-spacing: 0.01em;
+	color: oklch(var(--foreground));
+	text-wrap: balance;
+}
+.quest-tile[data-status="missing"] .quest-tile-name {
+	color: oklch(var(--muted-foreground));
+	font-weight: 400;
+}
+@media (prefers-reduced-motion: reduce) {
+	.quest-tile,
+	.quest-stamp {
+		transition: none;
+	}
+}
+.quest-detail {
+	padding-bottom: max(24px, env(safe-area-inset-bottom));
+	background: oklch(var(--background));
+}
+.quest-detail h2 {
+	font-weight: 700;
+	line-height: 1.3;
+}
+.quest-detail-address {
+	color: oklch(var(--muted-foreground));
+}
+.quest-detail-status {
+	display: flex;
+	align-items: center;
+	font-weight: 500;
+}
+.quest-detail-close {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	border-radius: calc(var(--radius) - 2px);
+	color: oklch(var(--muted-foreground));
+}
+.quest-detail-close:hover {
+	background: oklch(var(--muted));
+}
+.quest-detail-actions {
+	display: flex;
+	gap: 8px;
+}
+.quest-detail-actions button,
+.quest-detail-actions a {
+	font-size: 12px;
+	font-weight: 500;
+}
+.quest-detail {
+	animation: quest-reveal 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes quest-reveal {
+	from {
+		clip-path: inset(0 0 8% 0);
+	}
+	to {
+		clip-path: inset(0);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.quest-detail {
+		animation: none;
+	}
+}
+@media (max-width: 767px) {
+	.quest-topbar {
+		padding: 0 16px;
+	}
+	.quest-brand {
+		width: 44px;
+		height: 44px;
+		background: transparent;
+		color: oklch(var(--foreground));
+	}
+	.quest-title {
+		display: block;
+	}
+	.quest-title h1 {
+		white-space: nowrap;
+	}
+	.quest-district {
+		margin-top: 3px;
+	}
+	.quest-header-actions {
+		gap: 2px;
+	}
+	.quest-progress-summary {
+		margin-right: 8px;
+	}
+	.quest-progress-summary p {
+		white-space: nowrap;
+	}
+	.quest-progress-label {
+		display: none;
+	}
+	.quest-navigation {
+		padding: 0 16px;
+	}
+	.quest-view-tab {
+		height: 48px;
+	}
+	.quest-map-dock {
+		bottom: max(16px, env(safe-area-inset-bottom));
+	}
+	.quest-board-tools {
+		padding: 24px 16px 0;
+	}
+	.quest-board-heading {
+		margin-bottom: 16px;
+	}
+	.quest-board-list {
+		padding: 0 16px 24px;
+	}
+	.quest-row-index {
+		display: none;
+	}
+	.quest-board-row {
+		min-height: 76px;
+		gap: 12px;
+		padding-inline: 0;
+	}
+	.quest-grid-wrap {
+		padding: 24px 16px;
+	}
+	.quest-collection {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 8px;
+	}
+	.quest-detail {
+		padding: 20px;
+		padding-bottom: max(20px, env(safe-area-inset-bottom));
+	}
+}
+@media (max-width: 374px) {
+	.quest-topbar {
+		gap: 5px;
+	}
+	.quest-progress-summary {
+		margin-right: 2px;
+	}
+}
+
+.quest-submit-dialog {
+	width: calc(100% - 32px);
+	border-radius: calc(var(--radius) - 2px);
+}
+.quest-portal > button:last-child {
+	top: 8px;
+	right: 8px;
+	width: 44px;
+	height: 44px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+@media (max-width: 480px) {
+	.quest-collection {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	.quest-tile {
+		min-height: 156px;
+		padding-inline: 6px;
+	}
+	.quest-stamp {
+		width: 68px;
+		height: 68px;
+	}
+	.quest-stamp-mosque {
+		width: 32px;
+		height: 32px;
+	}
+}
+
+/* Quest navigation keeps controls and completion in separate rows on phones. */
+.quest-topbar {
+	height: 76px;
+	gap: 12px;
+}
+.quest-brand {
+	background: transparent;
+	width: 44px;
+	height: 44px;
+	flex-shrink: 0;
+}
+.quest-brand img {
+	width: 36px;
+	height: 36px;
+}
+.quest-title {
+	display: block;
+}
+.quest-title h1 {
+	font-size: 17px;
+	letter-spacing: -0.01em;
+}
+.quest-district {
+	margin-top: 4px;
+	font-size: 12px;
+}
+.quest-header-actions {
+	gap: 4px;
+}
+.quest-theme-button,
+.quest-leaderboard-trigger {
+	color: oklch(var(--muted-foreground));
+	border-radius: calc(var(--radius) - 2px);
+}
+.quest-navigation {
+	min-height: 64px;
+	padding-bottom: 12px;
+	border-top: 0;
+	gap: 16px;
+}
+.quest-view-tabs {
+	gap: 2px;
+	padding: 3px;
+	border-radius: calc(var(--radius) - 2px);
+	background: oklch(var(--muted));
+}
+.quest-view-tab {
+	height: 44px;
+	min-width: 80px;
+	border-radius: calc(var(--radius) - 2px);
+	font-size: 12px;
+}
+.quest-view-tab.is-active {
+	background: oklch(var(--background));
+	box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+}
+.quest-view-tab.is-active::after {
+	display: none;
+}
+.quest-progress-summary {
+	margin-right: 0;
+	width: 140px;
+}
+.quest-progress-summary p {
+	text-align: right;
+}
+.quest-progress {
+	margin-top: 7px;
+}
+.quest-logo-marker {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	background: transparent;
+}
+.quest-marker-symbol {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 42px;
+	height: 42px;
+	border-radius: 50%;
+	background: oklch(var(--card));
+	box-shadow:
+		0 0 0 1px oklch(var(--foreground) / 0.08),
+		0 2px 5px rgb(0 0 0 / 22%);
+	transition: transform 160ms ease-out;
+}
+.quest-marker-symbol img {
+	width: 34px;
+	height: 34px;
+}
+.quest-marker-symbol[data-status="missing"] img {
+	filter: grayscale(1);
+	opacity: 0.85;
+}
+.quest-marker-badge {
+	position: absolute;
+	right: -3px;
+	bottom: -2px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 19px;
+	height: 19px;
+	border-radius: 50%;
+	background: oklch(var(--muted-foreground));
+	color: oklch(var(--card));
+	box-shadow: 0 0 0 2px oklch(var(--card));
+}
+.quest-marker-symbol[data-status="has_qr"] .quest-marker-badge {
+	background: var(--quest-ink-qr);
+}
+.quest-marker-symbol[data-status="in_review"] .quest-marker-badge {
+	background: var(--quest-ink-review);
+}
+.quest-logo-marker.is-selected .quest-marker-symbol {
+	outline: 2px solid oklch(var(--foreground));
+	outline-offset: 3px;
+	transform: scale(1.12);
+}
+.quest-logo-marker:hover .quest-marker-symbol {
+	transform: scale(1.12);
+}
+.quest-map-container .leaflet-tooltip {
+	border: 1px solid oklch(var(--border));
+	border-radius: calc(var(--radius) - 2px);
+	background: oklch(var(--background));
+	color: oklch(var(--foreground));
+	font-size: 11px;
+	box-shadow: none;
+	padding: 7px 10px;
+}
+.quest-map-container .leaflet-tooltip-top::before {
+	border-top-color: oklch(var(--background));
+}
+.quest-detail {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	width: 360px;
+	flex-shrink: 0;
+	padding: 0;
+	border-left: 1px solid oklch(var(--border));
+}
+.quest-detail-scroll {
+	overflow-y: auto;
+	min-height: 0;
+	padding: 24px;
+}
+.quest-detail-status {
+	margin-bottom: 12px;
+	gap: 6px;
+	font-size: 11px;
+	color: oklch(var(--muted-foreground));
+}
+.quest-detail[data-status="has_qr"] .quest-detail-status {
+	color: var(--quest-ink-qr);
+}
+.quest-detail[data-status="in_review"] .quest-detail-status {
+	color: var(--quest-ink-review);
+}
+.quest-detail h2 {
+	font-size: 19px;
+	padding-right: 8px;
+	letter-spacing: -0.01em;
+	text-wrap: balance;
+}
+.quest-detail-address {
+	margin-top: 8px;
+	font-size: 12px;
+	line-height: 1.6;
+}
+.quest-detail-close {
+	right: 8px;
+	top: 8px;
+}
+.quest-qr-row {
+	display: grid;
+	grid-template-columns: 132px minmax(0, 1fr);
+	align-items: center;
+	gap: 20px;
+	padding-top: 20px;
+}
+.quest-qr-label {
+	font-size: 14px;
+	font-weight: 500;
+	letter-spacing: -0.015em;
+}
+.quest-qr-payment {
+	font-size: 12px;
+	color: oklch(var(--muted-foreground));
+	margin-top: 3px;
+}
+.quest-qr-credit {
+	font-size: 11px;
+	color: oklch(var(--muted-foreground));
+	margin-top: 12px;
+}
+.quest-qr-credit span {
+	display: block;
+	color: oklch(var(--foreground));
+	margin-top: 2px;
+	overflow-wrap: anywhere;
+}
+.quest-enlarge-qr {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	min-height: 44px;
+	font-size: 11px;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.quest-attempt-notice {
+	margin-top: 16px;
+	font-size: 13px;
+	line-height: 1.6;
+	color: oklch(var(--muted-foreground));
+}
+.quest-detail-actions {
+	flex-shrink: 0;
+	padding: 16px 24px 24px;
+	margin-top: 0;
+	border-top: 1px solid oklch(var(--border));
+}
+.quest-detail-primary {
+	background: oklch(var(--primary));
+	color: oklch(var(--primary-foreground));
+}
+.quest-detail-primary:hover {
+	background: oklch(var(--primary) / 0.88);
+}
+.quest-qr-dialog {
+	width: calc(100% - 32px);
+}
+@media (max-width: 767px) {
+	.quest-topbar {
+		height: 76px;
+		padding-inline: 16px;
+		gap: 10px;
+	}
+	.quest-title h1 {
+		font-size: 16px;
+	}
+	.quest-district {
+		font-size: 11px;
+	}
+	.quest-navigation {
+		padding-inline: 16px;
+		min-height: 64px;
+		padding-bottom: 12px;
+		gap: 16px;
+	}
+	.quest-view-tabs {
+		gap: 2px;
+	}
+	.quest-view-tab {
+		min-width: 65px;
+		gap: 5px;
+		font-size: 12px;
+	}
+	.quest-progress-summary {
+		width: 86px;
+		flex-shrink: 0;
+	}
+	.quest-progress-summary p {
+		font-size: 12px;
+	}
+	.quest-progress-summary .quest-progress-label {
+		display: none;
+	}
+	.quest-detail {
+		position: fixed;
+		inset: auto 12px max(12px, env(safe-area-inset-bottom));
+		z-index: 20;
+		width: auto;
+		max-height: 56dvh;
+		border: 1px solid oklch(var(--border));
+		border-radius: calc(var(--radius) - 2px);
+		overflow: hidden;
+	}
+	.quest-detail-scroll {
+		padding: 20px;
+	}
+	.quest-detail h2 {
+		font-size: 19px;
+	}
+	.quest-detail-address {
+		font-size: 11px;
+	}
+	.quest-qr-row {
+		gap: 16px;
+		padding-top: 16px;
+	}
+	.quest-detail-actions {
+		padding: 12px 20px 16px;
+	}
+}
+@media (max-width: 374px) {
+	.quest-topbar {
+		padding-inline: 12px;
+	}
+	.quest-navigation {
+		padding-inline: 12px;
+		gap: 12px;
+	}
+	.quest-view-tab {
+		min-width: 61px;
+	}
+	.quest-progress-summary {
+		width: 76px;
+	}
+	.quest-detail-scroll {
+		padding: 18px;
+	}
+	.quest-qr-row {
+		gap: 12px;
+	}
+	.quest-detail-actions {
+		padding-inline: 18px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.quest-marker-symbol {
+		transition: none;
+	}
+}
+.quest-cluster-marker {
+	border: 0;
+	background: transparent;
+}
+.quest-cluster-ring {
+	position: relative;
+	display: block;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	background: oklch(var(--background));
+	box-shadow: 0 1px 4px rgb(0 0 0 / 18%);
+	transition: transform 120ms ease;
+}
+.quest-cluster-ring > svg {
+	position: absolute;
+	inset: 0;
+	transform: rotate(-90deg);
+}
+.quest-cluster-track,
+.quest-cluster-arc {
+	fill: none;
+	stroke-width: 4;
+}
+.quest-cluster-track {
+	stroke: oklch(var(--border));
+}
+.quest-cluster-arc[data-status="has_qr"] {
+	stroke: var(--quest-ink-qr);
+}
+.quest-cluster-arc[data-status="in_review"] {
+	stroke: var(--quest-ink-review);
+}
+.quest-cluster-count {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	color: oklch(var(--foreground));
+	line-height: 1;
+}
+.quest-cluster-count strong {
+	font-size: 14px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+.quest-cluster-count span {
+	margin-top: 1px;
+	font-size: 8px;
+	color: oklch(var(--muted-foreground));
+}
+.quest-cluster-ring[data-done="true"] .quest-cluster-count {
+	color: var(--quest-ink-qr);
+}
+.quest-cluster-marker:hover .quest-cluster-ring {
+	transform: scale(1.08);
+}
+@media (prefers-reduced-motion: reduce) {
+	.quest-cluster-ring {
+		transition: none;
+	}
+}
+.quest-group-list {
+	margin-top: 16px;
+	border-top: 1px solid oklch(var(--border));
+}
+.quest-group-list button {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	min-height: 52px;
+	padding: 8px 0;
+	border-bottom: 1px solid oklch(var(--border));
+	text-align: left;
+	color: oklch(var(--muted-foreground));
+}
+.quest-group-list button:hover .quest-group-name {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.quest-group-dot {
+	width: 10px;
+	height: 10px;
+	flex-shrink: 0;
+	border-radius: 50%;
+	border: 1.5px solid oklch(var(--muted-foreground));
+	background: oklch(var(--background));
+}
+.quest-group-dot[data-status="has_qr"] {
+	border-color: var(--quest-ink-qr);
+	background: var(--quest-ink-qr);
+}
+.quest-group-dot[data-status="in_review"] {
+	border-color: var(--quest-ink-review);
+	background: var(--quest-ink-review);
+}
+.quest-group-text {
+	display: flex;
+	min-width: 0;
+	flex: 1;
+	flex-direction: column;
+	gap: 2px;
+}
+.quest-group-name {
+	overflow: hidden;
+	color: oklch(var(--foreground));
+	font-size: 14px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.quest-group-status {
+	font-size: 12px;
+}
+.quest-map-dock {
+	bottom: 34px;
+}
+.quest-map-mission {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 3px 14px;
+	border-bottom: 1px solid oklch(var(--border));
+}
+.quest-map-mission p {
+	font-size: 12px;
+	letter-spacing: -0.01em;
+}
+.quest-map-mission strong {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+.quest-map-mission button {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	min-height: 44px;
+	font-size: 11px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+.quest-map-mission button:hover {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.quest-map-legend button {
+	gap: 6px;
+	font-size: 11px;
+}
+.quest-map-legend button[aria-pressed="true"] {
+	background: oklch(var(--foreground));
+	color: oklch(var(--background));
+}
+.quest-map-legend button[aria-pressed="true"] span:last-child {
+	color: inherit;
+}
+.quest-off-map {
+	position: absolute;
+	top: 14px;
+	left: 16px;
+	z-index: 500;
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	height: 44px;
+	padding: 0 12px;
+	border: 1px solid oklch(var(--border));
+	border-radius: calc(var(--radius) - 2px);
+	background: oklch(var(--background));
+	color: oklch(var(--muted-foreground));
+	font-size: 11px;
+}
+.quest-off-map:hover {
+	color: oklch(var(--foreground));
+}
+.quest-logo-marker[role="button"]:focus-visible,
+.quest-cluster-marker[role="button"]:focus-visible {
+	outline: 2px solid oklch(var(--ring));
+	outline-offset: 3px;
+	border-radius: 50%;
+}
+.quest-marker-symbol[data-status="missing"] .quest-marker-badge {
+	background: var(--quest-ink-review);
+}
+.quest-marker-symbol[data-status="has_qr"] {
+	width: 32px;
+	height: 32px;
+}
+.quest-marker-symbol[data-status="has_qr"] img {
+	width: 26px;
+	height: 26px;
+	opacity: 0.75;
+}
+.quest-marker-symbol[data-status="has_qr"] .quest-marker-badge {
+	width: 15px;
+	height: 15px;
+}
+.quest-marker-symbol[data-status="has_qr"] .quest-marker-badge svg {
+	width: 12px;
+	height: 12px;
+}
+.quest-logo-marker.is-selected .quest-marker-symbol {
+	width: 42px;
+	height: 42px;
+}
+.quest-logo-marker.is-selected .quest-marker-symbol img {
+	width: 34px;
+	height: 34px;
+	opacity: 1;
+}
+.quest-logo-marker.is-simplified .quest-marker-symbol {
+	width: 30px;
+	height: 30px;
+	background: transparent;
+	box-shadow: none;
+}
+.quest-logo-marker.is-simplified .quest-marker-badge {
+	width: 14px;
+	height: 14px;
+	right: -1px;
+	bottom: -1px;
+	box-shadow: none;
+}
+.quest-logo-marker.is-simplified .quest-marker-badge svg {
+	width: 12px;
+	height: 12px;
+}
+.quest-logo-marker.is-simplified .quest-marker-symbol[data-status="has_qr"] {
+	width: 22px;
+	height: 22px;
+}
+.quest-logo-marker.is-simplified
+	.quest-marker-symbol[data-status="has_qr"]
+	.quest-marker-badge {
+	display: none;
+}
+.quest-marker-silhouette {
+	display: block;
+	width: 28px;
+	height: 28px;
+	mask: url("/masjid.svg") center / contain no-repeat;
+	background: var(--quest-ink-review);
+}
+.quest-marker-symbol[data-status="has_qr"] .quest-marker-silhouette {
+	width: 20px;
+	height: 20px;
+	background: color-mix(in oklch, var(--quest-ink-qr) 65%, oklch(var(--card)));
+}
+@media (max-width: 767px) {
+	.quest-surface:has(.quest-detail) .quest-map-dock {
+		display: none;
+	}
+}
+.quest-detail-step {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 12px;
+	padding-top: 4px;
+	border-top: 1px solid oklch(var(--border));
+	font-size: 12px;
+	color: oklch(var(--muted-foreground));
+}
+.quest-detail-step button {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	min-height: 44px;
+	padding: 0 8px;
+	border-radius: calc(var(--radius) - 2px);
+	color: oklch(var(--foreground));
+	font-weight: 500;
+}
+.quest-detail-step button:hover {
+	background: oklch(var(--muted));
+}
+
+/* Leaflet chrome shared by the district and overview maps. */
+/* Keeps Leaflet panes and the map dock (z-index 400 to 1000) below portalled sheets. */
+.quest-map-container {
+	isolation: isolate;
+}
+.quest-map-container .quest-street-tiles {
+	filter: grayscale(1) sepia(0.45) saturate(0.9) brightness(1.02);
+}
+.dark .quest-map-container .quest-street-tiles {
+	filter: grayscale(1) invert(1) brightness(0.82) sepia(0.35) hue-rotate(170deg)
+		saturate(1.4);
+}
+.dark .quest-map-container .leaflet-control-zoom a,
+.dark .quest-map-container .leaflet-control-attribution {
+	filter: none;
+}
+.quest-map-container .leaflet-container {
+	background: oklch(var(--muted));
+	font-family: inherit;
+}
+.quest-map-container .leaflet-control-zoom a {
+	width: 44px;
+	height: 44px;
+	line-height: 44px;
+	background: oklch(var(--background));
+	color: oklch(var(--foreground));
+	border-color: oklch(var(--border));
+}
+.quest-map-container .leaflet-control-zoom a:hover {
+	background: oklch(var(--muted));
+}
+.quest-map-container .leaflet-control-zoom {
+	border: 1px solid oklch(var(--border));
+	border-radius: calc(var(--radius) - 2px);
+	box-shadow: none;
+	overflow: hidden;
+}
+@media (max-width: 767px) {
+	.quest-map-container .leaflet-control-zoom {
+		display: none;
+	}
+}
+.quest-map-container .quest-recenter-wrap {
+	top: 4px;
+}
+@media (min-width: 768px) {
+	.quest-map-container .quest-recenter-wrap {
+		top: 100px;
+	}
+}
+.quest-map-container .leaflet-bottom.leaflet-right {
+	bottom: var(--quest-attribution-offset, 0px);
+}
+.quest-map-container .leaflet-control-attribution {
+	background: oklch(var(--background) / 0.92);
+	color: oklch(var(--muted-foreground));
+	font-size: 10px;
+}
+.quest-map-container .leaflet-control-attribution a {
+	color: oklch(var(--muted-foreground));
+}
+
+.quest-back {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	flex-shrink: 0;
+	margin-left: -10px;
+	border-radius: calc(var(--radius) - 2px);
+	color: oklch(var(--foreground));
+}
+.quest-back:hover {
+	background: oklch(var(--muted));
+}
+
+/* Selangor overview: map above the district list on phones, beside it on desktop. */
+.quest-overview {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+}
+.quest-overview-map {
+	height: 42dvh;
+	min-height: 260px;
+	border-bottom: 1px solid oklch(var(--border));
+}
+.quest-overview-list {
+	padding: 20px 16px max(32px, env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+	.quest-overview {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 400px;
+		overflow: hidden;
+	}
+	.quest-overview-map {
+		height: 100%;
+		border-bottom: 0;
+		border-right: 1px solid oklch(var(--border));
+	}
+	.quest-overview-list {
+		overflow-y: auto;
+		padding: 28px 28px 40px;
+	}
+}
+.quest-continue {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 56px;
+	margin-bottom: 20px;
+	padding: 10px 16px;
+	border-radius: calc(var(--radius) - 2px);
+	background: oklch(var(--primary));
+	color: oklch(var(--primary-foreground));
+}
+.quest-continue > span {
+	display: flex;
+	flex-direction: column;
+}
+.quest-continue-label {
+	font-size: 11px;
+	opacity: 0.7;
+}
+.quest-continue strong {
+	font-size: 15px;
+	font-weight: 600;
+	letter-spacing: -0.015em;
+}
+.quest-overview-summary p {
+	font-size: 12px;
+	color: oklch(var(--muted-foreground));
+	font-variant-numeric: tabular-nums;
+}
+.quest-overview-summary strong {
+	color: oklch(var(--foreground));
+	font-weight: 600;
+}
+.quest-overview-summary .quest-progress {
+	margin-top: 7px;
+}
+.quest-overview-heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-top: 24px;
+}
+.quest-overview-heading h2 {
+	font-size: 20px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+.quest-near-me {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 44px;
+	padding: 0 14px;
+	border: 1px solid oklch(var(--border));
+	border-radius: calc(var(--radius) - 2px);
+	font-size: 12px;
+	font-weight: 500;
+}
+.quest-near-me:hover {
+	background: oklch(var(--muted));
+}
+.quest-near-me:disabled {
+	opacity: 0.6;
+}
+.quest-near-me-message {
+	min-height: 8px;
+	margin-top: 6px;
+	font-size: 12px;
+	color: oklch(var(--muted-foreground));
+}
+.quest-district-list li {
+	border-bottom: 1px solid oklch(var(--border));
+}
+.quest-district-row {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-height: 72px;
+	padding: 14px 8px;
+	border-radius: calc(var(--radius) - 2px);
+	transition: background 140ms;
+}
+.quest-district-row:hover {
+	background: oklch(var(--muted));
+}
+.quest-district-row-top {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+}
+.quest-district-name {
+	font-size: 14px;
+	font-weight: 500;
+	letter-spacing: -0.015em;
+}
+.quest-district-count {
+	font-size: 12px;
+	color: oklch(var(--muted-foreground));
+	font-variant-numeric: tabular-nums;
+}
+.quest-district-count strong {
+	color: oklch(var(--foreground));
+	font-weight: 600;
+}
+.quest-district-meta {
+	font-size: 11px;
+	color: oklch(var(--muted-foreground));
+	font-variant-numeric: tabular-nums;
+}
+.quest-overview-legend {
+	position: absolute;
+	left: 12px;
+	top: 12px;
+	z-index: 500;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 10px;
+	border: 1px solid oklch(var(--border));
+	border-radius: calc(var(--radius) - 2px);
+	background: oklch(var(--background));
+	color: oklch(var(--muted-foreground));
+	font-size: 10px;
+	font-variant-numeric: tabular-nums;
+}
+.quest-overview-legend-ramp {
+	width: 56px;
+	height: 6px;
+	border-radius: calc(var(--radius) - 4px);
+	background: linear-gradient(
+		to right,
+		rgb(5 150 105 / 6%),
+		rgb(5 150 105 / 66%)
+	);
+}
+
+/* Leaderboard: medal seals for the top three, a mini stamp beside each count. */
+.quest-rank {
+	display: grid;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	flex-shrink: 0;
+	border-radius: 50%;
+	font-size: 13px;
+	color: oklch(var(--muted-foreground));
+	font-variant-numeric: tabular-nums;
+}
+.quest-rank:is([data-rank="1"], [data-rank="2"], [data-rank="3"]) {
+	font-weight: 700;
+	color: var(--quest-medal);
+	border: 1.5px solid var(--quest-medal);
+	box-shadow:
+		inset 0 0 0 2px oklch(var(--background)),
+		inset 0 0 0 2.75px var(--quest-medal);
+}
+.quest-rank[data-rank="1"] {
+	--quest-medal: #a87a12;
+}
+.quest-rank[data-rank="2"] {
+	--quest-medal: #6f7680;
+}
+.quest-rank[data-rank="3"] {
+	--quest-medal: #9a5527;
+}
+.dark .quest-rank[data-rank="1"] {
+	--quest-medal: #e4bd5a;
+}
+.dark .quest-rank[data-rank="2"] {
+	--quest-medal: #b9c0c9;
+}
+.dark .quest-rank[data-rank="3"] {
+	--quest-medal: #d9905c;
+}
+.quest-rank-count {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 14px;
+	font-weight: 600;
+	color: oklch(var(--foreground));
+	font-variant-numeric: tabular-nums;
+}
+.quest-rank-seal {
+	width: 16px;
+	height: 16px;
+	mask: url("/masjid.svg") center / contain no-repeat;
+	background: var(--quest-ink-qr);
+}
+
+/* Headings follow the site type: heavy weight, tight tracking. */
+.quest-surface
+:is(
+	.quest-title h1,
+	.quest-board-heading h2,
+	.quest-detail h2,
+	.quest-overview h2
+),
+.quest-portal :is(h2, h3) {
+	font-weight: 800;
+	letter-spacing: -0.025em;
+}
+/* Sits under the site header, so the Quest bar stays compact and aligned to the page gutters. */
+.quest-topbar {
+	height: 56px;
+	padding-inline: max(16px, env(safe-area-inset-left, 0px));
+}
+@media (min-width: 640px) {
+	.quest-topbar {
+		padding-inline: 24px;
+	}
+}
+@media (min-width: 1024px) {
+	.quest-topbar {
+		padding-inline: 32px;
+	}
+}
+.quest-title h1 {
+	font-size: 18px;
+	line-height: 1.2;
+}
+/* Desktop: title, view tabs, progress and actions share one row under the site header. */
+@media (min-width: 768px) {
+	.quest-header:has(.quest-navigation) {
+		display: flex;
+		align-items: center;
+		gap: 20px;
+		height: 56px;
+		padding-inline: 24px;
+	}
+	.quest-header:has(.quest-navigation) .quest-topbar {
+		display: contents;
+	}
+	.quest-header:has(.quest-navigation) .quest-navigation {
+		order: 2;
+		flex: 1;
+		min-height: 0;
+		padding: 0;
+		border: 0;
+		gap: 20px;
+	}
+	.quest-header:has(.quest-navigation) .quest-header-actions {
+		order: 3;
+		margin-left: 0;
+	}
+}
+@media (min-width: 1024px) {
+	.quest-header:has(.quest-navigation) {
+		padding-inline: 32px;
+	}
+}

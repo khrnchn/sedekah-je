@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
 	fridayCampaignRuns,
@@ -75,7 +75,10 @@ async function getRunByDate(dateStr: string) {
 		.from(fridayCampaignRuns)
 		.innerJoin(
 			institutions,
-			eq(fridayCampaignRuns.institutionId, institutions.id),
+			and(
+				eq(fridayCampaignRuns.institutionId, institutions.id),
+				eq(institutions.status, "approved"),
+			),
 		)
 		.where(eq(fridayCampaignRuns.featuredDate, toDateForDb(dateStr)))
 		.limit(1);
@@ -98,6 +101,14 @@ export async function getCurrentFridayCampaign() {
 		.limit(1);
 
 	if (settings?.activeOverrideInstitutionId) {
+		const existingRun = await getRunByDate(dateStr);
+		if (
+			existingRun?.institutionId === settings.activeOverrideInstitutionId &&
+			existingRun.source === "override"
+		) {
+			return existingRun;
+		}
+
 		await db
 			.insert(fridayCampaignRuns)
 			.values({

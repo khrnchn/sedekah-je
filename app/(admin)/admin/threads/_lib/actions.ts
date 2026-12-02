@@ -112,10 +112,7 @@ export async function createThreadsPostAction(
 
 		const arrayBuffer = await file.arrayBuffer();
 		const buffer = Buffer.from(arrayBuffer);
-		const uploadedImageUrl = await r2Storage.uploadFile(
-			buffer,
-			file.name || "threads-image.png",
-		);
+		const uploadedImageUrl = await r2Storage.uploadFile(buffer);
 
 		mediaType = "IMAGE";
 		createParams.set("media_type", "IMAGE");

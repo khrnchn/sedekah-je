@@ -7,6 +7,10 @@ import { cn } from "@/lib/utils";
 
 type Props = Pick<Institution, "qrContent" | "supportedPayment"> & {
 	size?: number;
+	/** Fill the parent's width as a square instead of a fixed `size`. */
+	fluid?: boolean;
+	/** Render a plain element, for use inside another interactive control. */
+	decorative?: boolean;
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
 const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
@@ -14,6 +18,8 @@ const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 		qrContent,
 		supportedPayment,
 		size = 160,
+		fluid = false,
+		decorative = false,
 		className,
 		style,
 		...buttonProps
@@ -27,31 +33,33 @@ const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 	const payment = supportedPayment?.[0] as PaymentOption | undefined;
 	const brand = payment ? paymentBrands[payment] : undefined;
 
-	return (
-		<button
-			type="button"
-			style={{
-				width: size,
-				height: size,
-				padding: size * 0.05,
-				paddingTop: size * 0.1,
-				backgroundColor: brand?.color ?? "#e5e7eb",
-				...style,
-			}}
-			className={cn(
-				"relative flex flex-col items-center justify-center rounded-lg",
-				className,
-			)}
-			ref={ref}
-			{...buttonProps}
-		>
+	const frameStyle = {
+		// Percentage padding resolves against the parent's width, which only equals our own in fluid mode.
+		...(fluid
+			? { padding: "5%", paddingTop: "10%" }
+			: {
+					width: size,
+					height: size,
+					padding: size * 0.05,
+					paddingTop: size * 0.1,
+				}),
+		backgroundColor: brand?.color ?? "#e5e7eb",
+		...style,
+	};
+	const frameClassName = cn(
+		"relative flex flex-col items-center justify-center rounded-lg",
+		fluid && "aspect-square w-full",
+		className,
+	);
+	const inner = (
+		<>
 			{/* bg-white is intentional: QR scanners require a white background for reliable reads */}
 			<div className="bg-white rounded flex flex-col items-center justify-center w-full h-full">
 				{supportedPayment?.[0] === "duitnow" && (
 					<div
 						style={{
-							width: size * 0.2,
-							height: size * 0.2,
+							width: "20%",
+							height: "20%",
 							backgroundColor: brand?.color,
 						}}
 						className="absolute top-0 flex items-center justify-center rounded-full border-4 border-white"
@@ -68,8 +76,8 @@ const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 				{supportedPayment?.[0] === "tng" && (
 					<div
 						style={{
-							width: size * 0.2,
-							height: size * 0.2,
+							width: "20%",
+							height: "20%",
 						}}
 						className="absolute top-0 flex items-center justify-center"
 					>
@@ -85,8 +93,8 @@ const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 				{supportedPayment?.[0] === "boost" && (
 					<div
 						style={{
-							width: size * 0.2,
-							height: size * 0.2,
+							width: "20%",
+							height: "20%",
 							backgroundColor: brand?.color,
 						}}
 						className="absolute top-0 flex items-center justify-center rounded-full border-4 border-white"
@@ -103,8 +111,8 @@ const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 				{supportedPayment?.[0] === "toyyibpay" && (
 					<div
 						style={{
-							width: size * 0.34,
-							height: size * 0.2,
+							width: "34%",
+							height: "20%",
 						}}
 						className="absolute top-0 flex items-center justify-center"
 					>
@@ -117,8 +125,33 @@ const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 						/>
 					</div>
 				)}
-				<QRCodeSVG value={qrContent} level="M" size={size * 0.7} />
+				<QRCodeSVG
+					value={qrContent}
+					level="M"
+					size={fluid ? 256 : size * 0.7}
+					style={{ width: "78%", height: "auto" }}
+				/>
 			</div>
+		</>
+	);
+
+	if (decorative) {
+		return (
+			<span aria-hidden style={frameStyle} className={frameClassName}>
+				{inner}
+			</span>
+		);
+	}
+
+	return (
+		<button
+			type="button"
+			style={frameStyle}
+			className={frameClassName}
+			ref={ref}
+			{...buttonProps}
+		>
+			{inner}
 		</button>
 	);
 });

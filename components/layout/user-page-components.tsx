@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 // Shared stat card component
 interface StatCardProps {
@@ -17,32 +17,28 @@ export function StatCard({
 	className,
 }: StatCardProps) {
 	return (
-		<Card className={className}>
-			<CardContent className="p-3 md:p-4 text-center">
-				{Icon && (
-					<Icon className="h-6 w-6 md:h-8 md:w-8 text-primary mx-auto mb-2" />
-				)}
-				<div className="text-xl md:text-2xl font-bold">{value}</div>
-				<p className="text-xs md:text-sm text-muted-foreground">{label}</p>
-			</CardContent>
-		</Card>
+		<div className={cn("flex flex-col gap-1 bg-card p-4 sm:p-5", className)}>
+			<p className="flex items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
+				{Icon && <Icon className="size-4 text-primary" aria-hidden />}
+				{label}
+			</p>
+			<p className="text-2xl font-extrabold tabular-nums tracking-[-0.02em] text-foreground sm:text-3xl">
+				{value}
+			</p>
+		</div>
 	);
 }
 
-// Shared stat card skeleton
 export function StatCardSkeleton() {
 	return (
-		<Card>
-			<CardContent className="p-3 md:p-4 text-center">
-				<Skeleton className="h-6 w-6 md:h-8 md:w-8 mx-auto mb-2" />
-				<Skeleton className="h-8 w-16 mx-auto" />
-				<Skeleton className="h-4 w-20 mx-auto mt-2" />
-			</CardContent>
-		</Card>
+		<div className="flex flex-col gap-2 bg-card p-4 sm:p-5">
+			<Skeleton className="h-4 w-24" />
+			<Skeleton className="h-8 w-16" />
+		</div>
 	);
 }
 
-// Grid of stat cards with loading state
+// One bordered strip; cells are separated by the 1px gap showing the border colour.
 interface StatsGridProps {
 	children?: React.ReactNode;
 	cols?: 2 | 3 | 4;
@@ -60,17 +56,18 @@ export function StatsGrid({
 		4: "grid-cols-2 md:grid-cols-4",
 	}[cols];
 
-	if (loading) {
-		return (
-			<div className={`grid ${gridClass} gap-4`}>
-				{Array.from({ length: cols }, (_, i) => (
-					<StatCardSkeleton key={i} />
-				))}
-			</div>
-		);
-	}
-
-	return <div className={`grid ${gridClass} gap-4`}>{children}</div>;
+	return (
+		<div
+			className={cn(
+				"grid gap-px overflow-hidden rounded-xl border border-border bg-border",
+				gridClass,
+			)}
+		>
+			{loading
+				? Array.from({ length: cols }, (_, i) => <StatCardSkeleton key={i} />)
+				: children}
+		</div>
+	);
 }
 
 // Empty state component

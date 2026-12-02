@@ -10,6 +10,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
+import { useAuth } from "@/hooks/use-auth";
 import {
 	buildStepsForRoute,
 	TOUR_ROUTES,
@@ -54,6 +55,7 @@ async function patchTour(
 export function UserOnboardingTour() {
 	const pathname = usePathname();
 	const router = useRouter();
+	const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
 	const [snapshot, setSnapshot] = useState<TourSnapshot | null>(null);
 	const [showPrompt, setShowPrompt] = useState(false);
 	const [promptHandled, setPromptHandled] = useState(false);
@@ -148,11 +150,11 @@ export function UserOnboardingTour() {
 	// Fetch snapshot on mount and when pathname changes
 	// biome-ignore lint/correctness/useExhaustiveDependencies: pathname triggers refetch on route change
 	useEffect(() => {
-		if (!isEligiblePath) return;
+		if (!isEligiblePath || isAuthLoading || !isAuthenticated) return;
 		fetchSnapshot().then((s) => {
 			if (s) setSnapshot(s);
 		});
-	}, [pathname, isEligiblePath]);
+	}, [pathname, isEligiblePath, isAuthLoading, isAuthenticated]);
 
 	// Show prompt for not_started, auto-resume for in_progress on matching route
 	useEffect(() => {

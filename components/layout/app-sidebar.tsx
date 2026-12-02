@@ -22,6 +22,7 @@ import {
 	AsyncClaimsBadge,
 	AsyncPendingBadge,
 	AsyncRejectedBadge,
+	AsyncReportsBadge,
 	AsyncUsersBadge,
 } from "./sidebar-badges";
 import { SidebarThemeToggle } from "./sidebar-theme-toggle";
@@ -111,6 +112,16 @@ const data = {
 			url: "/admin/claim-requests",
 			icon: "User",
 		},
+		{
+			name: "Laporan QR",
+			url: "/admin/reports",
+			icon: "Flag",
+		},
+		{
+			name: "Quest attempts",
+			url: "/admin/quest",
+			icon: "MapPin",
+		},
 	],
 };
 
@@ -139,6 +150,8 @@ export async function AppSidebar({
 			badgeComponent = <AsyncRejectedBadge />;
 		} else if (item.name === "Claims") {
 			badgeComponent = <AsyncClaimsBadge />;
+		} else if (item.name === "Laporan QR") {
+			badgeComponent = <AsyncReportsBadge />;
 		}
 
 		return {

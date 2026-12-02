@@ -385,17 +385,16 @@ export async function getRamadhanWrappedStats(): Promise<RamadhanWrappedStats> {
 				submissions: count(),
 			})
 			.from(institutions)
-			.leftJoin(users, eq(institutions.contributorId, users.id))
+			.innerJoin(users, eq(institutions.contributorId, users.id))
 			.where(
 				and(
+					eq(institutions.status, "approved"),
 					gte(institutions.createdAt, cfg.startAt),
 					lt(institutions.createdAt, cfg.endExclusive),
 					excludeContributor,
 				),
 			)
-			.groupBy(
-				sql`COALESCE(NULLIF(${users.name}, ''), NULLIF(${users.username}, ''), 'Anonymous')`,
-			)
+			.groupBy(institutions.contributorId, users.name, users.username)
 			.orderBy(
 				sql`count(*) DESC`,
 				sql`COALESCE(NULLIF(${users.name}, ''), NULLIF(${users.username}, ''), 'Anonymous') ASC`,

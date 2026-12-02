@@ -1,15 +1,14 @@
-import { MapIcon } from "lucide-react";
 import { notFound } from "next/navigation";
-import type React from "react";
 import { Suspense } from "react";
 import GetdoaFooter from "@/components/getdoa-footer";
-import InstitutionCard from "@/components/institution/institution-card";
 import PageFooter from "@/components/layout/page-footer";
 import PageHeader from "@/components/layout/page-header";
-import CollapsibleCustomMap from "@/components/map/custom-map";
 import { Header } from "@/components/shared/header";
 import PageSection from "@/components/shared/page-section";
-import { Button } from "@/components/ui/button";
+import {
+	getInstitutionCategoryLabel,
+	normalizeInstitutionCategory,
+} from "@/lib/institution-categories";
 import { getInstitutionBySlug } from "@/lib/queries/institutions";
 import { InstitutionPageClient } from "./page-client";
 
@@ -26,19 +25,32 @@ export default async function InstitutionPage(props: Props) {
 	if (!institution) {
 		notFound();
 	}
+	const category = normalizeInstitutionCategory(institution.category);
 
 	return (
 		<>
 			<Header />
-			<PageSection>
-				<PageHeader pageTitle={institution.name} showHeader={false} />
-				<InstitutionPageClient institution={institution} />
-				{/* <PageFooter /> */}
-				<Suspense fallback={<div>Loading...</div>}>
-					<GetdoaFooter />
-				</Suspense>
-				<PageFooter />
-			</PageSection>
+			<main>
+				<PageSection>
+					<PageHeader
+						title={institution.name}
+						showTitle={false}
+						parents={[
+							{ label: "Laman Utama", href: "/" },
+							{
+								label: getInstitutionCategoryLabel(category),
+								href: `/?category=${category}`,
+							},
+						]}
+					/>
+					<InstitutionPageClient institution={institution}>
+						<Suspense fallback={null}>
+							<GetdoaFooter />
+						</Suspense>
+					</InstitutionPageClient>
+				</PageSection>
+			</main>
+			<PageFooter />
 		</>
 	);
 }

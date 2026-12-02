@@ -26,6 +26,8 @@ const nextConfig = {
 	webpack(config) {
 		config.module.rules.push({
 			test: /\.svg$/,
+			// Package CSS (e.g. leaflet.fullscreen) references SVGs via url(), which must stay plain assets.
+			exclude: /node_modules/,
 			use: ["@svgr/webpack"],
 		});
 
@@ -35,6 +37,7 @@ const nextConfig = {
 	turbopack: {
 		rules: {
 			"*.svg": {
+				condition: { not: "foreign" },
 				loaders: ["@svgr/webpack"],
 				as: "*.js", // Import as JS for component use
 			},
@@ -50,8 +53,9 @@ const nextConfig = {
 				source: "/qr/:path*",
 				headers: [
 					{
+						// Allow public QR images from storage without sending credentials.
 						key: "Cross-Origin-Embedder-Policy",
-						value: "require-corp",
+						value: "credentialless",
 					},
 					{
 						key: "Cross-Origin-Opener-Policy",

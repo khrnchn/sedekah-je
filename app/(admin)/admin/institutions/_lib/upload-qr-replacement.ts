@@ -37,7 +37,7 @@ export async function uploadQrReplacement(
 		const buffer = Buffer.from(arrayBuffer);
 
 		// Upload to R2 storage
-		const qrImageUrl = await r2Storage.uploadFile(buffer, qrImageFile.name);
+		const qrImageUrl = await r2Storage.uploadFile(buffer);
 
 		// Attempt QR code extraction using shared server-side utility
 		const qrContent = (await decodeQrFromBuffer(buffer)) ?? undefined;

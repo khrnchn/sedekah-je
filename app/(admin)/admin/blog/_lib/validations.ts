@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isValidBlogDocument } from "@/lib/blog";
+import { type BlogDocument, isValidBlogDocument } from "@/lib/blog";
 
 export const blogFormSchema = z.object({
 	title: z.string().trim().min(3).max(255),
@@ -10,7 +10,7 @@ export const blogFormSchema = z.object({
 	metaDescription: z.string().trim().max(320).optional().or(z.literal("")),
 	ogImageUrl: z.string().url().optional().or(z.literal("")),
 	featured: z.boolean().default(false),
-	contentJson: z.custom((value) => isValidBlogDocument(value), {
+	contentJson: z.custom<BlogDocument>(isValidBlogDocument, {
 		message: "Invalid content structure.",
 	}),
 });

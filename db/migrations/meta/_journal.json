@@ -85,6 +85,34 @@
 			"when": 1792424447113,
 			"tag": "0011_true_goliath",
 			"breakpoints": true
+		},
+		{
+			"idx": 12,
+			"version": "7",
+			"when": 1794209112587,
+			"tag": "0012_quest_attempts",
+			"breakpoints": true
+		},
+		{
+			"idx": 13,
+			"version": "7",
+			"when": 1795489800852,
+			"tag": "0013_approval_email_tracking",
+			"breakpoints": true
+		},
+		{
+			"idx": 14,
+			"version": "7",
+			"when": 1795535516994,
+			"tag": "0014_approval_email_providers",
+			"breakpoints": true
+		},
+		{
+			"idx": 15,
+			"version": "7",
+			"when": 1796195257283,
+			"tag": "0015_qr_reports",
+			"breakpoints": true
 		}
 	]
 }

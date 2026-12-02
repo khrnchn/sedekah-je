@@ -39,7 +39,6 @@ function createServer() {
 	);
 
 	// Tool 2: Search and filter institutions
-	// @ts-expect-error - MCP SDK generic recursion limit with 6 optional params
 	server.tool(
 		"search_institutions",
 		"Search and filter approved Malaysian religious institutions (mosques, suraus, etc.) with pagination. Returns institution name, category, state, city, QR payment info, and coordinates.",

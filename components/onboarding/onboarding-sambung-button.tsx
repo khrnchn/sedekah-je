@@ -3,6 +3,7 @@
 import { Compass } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
 import type { TourSnapshot } from "@/lib/onboarding-tour/types";
 
 async function fetchSnapshot(): Promise<TourSnapshot | null> {
@@ -40,12 +41,14 @@ export function OnboardingSambungButton({
 	size?: "sm" | "default" | "icon";
 	className?: string;
 }) {
+	const { isAuthenticated, isLoading } = useAuth();
 	const [snapshot, setSnapshot] = useState<TourSnapshot | null>(null);
 	const [isResuming, setIsResuming] = useState(false);
 
 	useEffect(() => {
+		if (isLoading || !isAuthenticated) return;
 		fetchSnapshot().then(setSnapshot);
-	}, []);
+	}, [isLoading, isAuthenticated]);
 
 	if (
 		!snapshot ||

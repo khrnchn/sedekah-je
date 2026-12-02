@@ -1,0 +1,225 @@
+import type { PaymentOption } from "@/app/types/institutions";
+import { paymentBrands } from "@/lib/payment-brands";
+
+const CLIPBOARD_WRITE_TIMEOUT_MS = 12_000;
+
+const paymentLogoMap = {
+	duitnow: "/icons/duitnow.png",
+	tng: "/icons/tng.png",
+	boost: "/icons/boost.png",
+	toyyibpay: "/icons/toyyibpay-wordmark.png",
+} as const;
+
+const loadImage = (src: string) =>
+	new Promise<HTMLImageElement>((resolve, reject) => {
+		const img = document.createElement("img");
+		img.crossOrigin = "anonymous";
+		img.onload = () => resolve(img);
+		img.onerror = reject;
+		img.src = src;
+	});
+
+const drawContainedImage = (
+	ctx: CanvasRenderingContext2D,
+	img: HTMLImageElement,
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+) => {
+	const ratio = Math.min(width / img.naturalWidth, height / img.naturalHeight);
+	const drawWidth = img.naturalWidth * ratio;
+	const drawHeight = img.naturalHeight * ratio;
+	ctx.drawImage(
+		img,
+		x + (width - drawWidth) / 2,
+		y + (height - drawHeight) / 2,
+		drawWidth,
+		drawHeight,
+	);
+};
+
+/**
+ * Draws a branded 600x600 share image. `svg` must be the rendered QR SVG for
+ * `qrContent`, or omitted when the institution only has an uploaded `qrImage`.
+ */
+export async function renderQrCanvas({
+	svg,
+	qrImage,
+	name,
+	supportedPayment,
+}: {
+	svg?: SVGElement | null;
+	qrImage?: string;
+	name: string;
+	supportedPayment?: PaymentOption[];
+}): Promise<HTMLCanvasElement> {
+	if (!svg) {
+		if (!qrImage) throw new Error("QR unavailable");
+		const res = await fetch(qrImage);
+		const objectUrl = URL.createObjectURL(await res.blob());
+		try {
+			const imageEl = await loadImage(objectUrl);
+			const canvas = document.createElement("canvas");
+			canvas.width = imageEl.naturalWidth;
+			canvas.height = imageEl.naturalHeight;
+			const ctx = canvas.getContext("2d");
+			if (!ctx) throw new Error("Canvas context unavailable");
+			ctx.drawImage(imageEl, 0, 0);
+			return canvas;
+		} finally {
+			URL.revokeObjectURL(objectUrl);
+		}
+	}
+
+	const payment = supportedPayment?.[0];
+	const brand = payment ? paymentBrands[payment] : undefined;
+	const canvas = document.createElement("canvas");
+	const size = 600;
+	const qrCardSize = 350;
+	const qrSize = 250;
+	const ctx = canvas.getContext("2d");
+	canvas.width = size;
+	canvas.height = size;
+	if (!ctx) throw new Error("Canvas context unavailable");
+
+	ctx.fillStyle = "#ffffff";
+	ctx.fillRect(0, 0, size, size);
+
+	ctx.fillStyle = "#111827";
+	ctx.font = "700 18px sans-serif";
+	ctx.textAlign = "center";
+	ctx.fillText("SedekahJe", size / 2, 92);
+
+	const cardX = (size - qrCardSize) / 2;
+	const cardY = 125;
+	ctx.fillStyle = brand?.color ?? "#e5e7eb";
+	ctx.beginPath();
+	ctx.roundRect(cardX, cardY, qrCardSize, qrCardSize, 24);
+	ctx.fill();
+
+	if (payment && paymentLogoMap[payment]) {
+		try {
+			const logo = await loadImage(paymentLogoMap[payment]);
+			const logoWidth = payment === "toyyibpay" ? 118 : 58;
+			const logoHeight = 58;
+			const logoX = (size - logoWidth) / 2;
+			const logoY = cardY + 8;
+
+			ctx.fillStyle = "#ffffff";
+			ctx.beginPath();
+			ctx.roundRect(logoX - 8, logoY - 4, logoWidth + 16, logoHeight + 8, 999);
+			ctx.fill();
+
+			if (payment !== "tng" && payment !== "toyyibpay") {
+				ctx.fillStyle = brand?.color ?? "#e5e7eb";
+				ctx.beginPath();
+				ctx.arc(
+					size / 2,
+					logoY + logoHeight / 2,
+					logoHeight / 2,
+					0,
+					Math.PI * 2,
+				);
+				ctx.fill();
+			}
+
+			drawContainedImage(ctx, logo, logoX, logoY, logoWidth, logoHeight);
+		} catch (error) {
+			console.error("QR logo render error:", error);
+		}
+	}
+
+	const qrBackgroundSize = 282;
+	const qrBackgroundX = (size - qrBackgroundSize) / 2;
+	const qrBackgroundY = cardY + 52;
+	ctx.fillStyle = "#ffffff";
+	ctx.beginPath();
+	ctx.roundRect(
+		qrBackgroundX,
+		qrBackgroundY,
+		qrBackgroundSize,
+		qrBackgroundSize,
+		12,
+	);
+	ctx.fill();
+
+	const qrClone = svg.cloneNode(true) as SVGElement;
+	qrClone.setAttribute("width", String(qrSize));
+	qrClone.setAttribute("height", String(qrSize));
+	for (const element of Array.from(qrClone.querySelectorAll("*"))) {
+		const fill = element.getAttribute("fill");
+		if (fill && fill !== "none" && fill.toLowerCase() !== "#ffffff") {
+			element.setAttribute("fill", brand?.color ?? "#111827");
+		}
+	}
+
+	const svgUrl = URL.createObjectURL(
+		new Blob([new XMLSerializer().serializeToString(qrClone)], {
+			type: "image/svg+xml;charset=utf-8",
+		}),
+	);
+	try {
+		const qrImageEl = await loadImage(svgUrl);
+		ctx.drawImage(
+			qrImageEl,
+			(size - qrSize) / 2,
+			qrBackgroundY + (qrBackgroundSize - qrSize) / 2,
+			qrSize,
+			qrSize,
+		);
+	} finally {
+		URL.revokeObjectURL(svgUrl);
+	}
+
+	ctx.fillStyle = "#111827";
+	ctx.font = "700 20px sans-serif";
+	ctx.textAlign = "center";
+	let displayName = name;
+	while (ctx.measureText(displayName).width > 500 && displayName.length > 12) {
+		displayName = `${displayName.slice(0, -2)}...`;
+	}
+	ctx.fillText(displayName, size / 2, 535);
+
+	return canvas;
+}
+
+export async function copyCanvasToClipboard(canvas: HTMLCanvasElement) {
+	if (!navigator.clipboard?.write || !("ClipboardItem" in window)) {
+		throw new Error("Image clipboard is not supported");
+	}
+	const pngBlob = await new Promise<Blob>((resolve, reject) => {
+		canvas.toBlob(
+			(blob) =>
+				blob ? resolve(blob) : reject(new Error("Unable to create image blob")),
+			"image/png",
+			1,
+		);
+	});
+
+	let timeoutId: number | undefined;
+	try {
+		await Promise.race([
+			navigator.clipboard.write([
+				new ClipboardItem({ [pngBlob.type]: pngBlob }),
+			]),
+			new Promise<never>((_resolve, reject) => {
+				timeoutId = window.setTimeout(
+					() => reject(new Error("Clipboard write timed out")),
+					CLIPBOARD_WRITE_TIMEOUT_MS,
+				);
+			}),
+		]);
+	} finally {
+		if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+	}
+}
+
+export function downloadCanvas(canvas: HTMLCanvasElement, filename: string) {
+	const link = document.createElement("a");
+	link.href = canvas.toDataURL("image/png");
+	link.download = filename;
+	document.body.appendChild(link);
+	link.click();
+	document.body.removeChild(link);
+}

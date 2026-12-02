@@ -1,148 +1,187 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import "../quest.css";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { questTour } from "@/app/quest/_lib/tour";
 import type {
 	QuestLeaderboardEntry,
-	QuestMosqueWithStatus,
-	QuestSortOption,
+	QuestMosqueView,
 	QuestStats,
+	QuestStatusFilter,
 } from "@/app/quest/_lib/types";
-import { useMediaQuery } from "@/hooks/use-media-query";
-import QuestBottomSheet from "./quest-bottom-sheet";
+import {
+	LAST_DISTRICT_KEY,
+	type QuestView,
+	questPath,
+} from "@/app/quest/_lib/url-state";
+import { Header } from "@/components/shared/header";
+import QuestBoard from "./quest-board";
+import QuestCard from "./quest-card";
+import QuestGrid from "./quest-grid";
+import QuestGroupList from "./quest-group-list";
 import QuestHeader from "./quest-header";
 import QuestMap from "./quest-map";
-import QuestMosqueDetail from "./quest-mosque-detail";
-import QuestSidebar from "./quest-sidebar";
 
 type QuestPageClientProps = {
-	mosques: QuestMosqueWithStatus[];
+	district: { slug: string; name: string };
+	mosques: QuestMosqueView[];
 	stats: QuestStats;
 	leaderboard: QuestLeaderboardEntry[];
+	initialView: QuestView;
+	initialSelectedId: number | null;
 };
 
-type QuestStatusFilter = "all" | "unlocked" | "locked";
-
-function sortMosques(
-	mosques: QuestMosqueWithStatus[],
-	sort: QuestSortOption,
-): QuestMosqueWithStatus[] {
-	if (sort === "status") {
-		return [...mosques].sort((a, b) => {
-			if (a.isUnlocked !== b.isUnlocked) {
-				return a.isUnlocked ? -1 : 1;
-			}
-			return a.name.localeCompare(b.name);
-		});
-	}
-	return mosques;
-}
-
 export default function QuestPageClient({
+	district,
 	mosques,
 	stats,
 	leaderboard,
+	initialView,
+	initialSelectedId,
 }: QuestPageClientProps) {
-	const isDesktop = useMediaQuery("(min-width: 768px)");
-	const [selectedId, setSelectedId] = useState<number | null>(null);
-	const [sort, setSort] = useState<QuestSortOption>("alphabetical");
-	const [searchQuery, setSearchQuery] = useState("");
+	const selectionTrigger = useRef<HTMLElement | null>(null);
+	const [view, setView] = useState<QuestView>(initialView);
+	const [selectedId, setSelectedId] = useState<number | null>(
+		initialSelectedId,
+	);
 	const [statusFilter, setStatusFilter] = useState<QuestStatusFilter>("all");
-	const [sheetOpen, setSheetOpen] = useState(false);
-
-	const filteredMosques = useMemo(() => {
-		const normalizedQuery = searchQuery.trim().toLowerCase();
-
-		return mosques.filter((mosque) => {
-			if (statusFilter === "unlocked" && !mosque.isUnlocked) return false;
-			if (statusFilter === "locked" && mosque.isUnlocked) return false;
-
-			if (!normalizedQuery) return true;
-
-			const haystack = `${mosque.name} ${mosque.address ?? ""}`.toLowerCase();
-			return haystack.includes(normalizedQuery);
-		});
-	}, [mosques, searchQuery, statusFilter]);
-
-	const sortedMosques = useMemo(
-		() => sortMosques(filteredMosques, sort),
-		[filteredMosques, sort],
-	);
-
-	const selectedMosque = useMemo(
-		() => sortedMosques.find((m) => m.id === selectedId) ?? null,
-		[sortedMosques, selectedId],
-	);
+	const [groupIds, setGroupIds] = useState<number[] | null>(null);
 
 	useEffect(() => {
-		if (selectedId === null) return;
-		if (!sortedMosques.some((mosque) => mosque.id === selectedId)) {
-			setSelectedId(null);
-		}
-	}, [selectedId, sortedMosques]);
+		try {
+			localStorage.setItem(LAST_DISTRICT_KEY, district.slug);
+		} catch {}
+	}, [district.slug]);
 
-	const handleSelect = useCallback(
-		(id: number) => {
-			const next = selectedId === id ? null : id;
-			setSelectedId(next);
-			if (!isDesktop && next !== null) {
-				setSheetOpen(true);
-			}
-		},
-		[isDesktop, selectedId],
+	const selectedMosque = mosques.find((m) => m.id === selectedId) ?? null;
+	const groupMosques = groupIds
+		? mosques.filter((m) => groupIds.includes(m.id))
+		: [];
+
+	// Prev/next walks the mosques the current filter shows, nearest first.
+	const tour = useMemo(
+		() =>
+			questTour(
+				mosques.filter((m) =>
+					statusFilter === "all"
+						? true
+						: statusFilter === "unmapped"
+							? m.coords === null
+							: m.status === statusFilter,
+				),
+			),
+		[mosques, statusFilter],
 	);
+	const tourIndex = selectedId === null ? -1 : tour.indexOf(selectedId);
+
+	const navigate = (nextView: QuestView, nextSelectedId: number | null) => {
+		setGroupIds(null);
+		setView(nextView);
+		setSelectedId(nextSelectedId);
+		window.history.replaceState(
+			null,
+			"",
+			questPath(district.slug, nextView, nextSelectedId),
+		);
+	};
+
+	const onSelect = (id: number | null) => {
+		if (id !== null && document.activeElement instanceof HTMLElement) {
+			selectionTrigger.current = document.activeElement;
+		}
+		navigate(view, id);
+		if (id === null) {
+			requestAnimationFrame(() =>
+				selectionTrigger.current?.focus({ preventScroll: true }),
+			);
+		}
+	};
+	const onFindMissing = () => {
+		setStatusFilter("missing");
+		navigate("board", null);
+	};
+	const onShowUnmapped = () => {
+		setStatusFilter("unmapped");
+		navigate("board", selectedId);
+	};
 
 	return (
-		<div className="flex h-dvh w-full flex-col bg-background">
-			<QuestHeader stats={stats} leaderboard={leaderboard} />
-			<div className="relative flex flex-1 overflow-hidden">
-				{isDesktop && (
-					<QuestSidebar
-						mosques={sortedMosques}
-						totalMosques={mosques.length}
-						selectedId={selectedId}
-						onSelect={handleSelect}
-						sort={sort}
-						onSortChange={setSort}
-						searchQuery={searchQuery}
-						onSearchQueryChange={setSearchQuery}
-						statusFilter={statusFilter}
-						onStatusFilterChange={setStatusFilter}
-					/>
-				)}
-				<div className="relative flex-1">
-					<QuestMap
-						mosques={sortedMosques}
-						selectedId={selectedId}
-						onMarkerClick={handleSelect}
-						bottomSheetOpen={sheetOpen}
-						isDesktop={isDesktop}
-					/>
-					{isDesktop && (
-						<QuestMosqueDetail
-							mosque={selectedMosque}
-							onClose={() => setSelectedId(null)}
+		<div
+			lang="en"
+			className="quest-surface flex h-dvh w-full flex-col bg-background"
+		>
+			<Header fluid />
+			<QuestHeader
+				districtName={district.name}
+				stats={stats}
+				leaderboard={leaderboard}
+				view={view}
+				onViewChange={(next) => navigate(next, selectedId)}
+			/>
+			<div className="relative flex min-h-0 flex-1">
+				<main className="relative min-w-0 flex-1">
+					{view === "map" ? (
+						<QuestMap
+							districtSlug={district.slug}
+							mosques={mosques}
+							selectedId={selectedId}
+							onSelect={onSelect}
+							statusFilter={statusFilter}
+							onStatusFilterChange={setStatusFilter}
+							onShowUnmapped={onShowUnmapped}
+							onFindMissing={onFindMissing}
+							onShowGroup={(ids) => {
+								navigate(view, null);
+								setGroupIds(ids);
+							}}
+						/>
+					) : view === "board" ? (
+						<QuestBoard
+							mosques={mosques}
+							selectedId={selectedId}
+							onSelect={onSelect}
+							statusFilter={statusFilter}
+							onStatusFilterChange={setStatusFilter}
+						/>
+					) : (
+						<QuestGrid
+							districtName={district.name}
+							mosques={mosques}
+							selectedId={selectedId}
+							onSelect={onSelect}
 						/>
 					)}
-				</div>
-				{!isDesktop && (
-					<QuestBottomSheet
-						mosques={sortedMosques}
-						totalMosques={mosques.length}
-						selectedId={selectedId}
-						selectedMosque={selectedMosque}
-						onSelect={handleSelect}
-						onClearSelection={() => setSelectedId(null)}
-						sort={sort}
-						onSortChange={setSort}
-						searchQuery={searchQuery}
-						onSearchQueryChange={setSearchQuery}
-						statusFilter={statusFilter}
-						onStatusFilterChange={setStatusFilter}
-						open={sheetOpen}
-						onOpenChange={(open) => {
-							setSheetOpen(open);
-							if (!open) setSelectedId(null);
-						}}
+				</main>
+				{!selectedMosque && groupMosques.length > 0 && (
+					<QuestGroupList
+						mosques={groupMosques}
+						onSelect={onSelect}
+						onClose={() => setGroupIds(null)}
+					/>
+				)}
+				{selectedMosque && (
+					<QuestCard
+						key={selectedMosque.id}
+						mosque={selectedMosque}
+						view={view}
+						districtSlug={district.slug}
+						onClose={() => onSelect(null)}
+						step={
+							tourIndex === -1
+								? undefined
+								: {
+										index: tourIndex,
+										total: tour.length,
+										onPrev: () =>
+											navigate(
+												view,
+												tour[(tourIndex - 1 + tour.length) % tour.length],
+											),
+										onNext: () =>
+											navigate(view, tour[(tourIndex + 1) % tour.length]),
+									}
+						}
 					/>
 				)}
 			</div>

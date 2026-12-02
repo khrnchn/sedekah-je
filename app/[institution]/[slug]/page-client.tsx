@@ -1,65 +1,191 @@
 "use client";
 
-import { MapIcon } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
-import type { Institution as OldInstitution } from "@/app/types/institutions";
-import InstitutionCard from "@/components/institution/institution-card";
+import { ExternalLink, Globe, MapIcon, Navigation } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
+import type { Institution } from "@/app/types/institutions";
+import { InstitutionQrPanel } from "@/components/institution/institution-qr-panel";
 import CollapsibleCustomMap from "@/components/map/custom-map";
 import { Button } from "@/components/ui/button";
 import {
 	getInstitutionCategoryColor,
+	getInstitutionCategoryLabel,
 	normalizeInstitutionCategory,
 } from "@/lib/institution-categories";
 import type { PublicInstitutionDetails } from "@/lib/queries/public-institution";
+import { capitalizeWords } from "@/lib/utils";
 
 type Props = {
 	institution: PublicInstitutionDetails;
+	children?: ReactNode;
 };
 
-export function InstitutionPageClient({ institution }: Props) {
+const socialLabels = {
+	facebook: "Facebook",
+	instagram: "Instagram",
+	website: "Laman web",
+} as const;
+
+export function InstitutionPageClient({ institution, children }: Props) {
+	const category = normalizeInstitutionCategory(institution.category);
+	const coords =
+		Array.isArray(institution.coords) && institution.coords.length === 2
+			? (institution.coords as [number, number])
+			: null;
 	const [isMapVisible, setIsMapVisible] = useState(false);
 
-	const toggleMap = useCallback(() => {
-		setIsMapVisible(!isMapVisible);
-	}, [isMapVisible]);
+	// The map is open by default where there is room for it beside the QR.
+	useEffect(() => {
+		if (coords && window.matchMedia("(min-width: 1024px)").matches) {
+			setIsMapVisible(true);
+		}
+	}, [coords]);
 
-	// Convert database Institution to component-compatible format
-	const adaptedInstitution = useMemo(() => {
-		return {
-			...institution,
-			category: normalizeInstitutionCategory(institution.category),
-			description: institution.description || undefined,
-			supportedPayment: institution.supportedPayment || undefined,
-			coords: institution.coords || undefined,
-		} as OldInstitution;
-	}, [institution]);
+	const panelInstitution: Institution = {
+		...institution,
+		category,
+		description: institution.description || undefined,
+		supportedPayment: institution.supportedPayment || undefined,
+		coords: coords ?? undefined,
+		qrImage: institution.qrImage || "",
+		qrContent: institution.qrContent || undefined,
+	};
+
+	const description = institution.description?.trim();
+	const socialLinks = Object.entries(institution.socialMedia ?? {}).filter(
+		(entry): entry is [keyof typeof socialLabels, string] =>
+			Boolean(entry[1]) && entry[0] in socialLabels,
+	);
+
+	const details = [
+		{ label: "Kategori", value: getInstitutionCategoryLabel(category) },
+		{
+			label: "Lokasi",
+			value: `${capitalizeWords(institution.city)}, ${capitalizeWords(institution.state)}`,
+		},
+		institution.address
+			? { label: "Alamat", value: institution.address }
+			: null,
+	].filter((item): item is { label: string; value: string } => item !== null);
 
 	return (
-		<div className="space-y-4">
-			{!!adaptedInstitution.coords &&
-				Array.isArray(adaptedInstitution.coords) &&
-				adaptedInstitution.coords.length === 2 && (
-					<>
-						<div className="flex justify-end">
-							<Button onClick={toggleMap} variant="outline" className="gap-2">
-								<MapIcon className="h-4 w-4 text-primary" />
-								<span className="hidden sm:inline">
-									{isMapVisible ? "Sembunyikan Peta" : "Tunjukkan Peta"}
-								</span>
-								<span className="sm:hidden">Peta</span>
-							</Button>
-						</div>
-						<CollapsibleCustomMap
-							isVisible={isMapVisible}
-							marker={{
-								coords: adaptedInstitution.coords as [number, number],
-								name: adaptedInstitution.name,
-								color: getInstitutionCategoryColor(adaptedInstitution.category),
-							}}
-						/>
-					</>
+		<div className="grid gap-6 lg:grid-cols-[400px_minmax(0,1fr)] lg:items-start lg:gap-10">
+			<div className="rounded-xl border border-border bg-card p-5 sm:p-6 lg:sticky lg:top-6">
+				<InstitutionQrPanel
+					institution={panelInstitution}
+					titleAs="h1"
+					hideDetailsLink
+				/>
+				{institution.isVerified && (
+					<p className="mt-4 text-center">
+						<span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+							Disahkan
+						</span>
+					</p>
 				)}
-			<InstitutionCard key={adaptedInstitution.id} {...adaptedInstitution} />
+			</div>
+
+			<div className="flex min-w-0 flex-col gap-6">
+				<section
+					aria-labelledby="institution-about"
+					className="rounded-xl border border-border bg-card p-5 sm:p-6"
+				>
+					<h2
+						id="institution-about"
+						className="text-base font-bold tracking-[-0.01em] text-foreground"
+					>
+						Tentang institusi
+					</h2>
+					{description && (
+						<p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
+							{description}
+						</p>
+					)}
+					<dl className="mt-4 divide-y divide-border border-t border-border text-sm">
+						{details.map((item) => (
+							<div
+								key={item.label}
+								className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 py-2.5"
+							>
+								<dt className="text-muted-foreground">{item.label}</dt>
+								<dd className="font-medium text-foreground">{item.value}</dd>
+							</div>
+						))}
+					</dl>
+					{socialLinks.length > 0 && (
+						<div className="mt-4 flex flex-wrap gap-2">
+							{socialLinks.map(([key, url]) => (
+								<Button key={key} asChild variant="outline" size="sm">
+									<a href={url} target="_blank" rel="noopener noreferrer">
+										<Globe className="size-4" />
+										{socialLabels[key]}
+										<ExternalLink className="size-3 text-muted-foreground" />
+									</a>
+								</Button>
+							))}
+						</div>
+					)}
+				</section>
+
+				{coords && (
+					<section
+						aria-labelledby="institution-map"
+						className="rounded-xl border border-border bg-card p-5 sm:p-6"
+					>
+						<div className="flex flex-wrap items-center justify-between gap-3">
+							<h2
+								id="institution-map"
+								className="text-base font-bold tracking-[-0.01em] text-foreground"
+							>
+								Peta
+							</h2>
+							<div className="flex flex-wrap gap-2">
+								<Button asChild variant="outline" size="sm" className="gap-2">
+									<a
+										href={`https://www.google.com/maps/search/?api=1&query=${coords[0]},${coords[1]}`}
+										target="_blank"
+										rel="noopener noreferrer"
+									>
+										<Navigation className="size-4" />
+										Google Maps
+									</a>
+								</Button>
+								<Button asChild variant="outline" size="sm" className="gap-2">
+									<a
+										href={`https://waze.com/ul?ll=${coords[0]},${coords[1]}&navigate=yes`}
+										target="_blank"
+										rel="noopener noreferrer"
+									>
+										<Navigation className="size-4" />
+										Waze
+									</a>
+								</Button>
+								<Button
+									variant="ghost"
+									size="sm"
+									className="gap-2"
+									onClick={() => setIsMapVisible((visible) => !visible)}
+									aria-expanded={isMapVisible}
+								>
+									<MapIcon className="size-4" />
+									{isMapVisible ? "Sembunyikan" : "Tunjukkan peta"}
+								</Button>
+							</div>
+						</div>
+						<div className="mt-4 overflow-hidden rounded-lg empty:hidden">
+							<CollapsibleCustomMap
+								isVisible={isMapVisible}
+								marker={{
+									coords,
+									name: institution.name,
+									color: getInstitutionCategoryColor(category),
+								}}
+							/>
+						</div>
+					</section>
+				)}
+
+				{children}
+			</div>
 		</div>
 	);
 }

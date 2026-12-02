@@ -2,6 +2,7 @@
 
 import {
 	BarChart,
+	Bookmark,
 	HeartHandshake,
 	HelpCircle,
 	Home,
@@ -9,8 +10,11 @@ import {
 	Loader2,
 	LogIn,
 	LogOut,
+	MapPinned,
 	Menu,
 	Moon,
+	Shuffle,
+	User,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -24,21 +28,31 @@ import {
 	DrawerDescription,
 	DrawerHeader,
 	DrawerTitle,
-	DrawerTrigger,
 } from "@/components/ui/drawer";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { signInWithGoogle } from "@/lib/auth-client";
 import { isCurrentGregorianYearRamadhanActive } from "@/lib/ramadhan";
 import { cn } from "@/lib/utils";
 import { ModeToggle } from "./mode-toggle";
-import { UserNavDesktop } from "./user-nav";
 
 const links = [
 	{
 		name: "Laman Utama",
 		href: "/",
 		icon: Home,
+	},
+	{
+		name: "Simpan",
+		href: "/simpan",
+		icon: Bookmark,
 	},
 	{
 		name: "Submission Saya",
@@ -49,6 +63,11 @@ const links = [
 		name: "Hantar QR",
 		href: "/contribute",
 		icon: HeartHandshake,
+	},
+	{
+		name: "Quest",
+		href: "/quest",
+		icon: MapPinned,
 	},
 	{
 		name: "Carta Penghantar QR",
@@ -64,13 +83,17 @@ const links = [
 
 const publicLinks = [
 	{ name: "Laman Utama", href: "/", icon: Home },
+	{ name: "Simpan", href: "/simpan", icon: Bookmark },
 	{ name: "Hantar QR", href: "/contribute", icon: HeartHandshake },
+	{ name: "Quest", href: "/quest", icon: MapPinned },
 	{ name: "Carta Penghantar QR", href: "/leaderboard", icon: BarChart },
 	{ name: "Ramadhan", href: "/ramadhan", icon: Moon },
 ];
 
 interface HeaderProps {
 	compactMobileBrand?: boolean;
+	/** Full-bleed app pages (e.g. Quest's map) need the header edge-to-edge too. */
+	fluid?: boolean;
 }
 
 interface NavLinkItem {
@@ -79,8 +102,7 @@ interface NavLinkItem {
 	icon: typeof Home;
 }
 
-export const Header = (_props: HeaderProps = {}) => {
-	const isMobile = useIsMobile();
+export const Header = ({ fluid = false }: HeaderProps = {}) => {
 	const { user, isAuthenticated, isAdmin, signOut, isLoading } = useAuth();
 	const pathname = usePathname();
 	const [open, setOpen] = useState(false);
@@ -88,8 +110,12 @@ export const Header = (_props: HeaderProps = {}) => {
 	const mobileLinks: NavLinkItem[] = (isAuthenticated ? links : publicLinks)
 		.map((link) => link as NavLinkItem)
 		.filter((link) => showRamadhanLink || link.href !== "/ramadhan");
-	const desktopPublicLinks: NavLinkItem[] = publicLinks.filter(
-		(link) => showRamadhanLink || link.href !== "/ramadhan",
+	const desktopLinks: NavLinkItem[] = publicLinks.filter(
+		(link) =>
+			link.href !== "/" &&
+			// Simpan gets its own compact icon control on the right.
+			link.href !== "/simpan" &&
+			(showRamadhanLink || link.href !== "/ramadhan"),
 	);
 
 	const handleSignOut = async () => {
@@ -190,119 +216,154 @@ export const Header = (_props: HeaderProps = {}) => {
 	);
 
 	return (
-		<>
-			{isMobile ? (
-				/* Mobile: compact horizontal bar */
-				<header className="relative flex items-center justify-between px-4 py-3 bg-muted/35">
-					<Drawer open={open} onOpenChange={setOpen}>
-						<DrawerTrigger asChild>
-							<Button
-								variant="outline"
-								size="icon"
-								className="rounded-md border shadow-sm shrink-0"
-								data-tour="nav-menu"
-							>
-								<Menu className="h-4 w-4" />
-							</Button>
-						</DrawerTrigger>
-						{drawerContent}
-					</Drawer>
-
-					<div className="flex items-center gap-2">
-						<Link href="/">
-							<Image
-								src="/masjid.svg"
-								alt="Masjid"
-								width={28}
-								height={28}
-								priority
-							/>
-						</Link>
-						<Link href="/">
-							<span className="text-sm font-bold tracking-tight text-foreground">
-								SedekahJe
-							</span>
-						</Link>
-					</div>
-
-					<ModeToggle />
-				</header>
-			) : (
-				/* Desktop: centered column */
-				<>
-					<header className="relative flex flex-col items-center justify-center gap-2 py-6 md:flex-row">
-						<Link href="/">
-							<Image
-								src="/masjid.svg"
-								alt="Masjid"
-								width={100}
-								height={100}
-								priority
-							/>
-						</Link>
-						<div className="flex flex-col items-center md:items-start">
-							<Link href="/">
-								<h1 className="text-2xl font-bold leading-tight text-foreground md:text-3xl">
-									SedekahJe
-								</h1>
-							</Link>
-							<p className="max-w-[34ch] text-center text-sm text-muted-foreground md:text-left md:text-base">
-								Direktori QR DuitNow masjid, surau, dan institusi.
-							</p>
-						</div>
-
-						<div className="absolute top-5 right-5 flex items-center gap-2">
-							<ModeToggle />
-						</div>
-					</header>
-
-					<div
-						className="hidden justify-center border-y bg-background/80 py-3 backdrop-blur md:flex"
-						data-tour="nav-desktop"
+		<header className="border-b border-border/70 bg-background">
+			<div
+				className={cn(
+					"mx-auto flex h-14 w-full items-center gap-2 px-4 sm:h-16 sm:px-6 lg:px-8",
+					!fluid && "max-w-7xl",
+				)}
+			>
+				<Drawer open={open} onOpenChange={setOpen}>
+					<Button
+						variant="outline"
+						size="icon"
+						className="shrink-0 md:hidden"
+						onClick={() => setOpen(true)}
+						aria-label="Buka menu"
+						data-tour="nav-menu"
 					>
-						{isAuthenticated ? (
-							<UserNavDesktop />
-						) : (
-							<div className="flex items-center gap-4">
-								{desktopPublicLinks.map((link) => {
-									const Icon = link.icon;
-									const isActive = pathname === link.href;
-									return (
-										<Link key={link.href} href={link.href}>
-											<div
-												className={cn(
-													"flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-													isActive &&
-														"bg-primary/10 text-primary font-semibold",
-												)}
-											>
-												<Icon className="h-4 w-4" />
-												{link.name}
-											</div>
-										</Link>
-									);
-								})}
+						<Menu className="size-4" />
+					</Button>
+					{drawerContent}
+				</Drawer>
+
+				<Link
+					href="/"
+					className="mr-auto flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:mr-4"
+				>
+					<Image src="/masjid.svg" alt="" width={28} height={28} priority />
+					<span className="text-lg font-extrabold tracking-[-0.035em] text-foreground">
+						sedekah<span className="text-primary">.je</span>
+					</span>
+				</Link>
+
+				<nav
+					aria-label="Navigasi utama"
+					className="hidden items-center gap-0.5 md:flex"
+					data-tour="nav-desktop"
+				>
+					{desktopLinks.map((link) => {
+						const isActive = pathname === link.href;
+						return (
+							<Link
+								key={link.href}
+								href={link.href}
+								aria-current={isActive ? "page" : undefined}
+								className={cn(
+									"rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+									isActive && "text-foreground",
+								)}
+							>
+								{link.name}
+							</Link>
+						);
+					})}
+				</nav>
+
+				<div className="ml-auto flex items-center gap-2">
+					<Button
+						asChild
+						variant="outline"
+						className="size-10 p-0 lg:w-auto lg:gap-2 lg:px-3"
+					>
+						<Link href="/simpan" aria-label="Institusi disimpan">
+							<Bookmark className="size-4" />
+							<span className="hidden lg:inline">Simpan</span>
+						</Link>
+					</Button>
+					<Button
+						asChild
+						variant="outline"
+						className="size-10 p-0 lg:w-auto lg:gap-2 lg:px-3"
+					>
+						<Link href="/rawak" aria-label="Sedekah Rawak">
+							<Shuffle className="size-4" />
+							<span className="hidden lg:inline">Sedekah Rawak</span>
+						</Link>
+					</Button>
+					<ModeToggle />
+					{isAuthenticated ? (
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
 								<Button
 									variant="outline"
 									size="sm"
-									className="gap-2"
-									onClick={handleLogin}
-									disabled={isLoading}
+									className="hidden h-10 gap-2 md:inline-flex"
 								>
-									{isLoading ? (
-										<Loader2 className="h-4 w-4 animate-spin" />
-									) : (
-										<LogIn className="h-4 w-4" />
-									)}
-									Log Masuk
+									<User className="size-4" />
+									<span className="max-w-[12ch] truncate">
+										{user?.name?.split(" ")[0] || "Akaun"}
+									</span>
 								</Button>
-							</div>
-						)}
-					</div>
-
-					<div className="absolute left-0 top-0 -z-10 h-full w-full bg-muted/35" />
-				</>
-			)}
-		</>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end" className="w-56">
+								<DropdownMenuLabel className="truncate">
+									{user?.name || "Akaun"}
+								</DropdownMenuLabel>
+								<OnboardingSambungButton
+									variant="ghost"
+									size="sm"
+									className="w-full justify-start"
+								/>
+								<DropdownMenuSeparator />
+								<DropdownMenuItem asChild>
+									<Link href="/my-contributions">
+										<LayoutDashboard className="mr-2 size-4" />
+										Submission Saya
+									</Link>
+								</DropdownMenuItem>
+								{isAdmin && (
+									<DropdownMenuItem asChild>
+										<Link href="/admin/dashboard">
+											<LayoutDashboard className="mr-2 size-4" />
+											Admin Panel
+										</Link>
+									</DropdownMenuItem>
+								)}
+								<DropdownMenuItem asChild>
+									<Link href="/faq">
+										<HelpCircle className="mr-2 size-4" />
+										Soalan Lazim
+									</Link>
+								</DropdownMenuItem>
+								<DropdownMenuSeparator />
+								<DropdownMenuItem
+									className="text-destructive focus:text-destructive"
+									onSelect={() => signOut()}
+								>
+									<LogOut className="mr-2 size-4" />
+									Log Keluar
+								</DropdownMenuItem>
+							</DropdownMenuContent>
+						</DropdownMenu>
+					) : (
+						<Button
+							variant="default"
+							size="sm"
+							className="hidden h-10 gap-2 md:inline-flex"
+							onClick={handleLogin}
+							disabled={isLoading}
+						>
+							{isLoading ? (
+								<Loader2 className="size-4 animate-spin" />
+							) : (
+								<LogIn className="size-4" />
+							)}
+							Log Masuk
+						</Button>
+					)}
+				</div>
+			</div>
+		</header>
 	);
 };

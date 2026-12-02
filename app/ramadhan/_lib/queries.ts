@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import { institutions, ramadhanCampaigns } from "@/db/schema";
@@ -52,7 +52,10 @@ function getCampaignByYearInternal(year: number) {
 				.from(ramadhanCampaigns)
 				.innerJoin(
 					institutions,
-					eq(ramadhanCampaigns.institutionId, institutions.id),
+					and(
+						eq(ramadhanCampaigns.institutionId, institutions.id),
+						eq(institutions.status, "approved"),
+					),
 				)
 				.where(eq(ramadhanCampaigns.year, year))
 				.orderBy(ramadhanCampaigns.dayNumber);
@@ -98,7 +101,10 @@ const getTodaysFeaturedInternal = (dateStr: string) =>
 				.from(ramadhanCampaigns)
 				.innerJoin(
 					institutions,
-					eq(ramadhanCampaigns.institutionId, institutions.id),
+					and(
+						eq(ramadhanCampaigns.institutionId, institutions.id),
+						eq(institutions.status, "approved"),
+					),
 				)
 				.where(
 					eq(ramadhanCampaigns.featuredDate, new Date(`${dateStr}T12:00:00`)),

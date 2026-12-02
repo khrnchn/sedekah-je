@@ -1,13 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-	CheckCircle2,
-	ChevronDown,
-	ChevronUp,
-	ClipboardCheck,
-} from "lucide-react";
-import { useRouter } from "next/navigation";
+import { CheckCircle2, ChevronDown, ChevronUp } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
 import {
 	lazy,
 	Suspense,
@@ -35,6 +31,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/hooks/use-auth";
+import { type DuitNowPrefill, readDuitNowPrefill } from "@/lib/duitnow-prefill";
 import { validateAndCompressImage } from "@/lib/image-utils";
 import {
 	categories as CATEGORY_OPTIONS,
@@ -42,10 +39,13 @@ import {
 } from "@/lib/institution-constants";
 import { cn, toTitleCase } from "@/lib/utils";
 import {
+	checkQrDuplicate,
 	getContributionCooldown,
+	type SubmitInstitutionFormState,
 	submitInstitution,
 } from "../_lib/submit-institution";
 import { CooldownTimer } from "./cooldown-timer";
+import { SubmissionNotice } from "./submission-notice";
 
 // Lazy load heavy features for better mobile performance
 const QRExtractionFeature = lazy(() => import("./qr-extraction-feature"));
@@ -59,33 +59,37 @@ function SubmitButton({
 	hasFile,
 	isAuthenticated,
 	isInCooldown,
-	qrExtractionFailed,
+	isDuplicateQr,
 }: {
 	isSubmitting: boolean;
 	qrExtracting: boolean;
-	qrExtractionFailed: boolean;
 	hasFile: boolean;
 	isAuthenticated: boolean;
 	isInCooldown: boolean;
+	isDuplicateQr: boolean;
 }) {
 	const isDisabled =
 		isSubmitting ||
 		qrExtracting ||
 		!hasFile ||
 		!isAuthenticated ||
-		isInCooldown;
+		isInCooldown ||
+		isDuplicateQr;
 
-	const helperText = !isAuthenticated
-		? "Log masuk diperlukan sebelum submission boleh dihantar."
-		: isInCooldown
-			? "Tunggu tempoh cooldown tamat sebelum menghantar submission baharu."
-			: qrExtracting
-				? "Tunggu sehingga QR selesai diproses."
-				: !hasFile
-					? "Muat naik gambar QR dahulu untuk aktifkan butang hantar."
-					: qrExtractionFailed
-						? "QR akan disemak secara manual selepas dihantar."
-						: "Submission akan masuk ke semakan komuniti sebelum dipaparkan.";
+	// Only explain the button when it can't be pressed.
+	const helperText = isSubmitting
+		? null
+		: !isAuthenticated
+			? "Log masuk diperlukan sebelum submission boleh dihantar."
+			: isInCooldown
+				? "Tunggu tempoh cooldown tamat sebelum menghantar submission baharu."
+				: qrExtracting
+					? "Tunggu sehingga QR selesai diproses."
+					: !hasFile
+						? "Muat naik gambar QR dahulu."
+						: isDuplicateQr
+							? "QR ini sudah ada dalam sistem. Tukar gambar QR untuk teruskan."
+							: null;
 
 	return (
 		<div className="space-y-2">
@@ -105,14 +109,11 @@ function SubmitButton({
 					"Hantar untuk semakan"
 				)}
 			</Button>
-			<p
-				className={cn(
-					"text-center text-xs leading-relaxed text-muted-foreground",
-					!hasFile && isAuthenticated && !isInCooldown && "text-primary",
-				)}
-			>
-				{helperText}
-			</p>
+			{helperText && (
+				<p className="text-center text-xs leading-relaxed text-muted-foreground">
+					{helperText}
+				</p>
+			)}
 		</div>
 	);
 }
@@ -141,59 +142,74 @@ function RequiredMark() {
 	return <span className="text-destructive">*</span>;
 }
 
-function ContributionBrief() {
-	return (
-		<div className="rounded-lg border border-border/70 bg-card/70 p-3.5 text-sm shadow-sm sm:p-4">
-			<div className="flex items-center gap-2">
-				<span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-					<ClipboardCheck className="h-3.5 w-3.5" />
-				</span>
-				<p className="font-semibold text-foreground">Sebelum dihantar</p>
-			</div>
-			<p className="mt-2 max-w-prose text-muted-foreground">
-				QR akan disemak sebelum dipaparkan di direktori.
-			</p>
-			<div className="mt-3 flex flex-wrap gap-1.5">
-				{["Gambar QR", "Nama institusi", "Lokasi"].map((item) => (
-					<div
-						key={item}
-						className="inline-flex items-center gap-1.5 rounded-full bg-muted/50 px-2.5 py-1 text-xs font-medium text-muted-foreground"
-					>
-						<CheckCircle2 className="h-3.5 w-3.5 text-primary" />
-						{item}
-					</div>
-				))}
-			</div>
-		</div>
-	);
-}
-
 function FormSection({
 	title,
 	children,
-	description,
 }: {
 	title: string;
 	children: React.ReactNode;
-	description?: string;
 }) {
 	return (
 		<section className="space-y-4">
-			<div className="space-y-1">
-				<h2 className="text-sm font-semibold text-foreground">{title}</h2>
-				{description && (
-					<p className="text-xs leading-relaxed text-muted-foreground">
-						{description}
-					</p>
-				)}
-			</div>
+			<h2 className="text-sm font-semibold text-foreground">{title}</h2>
 			{children}
 		</section>
 	);
 }
 
+function SubmissionSuccess({ onAddAnother }: { onAddAnother: () => void }) {
+	const headingRef = useRef<HTMLHeadingElement>(null);
+	useEffect(() => {
+		window.scrollTo({ top: 0 });
+		headingRef.current?.focus();
+	}, []);
+
+	return (
+		<div className="max-w-2xl pb-20 md:pb-6">
+			<div className="space-y-4 rounded-lg border border-border/70 bg-card/70 p-6 text-center shadow-sm">
+				<CheckCircle2 className="mx-auto h-10 w-10 text-primary" />
+				<div className="space-y-1">
+					<h2
+						ref={headingRef}
+						tabIndex={-1}
+						className="text-lg font-semibold outline-none"
+					>
+						Jazakallahu khair!
+					</h2>
+					<p className="text-sm text-muted-foreground">
+						Submission anda sedang disemak dan akan dipaparkan di direktori
+						selepas diluluskan.
+					</p>
+				</div>
+				<div className="flex flex-col gap-2 sm:flex-row">
+					<Button asChild className="h-12 flex-1 text-base">
+						<Link href="/my-contributions">Lihat sumbangan saya</Link>
+					</Button>
+					<Button
+						type="button"
+						variant="outline"
+						className="h-12 flex-1 text-base"
+						onClick={onAddAnother}
+					>
+						Tambah institusi lain
+					</Button>
+				</div>
+			</div>
+		</div>
+	);
+}
+
+// Unmounting the form on success means "Tambah institusi lain" gets a fresh
+// form, including the QR upload state that lives in child components.
 export default function InstitutionFormOptimized() {
-	const router = useRouter();
+	const [submitted, setSubmitted] = useState(false);
+	if (submitted) {
+		return <SubmissionSuccess onAddAnother={() => setSubmitted(false)} />;
+	}
+	return <InstitutionForm onSuccess={() => setSubmitted(true)} />;
+}
+
+function InstitutionForm({ onSuccess }: { onSuccess: () => void }) {
 	const { user } = useAuth();
 
 	/* QR and location state */
@@ -209,6 +225,10 @@ export default function InstitutionFormOptimized() {
 		clearQrContentRef.current = fn;
 	}, []);
 
+	const [duplicateFeedback, setDuplicateFeedback] = useState<Extract<
+		SubmitInstitutionFormState,
+		{ status: "error" }
+	> | null>(null);
 	const [additionalInfoExpanded, setAdditionalInfoExpanded] = useState(false);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [enableAdvancedFeatures, setEnableAdvancedFeatures] = useState(false);
@@ -240,10 +260,57 @@ export default function InstitutionFormOptimized() {
 		handleSubmit,
 		formState: { errors },
 		setValue,
+		getValues,
 		watch,
 	} = form;
 
 	const fromSocialMedia = watch("fromSocialMedia");
+	const nameValue = watch("name");
+
+	// Prefill only overwrites a field that is empty or still holds the previous
+	// prefill, so replacing the QR updates it but user edits are kept.
+	const lastPrefillRef = useRef<DuitNowPrefill>({});
+	const [prefilledName, setPrefilledName] = useState<string | null>(null);
+	const latestQrContentRef = useRef<string | null>(null);
+	const handleQrContentChange = useCallback(
+		(content: string | null) => {
+			setQrContent(content);
+			setDuplicateFeedback(null);
+			latestQrContentRef.current = content;
+			if (!content) return;
+
+			const prefill = readDuitNowPrefill(content) ?? {};
+			const current = getValues();
+			const last = lastPrefillRef.current;
+			if (
+				prefill.name &&
+				(!current.name.trim() || current.name === last.name)
+			) {
+				setValue("name", prefill.name, { shouldValidate: true });
+				setPrefilledName(prefill.name);
+			}
+			if (
+				prefill.category &&
+				(!current.category || current.category === last.category)
+			) {
+				setValue("category", prefill.category, { shouldValidate: true });
+			}
+			if (prefill.state && (!current.state || current.state === last.state)) {
+				setValue("state", prefill.state, { shouldValidate: true });
+			}
+			lastPrefillRef.current = prefill;
+
+			// Submit re-checks on the server, so a failed lookup here is harmless.
+			checkQrDuplicate(content)
+				.then((result) => {
+					if (result && latestQrContentRef.current === content) {
+						setDuplicateFeedback(result);
+					}
+				})
+				.catch(() => {});
+		},
+		[getValues, setValue],
+	);
 
 	/* Progressive Enhancement: Enable advanced features after initial load */
 	useEffect(() => {
@@ -285,11 +352,16 @@ export default function InstitutionFormOptimized() {
 	useEffect(() => {
 		if (!user?.id) return;
 
-		getContributionCooldown().then((result) => {
-			if (result?.inCooldown && result.cooldownEndsAt) {
-				setCooldownEndsAt(result.cooldownEndsAt);
-			}
-		});
+		getContributionCooldown()
+			.then((result) => {
+				if (result?.inCooldown && result.cooldownEndsAt) {
+					setCooldownEndsAt(result.cooldownEndsAt);
+				}
+			})
+			.catch((error) => {
+				// The server still enforces the cooldown on submit.
+				console.error("Failed to load contribution cooldown:", error);
+			});
 	}, [user?.id]);
 
 	/* Form submission handler */
@@ -304,6 +376,7 @@ export default function InstitutionFormOptimized() {
 		}
 
 		setIsSubmitting(true);
+		setDuplicateFeedback(null);
 		// Clear previous general errors
 		form.clearErrors("root.general");
 
@@ -360,10 +433,7 @@ export default function InstitutionFormOptimized() {
 			const result = await submitInstitution(undefined, formData);
 
 			if (result.status === "success") {
-				toast.success("Jazakallahu khair!", {
-					description: "Submission anda sedang disemak.",
-				});
-				router.replace("/my-contributions");
+				onSuccess();
 				return;
 			} else if (result.status === "error") {
 				// Handle rate limit with cooldown: show timer, don't set form error
@@ -372,28 +442,28 @@ export default function InstitutionFormOptimized() {
 					return;
 				}
 
-				// Handle specific field errors
-				if (result.errors) {
-					for (const [key, messages] of Object.entries(result.errors)) {
-						if (key !== "general") {
-							form.setError(key as keyof InstitutionFormData, {
-								type: "manual",
-								message: messages.join(", "),
-							});
-						}
+				if (result.code === "duplicate_qr") {
+					setDuplicateFeedback(result);
+					return;
+				}
+
+				// Errors for keys the form doesn't render (e.g. qrImage) would be
+				// invisible as field errors, so show them in the general notice.
+				const generalMessages: string[] = [];
+				for (const [key, messages] of Object.entries(result.errors ?? {})) {
+					if (key in extendedInstitutionFormClientSchema.shape) {
+						form.setError(key as keyof InstitutionFormData, {
+							type: "manual",
+							message: messages.join(", "),
+						});
+					} else {
+						generalMessages.push(...messages);
 					}
 				}
-				// Handle general, non-field-specific errors
-				const generalError = result.errors?.general?.[0];
-				if (generalError) {
+				if (generalMessages.length > 0) {
 					form.setError("root.general", {
 						type: "manual",
-						message: generalError,
-					});
-				} else {
-					toast.error("Ralat", {
-						description:
-							"Sila semak borang anda. Terdapat ralat dalam data yang dihantar.",
+						message: generalMessages.join(" "),
 					});
 				}
 			}
@@ -409,15 +479,22 @@ export default function InstitutionFormOptimized() {
 
 	return (
 		<form
-			onSubmit={handleSubmit(onSubmit)}
+			onSubmit={(event) => {
+				setDuplicateFeedback(null);
+				void handleSubmit(onSubmit)(event);
+			}}
+			onChangeCapture={(event) => {
+				if (
+					event.target instanceof HTMLInputElement &&
+					event.target.type === "file"
+				) {
+					setDuplicateFeedback(null);
+				}
+			}}
 			encType="multipart/form-data"
-			className="mx-auto max-w-xl space-y-6 px-4 pb-20 md:px-0 md:pb-6"
+			className="max-w-2xl space-y-6 pb-20 md:pb-6"
 		>
-			<ContributionBrief />
-			<fieldset
-				disabled={isSubmitting || qrStatus.qrExtracting}
-				className="space-y-6 sm:space-y-7"
-			>
+			<fieldset disabled={isSubmitting} className="space-y-6 sm:space-y-7">
 				{/* Hidden fields */}
 				<input
 					type="hidden"
@@ -435,18 +512,26 @@ export default function InstitutionFormOptimized() {
 					render={({ field }) => <input type="hidden" {...field} />}
 				/>
 
-				<FormSection
-					title="1. Gambar QR"
-					description="Ambil gambar terus dari kamera atau pilih imej yang jelas dari galeri."
-				>
+				<FormSection title="1. Gambar QR">
 					<Suspense fallback={<QRUploadSkeleton />}>
 						<QRExtractionFeature
 							isSubmitting={isSubmitting}
-							onQrContentChange={setQrContent}
+							onQrContentChange={handleQrContentChange}
 							onStatusChange={setQrStatus}
 							onClearQrContent={setClearQrContent}
 						/>
 					</Suspense>
+					<div aria-live="polite" aria-atomic="true">
+						{duplicateFeedback && (
+							<SubmissionNotice
+								message={
+									duplicateFeedback.errors.general?.[0] ??
+									"QR code ini telah pun wujud dalam sistem. Sila semak semula."
+								}
+								existingInstitution={duplicateFeedback.existingInstitution}
+							/>
+						)}
+					</div>
 				</FormSection>
 
 				<FormSection title="2. Maklumat institusi">
@@ -468,7 +553,16 @@ export default function InstitutionFormOptimized() {
 									)}
 									autoComplete="organization"
 								/>
-								{fieldState.error && <FieldError errors={[fieldState.error]} />}
+								{fieldState.error ? (
+									<FieldError errors={[fieldState.error]} />
+								) : (
+									prefilledName &&
+									nameValue === prefilledName && (
+										<p className="text-xs text-muted-foreground">
+											Diisi daripada kod QR. Sila semak nama penuh.
+										</p>
+									)
+								)}
 							</Field>
 						)}
 					/>
@@ -487,6 +581,7 @@ export default function InstitutionFormOptimized() {
 									onValueChange={field.onChange}
 								>
 									<SelectTrigger
+										ref={field.ref}
 										id="category"
 										className={cn("w-full h-12 text-base")}
 										aria-invalid={fieldState.invalid}
@@ -509,10 +604,7 @@ export default function InstitutionFormOptimized() {
 					/>
 				</FormSection>
 
-				<FormSection
-					title="3. Lokasi"
-					description="Lokasi membantu penyumbang lain cari institusi yang betul."
-				>
+				<FormSection title="3. Lokasi">
 					{enableAdvancedFeatures ? (
 						<Suspense fallback={<BasicLocationInput />}>
 							<LocationServicesFeature setValue={setValue} />
@@ -534,6 +626,7 @@ export default function InstitutionFormOptimized() {
 										onValueChange={field.onChange}
 									>
 										<SelectTrigger
+											ref={field.ref}
 											id="state"
 											className={cn("w-full h-12 text-base")}
 											aria-invalid={fieldState.invalid}
@@ -542,8 +635,17 @@ export default function InstitutionFormOptimized() {
 										</SelectTrigger>
 										<SelectContent>
 											{STATE_OPTIONS.map((s) => (
-												<SelectItem key={s} value={s} className="capitalize">
-													{s}
+												<SelectItem key={s} value={s}>
+													<span className="flex items-center gap-3">
+														<Image
+															src={`/flags/${s.replaceAll(".", "").replaceAll(" ", "-")}.svg`}
+															alt=""
+															width={32}
+															height={18}
+															className="border border-border object-cover"
+														/>
+														{s}
+													</span>
 												</SelectItem>
 											))}
 										</SelectContent>
@@ -773,28 +875,24 @@ export default function InstitutionFormOptimized() {
 					<SubmitButton
 						isSubmitting={isSubmitting}
 						qrExtracting={qrStatus.qrExtracting}
-						qrExtractionFailed={qrStatus.qrExtractionFailed}
 						hasFile={qrStatus.hasFile}
 						isAuthenticated={!!user?.id}
 						isInCooldown={!!cooldownEndsAt}
+						isDuplicateQr={!!duplicateFeedback}
 					/>
 				</div>
 			</fieldset>
 
-			{cooldownEndsAt ? (
-				<CooldownTimer
-					cooldownEndsAt={cooldownEndsAt}
-					onCooldownEnd={() => setCooldownEndsAt(null)}
-				/>
-			) : (
-				errors.root?.general && (
-					<div className="mt-4 rounded-md border border-destructive/20 bg-destructive/10 p-3 text-center">
-						<p className="text-sm font-medium text-destructive">
-							{errors.root.general.message}
-						</p>
-					</div>
-				)
-			)}
+			<output className="block" aria-live="polite" aria-atomic="true">
+				{cooldownEndsAt ? (
+					<CooldownTimer
+						cooldownEndsAt={cooldownEndsAt}
+						onCooldownEnd={() => setCooldownEndsAt(null)}
+					/>
+				) : errors.root?.general?.message ? (
+					<SubmissionNotice message={errors.root.general.message} />
+				) : null}
+			</output>
 		</form>
 	);
 }

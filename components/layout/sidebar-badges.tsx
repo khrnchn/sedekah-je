@@ -5,6 +5,7 @@ import {
 	getPendingInstitutionsCount,
 	getRejectedInstitutionsCount,
 } from "@/app/(admin)/admin/institutions/_lib/queries";
+import { getOpenQrReportsCount } from "@/app/(admin)/admin/reports/_lib/queries";
 import { Badge } from "@/components/ui/badge";
 import { getTotalUsersCount } from "@/lib/queries/users";
 
@@ -42,6 +43,16 @@ async function RejectedBadge() {
 async function ClaimsBadge() {
 	try {
 		const count = await getPendingClaimRequestsCount();
+		if (count === 0) return <></>;
+		return <Badge variant="destructive">{count}</Badge>;
+	} catch {
+		return <></>;
+	}
+}
+
+async function ReportsBadge() {
+	try {
+		const count = await getOpenQrReportsCount();
 		if (count === 0) return <></>;
 		return <Badge variant="destructive">{count}</Badge>;
 	} catch {
@@ -93,6 +104,14 @@ export function AsyncClaimsBadge() {
 	return (
 		<Suspense fallback={<BadgePlaceholder />}>
 			<ClaimsBadge />
+		</Suspense>
+	);
+}
+
+export function AsyncReportsBadge() {
+	return (
+		<Suspense fallback={<BadgePlaceholder />}>
+			<ReportsBadge />
 		</Suspense>
 	);
 }

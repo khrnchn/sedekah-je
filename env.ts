@@ -19,6 +19,8 @@ export const env = createEnv({
 		MAILERSEND_FROM_NAME: z.string().optional(),
 		MAILERSEND_APPROVAL_TEMPLATE_ID: z.string().min(1).optional(),
 
+		MAILERSEND_WEBHOOK_SECRET: z.string().min(16).optional(),
+
 		// Telegram review bot (optional; all values are server-only)
 		TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
 		TELEGRAM_CHAT_ID: z
@@ -40,9 +42,9 @@ export const env = createEnv({
 			.string()
 			.url()
 			.refine((value) => {
-				const url = new URL(value);
+				const url = URL.parse(value);
 				return (
-					url.protocol === "https:" &&
+					url?.protocol === "https:" &&
 					!url.username &&
 					!url.password &&
 					!url.search &&

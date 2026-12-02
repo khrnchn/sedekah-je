@@ -1,51 +1,88 @@
 "use client";
 
+import { ChevronLeft, Grid2X2, List, Map as MapIcon } from "lucide-react";
+import Link from "next/link";
 import type { QuestLeaderboardEntry, QuestStats } from "@/app/quest/_lib/types";
-import { ModeToggle } from "@/components/shared/mode-toggle";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
+import type { QuestView } from "@/app/quest/_lib/url-state";
+import { cn } from "@/lib/utils";
 import QuestLeaderboard from "./quest-leaderboard";
 
+const VIEWS = [
+	{ value: "map", label: "Map", icon: MapIcon },
+	{ value: "board", label: "Board", icon: List },
+	{ value: "grid", label: "Grid", icon: Grid2X2 },
+] as const;
+
 type QuestHeaderProps = {
+	districtName: string;
 	stats: QuestStats;
 	leaderboard: QuestLeaderboardEntry[];
+	view: QuestView;
+	onViewChange: (view: QuestView) => void;
 };
 
-export default function QuestHeader({ stats, leaderboard }: QuestHeaderProps) {
-	const pct = stats.total > 0 ? (stats.unlocked / stats.total) * 100 : 0;
+export default function QuestHeader({
+	districtName,
+	stats,
+	leaderboard,
+	view,
+	onViewChange,
+}: QuestHeaderProps) {
+	const pct = stats.total > 0 ? (stats.hasQr / stats.total) * 100 : 0;
 
 	return (
-		<div className="border-b border-border bg-background px-4 py-3">
-			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-				<div className="flex items-center gap-2">
-					<h1 className="text-lg font-bold text-foreground">Mosque Quest</h1>
-					<Badge
-						variant="outline"
-						className="border-border text-xs text-muted-foreground"
-					>
-						Petaling
-					</Badge>
-					<QuestLeaderboard leaderboard={leaderboard} />
+		<header className="quest-header shrink-0">
+			<div className="quest-topbar">
+				<Link
+					href="/quest"
+					aria-label="All districts"
+					title="All districts"
+					className="quest-back"
+				>
+					<ChevronLeft size={20} aria-hidden />
+				</Link>
+				<div className="quest-title">
+					<h1>{districtName}</h1>
+					<span className="quest-district">Mosque Quest, Selangor</span>
 				</div>
-				<div className="flex items-center gap-3 sm:ml-auto">
-					<ModeToggle className="h-8 w-16" />
-				</div>
-				<div className="flex items-center gap-3 sm:min-w-[220px]">
-					<span className="text-sm text-muted-foreground">
-						{stats.unlocked}/{stats.total} masjid
-					</span>
-					<Progress
-						value={pct}
-						className="h-2 flex-1 bg-secondary [&>div]:bg-emerald-500"
-					/>
-					<Badge
-						variant="outline"
-						className="border-border text-xs text-muted-foreground"
-					>
-						{Math.round(pct)}%
-					</Badge>
+				<div className="quest-header-actions">
+					<QuestLeaderboard leaderboard={leaderboard} scope={districtName} />
 				</div>
 			</div>
-		</div>
+			<div className="quest-navigation">
+				<fieldset className="quest-view-tabs">
+					<legend className="sr-only">View</legend>
+					{VIEWS.map(({ value, label, icon: Icon }) => (
+						<button
+							key={value}
+							type="button"
+							aria-pressed={view === value}
+							onClick={() => onViewChange(value)}
+							className={cn("quest-view-tab", view === value && "is-active")}
+						>
+							<Icon size={15} strokeWidth={1.7} />
+							{label}
+						</button>
+					))}
+				</fieldset>
+				<div className="quest-progress-summary">
+					<p>
+						<strong>{stats.hasQr}</strong>
+						<span> / {stats.total}</span>
+						<span className="quest-progress-label"> have QR</span>
+					</p>
+					<div
+						role="progressbar"
+						aria-label="Mosques with QR"
+						aria-valuemin={0}
+						aria-valuemax={stats.total}
+						aria-valuenow={stats.hasQr}
+						className="quest-progress"
+					>
+						<div style={{ width: `${pct}%` }} />
+					</div>
+				</div>
+			</div>
+		</header>
 	);
 }

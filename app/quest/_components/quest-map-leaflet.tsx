@@ -1,154 +1,211 @@
 "use client";
 
-// IMPORTANT: the order matters!
 import "leaflet/dist/leaflet.css";
-import "leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css";
-import "leaflet-defaulticon-compatibility";
 
 import { createLeafletContext, LeafletProvider } from "@react-leaflet/core";
-import type { FeatureCollection, Geometry } from "geojson";
-import type { MapOptions } from "leaflet";
-import { divIcon, Map as LeafletMap, latLngBounds } from "leaflet";
-import { LocateFixed } from "lucide-react";
+import type { Geometry } from "geojson";
+import {
+	DomEvent,
+	divIcon,
+	type LatLngBounds,
+	Map as LeafletMap,
+	latLngBounds,
+	point,
+} from "leaflet";
+import { ArrowUpRight, LocateFixed, MapPinOff } from "lucide-react";
 import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { GeoJSON, Marker, TileLayer, Tooltip, useMap } from "react-leaflet";
-import type { QuestMosqueWithStatus } from "@/app/quest/_lib/types";
-import petalingBoundary from "@/data/petaling-boundary.json";
+import {
+	GeoJSON,
+	Marker,
+	TileLayer,
+	Tooltip,
+	useMap,
+	useMapEvents,
+} from "react-leaflet";
+import { clusterMapPoints } from "@/app/quest/_lib/map-clusters";
+import type {
+	QuestMosqueView,
+	QuestStatusFilter,
+} from "@/app/quest/_lib/types";
+import { districtBoundary } from "@/lib/features/quest/districts";
+import type { QuestStatus } from "@/lib/features/quest/rules";
+import { cn } from "@/lib/utils";
 
-const PETALING_ZOOM = 13;
+export const STREET_TILE_URL =
+	"https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+export const TILE_ATTRIBUTION =
+	'Tiles &copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
+export const TILE_MAX_ZOOM = 19;
+const SELECT_MIN_ZOOM = 16;
+// Keeps the boundary clear of the legend bar overlaid at the bottom.
+const FIT_PADDING_TOP_LEFT: [number, number] = [16, 16];
+const FIT_PADDING_BOTTOM_RIGHT: [number, number] = [16, 120];
 
-const DARK_TILE_URL =
-	"https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
-const LIGHT_TILE_URL =
-	"https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
-const TILE_ATTRIBUTION =
-	'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>';
-
-const MARKER_SIZE_DEFAULT: [number, number] = [42, 56];
-const PETALING_BOUNDARY = petalingBoundary as FeatureCollection;
-
-function collectBoundaryCoords(geo: FeatureCollection): [number, number][] {
+// Bounds of every ring in a district or set of districts, as [lat, lng].
+export function boundaryBounds(features: { geometry: Geometry | null }[]) {
 	const coords: [number, number][] = [];
-
-	const walkGeometry = (geometry: Geometry | null) => {
-		if (!geometry) return;
-
-		if (geometry.type === "Polygon") {
-			for (const ring of geometry.coordinates) {
+	for (const { geometry } of features) {
+		const polygons =
+			geometry?.type === "Polygon"
+				? [geometry.coordinates]
+				: geometry?.type === "MultiPolygon"
+					? geometry.coordinates
+					: [];
+		for (const polygon of polygons) {
+			for (const ring of polygon) {
 				for (const [lon, lat] of ring) coords.push([lat, lon]);
 			}
-			return;
 		}
-
-		if (geometry.type === "MultiPolygon") {
-			for (const polygon of geometry.coordinates) {
-				for (const ring of polygon) {
-					for (const [lon, lat] of ring) coords.push([lat, lon]);
-				}
-			}
-		}
-	};
-
-	for (const feature of geo.features) {
-		walkGeometry(feature.geometry);
 	}
-
-	return coords;
+	return latLngBounds(coords);
 }
 
-const PETALING_BOUNDARY_COORDS = collectBoundaryCoords(PETALING_BOUNDARY);
-const PETALING_CENTER = (() => {
-	if (PETALING_BOUNDARY_COORDS.length === 0)
-		return [3.1, 101.65] as [number, number];
-	let totalLat = 0;
-	let totalLon = 0;
-	for (const [lat, lon] of PETALING_BOUNDARY_COORDS) {
-		totalLat += lat;
-		totalLon += lon;
-	}
-	return [
-		totalLat / PETALING_BOUNDARY_COORDS.length,
-		totalLon / PETALING_BOUNDARY_COORDS.length,
-	] as [number, number];
-})();
+const fitBoundary = (map: LeafletMap, bounds: LatLngBounds) =>
+	map.fitBounds(bounds, {
+		paddingTopLeft: FIT_PADDING_TOP_LEFT,
+		paddingBottomRight: FIT_PADDING_BOTTOM_RIGHT,
+	});
+
+const LEGEND: { status: QuestStatus | "all"; label: string }[] = [
+	{ status: "all", label: "All" },
+	{ status: "missing", label: "Missing" },
+	{ status: "has_qr", label: "Has QR" },
+	{ status: "in_review", label: "In review" },
+];
+
+const STATUS_LABEL: Record<QuestStatus, string> = {
+	has_qr: "Has QR",
+	missing: "Missing QR",
+	in_review: "In review",
+};
+
+function mosqueIcon(status: QuestStatus, selected: boolean, detailed: boolean) {
+	const fullSprite = detailed || selected;
+	const badge =
+		status === "has_qr"
+			? '<path d="m5 9 3 3 5-6"/>'
+			: status === "in_review"
+				? '<circle cx="9" cy="9" r="5.5"/><path d="M9 6v3l2 1"/>'
+				: '<path d="M6.5 6a2.5 2.5 0 1 1 4 2c-1 .6-1.5 1-1.5 2"/><path d="M9 13h.01"/>';
+	return divIcon({
+		className: `quest-logo-marker ${fullSprite ? "is-detailed" : "is-simplified"} ${selected ? "is-selected" : ""}`,
+		iconSize: [48, 48],
+		iconAnchor: [24, 24],
+		tooltipAnchor: [0, -24],
+		html: `<span class="quest-marker-symbol" data-status="${status}" aria-hidden="true">${fullSprite ? '<img src="/masjid.svg" alt="" width="34" height="34"/>' : '<span class="quest-marker-silhouette"></span>'}<span class="quest-marker-badge"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${badge}</svg></span></span>`,
+	});
+}
+
+// Clusters fit their members up to this zoom; past it a tap lists them instead.
+const CLUSTER_MAX_ZOOM = 17;
+const CLUSTER_FIT_PADDING: [number, number] = [64, 64];
+
+function clusterDistance(zoom: number) {
+	if (zoom < 13) return 44;
+	if (zoom < 15) return 30;
+	// Only true overlaps still group at street level.
+	return 14;
+}
+
+function clusterIcon(points: QuestMosqueView[]) {
+	const counts: Record<QuestStatus, number> = {
+		has_qr: 0,
+		in_review: 0,
+		missing: 0,
+	};
+	for (const point of points) counts[point.status] += 1;
+	const radius = 18;
+	const circumference = 2 * Math.PI * radius;
+	let offset = 0;
+	const arcs = (["has_qr", "in_review"] as const)
+		.filter((status) => counts[status] > 0)
+		.map((status) => {
+			const length = (counts[status] / points.length) * circumference;
+			const arc = `<circle class="quest-cluster-arc" data-status="${status}" r="${radius}" cx="22" cy="22" stroke-dasharray="${length} ${circumference - length}" stroke-dashoffset="${-offset}"/>`;
+			offset += length;
+			return arc;
+		})
+		.join("");
+	const left = counts.missing;
+	const center =
+		left > 0
+			? `<strong>${left}</strong><span>left</span>`
+			: '<svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 9.5 3.5 3.5L14 6"/></svg>';
+	return divIcon({
+		className: "quest-cluster-marker",
+		iconSize: [44, 44],
+		iconAnchor: [22, 22],
+		html: `<span class="quest-cluster-ring" data-done="${left === 0}" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 44 44"><circle class="quest-cluster-track" r="${radius}" cx="22" cy="22"/>${arcs}</svg><span class="quest-cluster-count">${center}</span></span>`,
+	});
+}
 
 type QuestMapLeafletProps = {
-	mosques: QuestMosqueWithStatus[];
+	districtSlug: string;
+	mosques: QuestMosqueView[];
 	selectedId: number | null;
-	onMarkerClick: (id: number) => void;
-	bottomSheetOpen?: boolean;
-	isDesktop?: boolean;
+	onSelect: (id: number | null) => void;
+	statusFilter: QuestStatusFilter;
+	onStatusFilterChange: (filter: QuestStatusFilter) => void;
+	onShowUnmapped: () => void;
+	onFindMissing: () => void;
+	onShowGroup: (ids: number[]) => void;
 };
 
-type SafeMapContainerProps = {
-	center: [number, number];
-	zoom: number;
-	className?: string;
-	scrollWheelZoom?: boolean;
-	zoomControl?: boolean;
-	children?: ReactNode;
-};
-
-function SafeMapContainer({
-	center,
-	zoom,
+// Builds the Leaflet map by hand instead of MapContainer so Strict Mode and
+// HMR reattaching the same node do not throw "Map container is already initialized".
+export function SafeMapContainer({
 	className,
+	bounds,
+	padding,
 	children,
-	scrollWheelZoom,
-	zoomControl,
-}: SafeMapContainerProps) {
+}: {
+	className?: string;
+	bounds: LatLngBounds;
+	// Defaults to leaving room for the district map's bottom dock.
+	padding?: [number, number];
+	children?: ReactNode;
+}) {
 	const [context, setContext] = useState<ReturnType<
 		typeof createLeafletContext
 	> | null>(null);
-	const contextRef = useRef<ReturnType<typeof createLeafletContext> | null>(
-		null,
-	);
-	const initRef = useRef(false);
 	const mapRef = useRef<LeafletMap | null>(null);
-
-	const mapOptions = useMemo<MapOptions>(
-		() => ({
-			scrollWheelZoom,
-			zoomControl,
-		}),
-		[scrollWheelZoom, zoomControl],
-	);
 
 	const handleMapRef = useCallback(
 		(node: HTMLDivElement | null) => {
-			if (!node || contextRef.current || initRef.current) return;
-			initRef.current = true;
+			if (!node || mapRef.current) return;
 
-			// Clean leftover Leaflet state from Strict Mode/HMR reattach.
 			const leafletKey = Object.keys(node).find((key) =>
 				key.startsWith("_leaflet_id"),
 			);
-			if (leafletKey) {
-				Reflect.deleteProperty(node, leafletKey);
-			}
+			if (leafletKey) Reflect.deleteProperty(node, leafletKey);
 			node.innerHTML = "";
 
-			const map = new LeafletMap(node, mapOptions);
-			map.setView(center, zoom);
+			const map = new LeafletMap(node, {
+				scrollWheelZoom: true,
+				zoomControl: true,
+				maxZoom: TILE_MAX_ZOOM,
+				// Native integer zooms keep raster place labels sharp.
+				zoomSnap: 1,
+			});
+			// The floating controls leave the bottom edge clear for attribution.
+			map.attributionControl.setPosition("bottomright");
+			map.attributionControl.setPrefix(false);
+			map.zoomControl.setPosition("topright");
+			if (padding) map.fitBounds(bounds, { padding });
+			else fitBoundary(map, bounds);
 			mapRef.current = map;
-			const nextContext = createLeafletContext(map);
-			contextRef.current = nextContext;
-			setContext(nextContext);
+			setContext(createLeafletContext(map));
 		},
-		[center, zoom, mapOptions],
+		[bounds, padding],
 	);
 
 	useEffect(() => {
 		return () => {
-			if (mapRef.current) {
-				mapRef.current.remove();
-				mapRef.current = null;
-			}
-			contextRef.current = null;
+			mapRef.current?.remove();
+			mapRef.current = null;
 			setContext(null);
-			initRef.current = false;
 		};
 	}, []);
 
@@ -161,96 +218,117 @@ function SafeMapContainer({
 	);
 }
 
-function FlyToSelected({
-	mosques,
-	selectedId,
-}: {
-	mosques: QuestMosqueWithStatus[];
-	selectedId: number | null;
-}) {
-	const map = useMap();
-
-	const selected = useMemo(
-		() => mosques.find((m) => m.id === selectedId),
-		[mosques, selectedId],
-	);
-
-	useEffect(() => {
-		if (!selected?.coords || !isValidCoords(selected.coords)) return;
-
-		const coords = selected.coords;
-		let cancelled = false;
-
-		// Delay slightly to let any layout changes (e.g. bottom sheet opening)
-		// settle before we read the map container size and fly.
-		const timer = setTimeout(() => {
-			if (cancelled) return;
-
-			map.invalidateSize({ pan: false });
-			map.flyTo(coords, 14, { duration: 0.8 });
-		}, 50);
-
-		return () => {
-			cancelled = true;
-			clearTimeout(timer);
-		};
-	}, [map, selected?.coords]);
-
-	return null;
-}
-
-function SyncMapSize() {
+export function SyncMapSize() {
 	const map = useMap();
 
 	useEffect(() => {
 		const invalidate = () => map.invalidateSize({ pan: false });
-
-		// Ensure size is correct after initial mount/layout.
 		requestAnimationFrame(invalidate);
-
-		const container = map.getContainer();
 		const resizeObserver = new ResizeObserver(invalidate);
-		resizeObserver.observe(container);
-
-		window.addEventListener("resize", invalidate);
-		return () => {
-			resizeObserver.disconnect();
-			window.removeEventListener("resize", invalidate);
-		};
+		resizeObserver.observe(map.getContainer());
+		return () => resizeObserver.disconnect();
 	}, [map]);
 
 	return null;
 }
 
-function RecenterControl() {
+function PanToSelected({
+	coords,
+	selectedId,
+}: {
+	coords: [number, number] | null;
+	selectedId: number | null;
+}) {
+	const map = useMap();
+	const lat = coords?.[0];
+	const lng = coords?.[1];
+
+	useEffect(() => {
+		let frame = 0;
+		let previousGeometry = "";
+		const position = () => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => {
+				map.invalidateSize({ pan: false });
+				const zoom = Math.max(map.getZoom(), SELECT_MIN_ZOOM);
+				const drawer =
+					selectedId !== null ? document.querySelector(".quest-detail") : null;
+				const mapRect = map.getContainer().getBoundingClientRect();
+				const isDesktop = window.matchMedia("(min-width: 768px)").matches;
+				const covered =
+					!isDesktop && drawer
+						? Math.max(
+								0,
+								mapRect.bottom - drawer.getBoundingClientRect().top + 16,
+							)
+						: 0;
+				map
+					.getContainer()
+					.style.setProperty("--quest-attribution-offset", `${covered}px`);
+				if (lat === undefined || lng === undefined) return;
+				const geometry = `${mapRect.width}:${mapRect.height}:${covered}`;
+				if (geometry === previousGeometry) return;
+				const firstPosition = previousGeometry === "";
+				previousGeometry = geometry;
+				const target = map.unproject(
+					map.project([lat, lng], zoom).add([0, covered / 2]),
+					zoom,
+				);
+				if (
+					firstPosition &&
+					!window.matchMedia("(prefers-reduced-motion: reduce)").matches
+				)
+					map.flyTo(target, zoom, { duration: 0.45 });
+				else map.setView(target, zoom, { animate: false });
+			});
+		};
+		position();
+		// QR content and long names change the sheet height after selection.
+		const observer = new ResizeObserver(position);
+		observer.observe(map.getContainer());
+		const drawer =
+			selectedId !== null ? document.querySelector(".quest-detail") : null;
+		if (drawer) observer.observe(drawer);
+		return () => {
+			cancelAnimationFrame(frame);
+			observer.disconnect();
+		};
+	}, [map, lat, lng, selectedId]);
+
+	return null;
+}
+
+function DeselectOnMapClick({ onSelect }: { onSelect: (id: null) => void }) {
+	useMapEvents({ click: () => onSelect(null) });
+	return null;
+}
+
+function RecenterControl({
+	name,
+	bounds,
+}: {
+	name: string;
+	bounds: LatLngBounds;
+}) {
 	const map = useMap();
 
-	const handleRecenter = useCallback(() => {
-		if (PETALING_BOUNDARY_COORDS.length > 0) {
-			map.fitBounds(latLngBounds(PETALING_BOUNDARY_COORDS), {
-				padding: [24, 24],
-				maxZoom: 14,
-			});
-			return;
-		}
-		map.setView(PETALING_CENTER, PETALING_ZOOM);
-	}, [map]);
-
 	return (
-		<div className="leaflet-top leaflet-right">
-			<div className="leaflet-control quest-recenter-control">
+		<div
+			// React's stopPropagation runs after Leaflet already saw the click.
+			ref={(node) => {
+				if (node) DomEvent.disableClickPropagation(node);
+			}}
+			className="leaflet-top leaflet-right quest-recenter-wrap"
+		>
+			<div className="leaflet-control">
 				<button
 					type="button"
-					aria-label="Kembali ke sempadan Petaling"
-					title="Kembali ke Petaling"
-					className="quest-recenter-button"
-					onClick={(event) => {
-						event.preventDefault();
-						event.stopPropagation();
-						handleRecenter();
-					}}
+					aria-label={`Show all of ${name}`}
+					title={`Show all of ${name}`}
+					className="flex h-11 w-11 items-center justify-center rounded-md border border-border bg-background text-foreground shadow-sm hover:bg-muted"
+					onClick={() => fitBoundary(map, bounds)}
 				>
-					<LocateFixed className="h-4 w-4" />
+					<LocateFixed className="h-5 w-5" />
 				</button>
 			</div>
 		</div>
@@ -258,200 +336,295 @@ function RecenterControl() {
 }
 
 const isValidCoords = (
-	coords: QuestMosqueWithStatus["coords"],
+	coords: QuestMosqueView["coords"],
 ): coords is [number, number] =>
 	Array.isArray(coords) &&
 	coords.length === 2 &&
 	coords.every((value) => typeof value === "number" && Number.isFinite(value));
 
-function createMosqueIcon(
-	size: [number, number],
-	options: { locked: boolean; selected: boolean },
-) {
-	const [width, height] = size;
-	const lockBadge = options.locked
-		? `<span style="position:absolute;right:2px;bottom:4px;display:flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:9999px;background:rgba(24,24,27,0.9);border:1px solid rgba(113,113,122,0.9);font-size:10px;line-height:1;">🔒</span>`
-		: "";
-	const glow = options.locked
-		? "filter:grayscale(1) brightness(0.75) contrast(0.9);opacity:0.9;"
-		: options.selected
-			? "filter:drop-shadow(0 0 10px rgba(16,185,129,0.95)) drop-shadow(0 0 22px rgba(16,185,129,0.65));"
-			: "filter:drop-shadow(0 0 6px rgba(16,185,129,0.45));";
-	const pulseClass = options.selected ? " quest-marker-pulse" : "";
-	const lockedFilter = options.locked ? "is-locked" : "";
-
-	return divIcon({
-		className: `quest-marker-icon${pulseClass} ${lockedFilter}`.trim(),
-		html: `<div style="position:relative;width:${width}px;height:${height}px;"><img src="/masjid.svg" alt="" style="display:block;width:${width}px;height:${height}px;${glow}" />${lockBadge}</div>`,
-		iconSize: size,
-		iconAnchor: [width / 2, height],
-		tooltipAnchor: [0, -height],
-	});
-}
-
-export default function QuestMapLeaflet({
+function QuestMarkers({
 	mosques,
 	selectedId,
-	onMarkerClick,
-	isDesktop,
-}: QuestMapLeafletProps) {
-	const { resolvedTheme } = useTheme();
-	const isDark = resolvedTheme === "dark";
-
-	const unlockedDefaultIcon = useMemo(
-		() =>
-			createMosqueIcon(MARKER_SIZE_DEFAULT, { locked: false, selected: false }),
-		[],
+	onSelect,
+	onShowGroup,
+}: {
+	mosques: QuestMosqueView[];
+	selectedId: number | null;
+	onSelect: (id: number) => void;
+	onShowGroup: (ids: number[]) => void;
+}) {
+	const map = useMap();
+	const [zoom, setZoom] = useState(map.getZoom());
+	useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
+	const detailed = zoom >= 15.5;
+	const icons = useMemo(
+		() => ({
+			has_qr: [
+				mosqueIcon("has_qr", false, detailed),
+				mosqueIcon("has_qr", true, detailed),
+			],
+			missing: [
+				mosqueIcon("missing", false, detailed),
+				mosqueIcon("missing", true, detailed),
+			],
+			in_review: [
+				mosqueIcon("in_review", false, detailed),
+				mosqueIcon("in_review", true, detailed),
+			],
+		}),
+		[detailed],
 	);
-	const unlockedSelectedIcon = useMemo(
+	const groups = useMemo(
 		() =>
-			createMosqueIcon(MARKER_SIZE_DEFAULT, { locked: false, selected: true }),
-		[],
+			clusterMapPoints(
+				mosques.filter((m) => m.id !== selectedId),
+				(coords) => map.project(coords, zoom),
+				clusterDistance(zoom),
+			),
+		[mosques, selectedId, map, zoom],
 	);
-	const lockedDefaultIcon = useMemo(
-		() =>
-			createMosqueIcon(MARKER_SIZE_DEFAULT, { locked: true, selected: false }),
-		[],
-	);
-	const lockedSelectedIcon = useMemo(
-		() =>
-			createMosqueIcon(MARKER_SIZE_DEFAULT, { locked: true, selected: true }),
-		[],
-	);
-
-	const tileUrl = isDark ? DARK_TILE_URL : LIGHT_TILE_URL;
-	const boundaryColor = isDark ? "#22c55e" : "#16a34a";
-	const boundaryFillOpacity = isDark ? 0.08 : 0.06;
-
+	const selected = mosques.find((m) => m.id === selectedId);
+	const renderedGroups = selected?.coords
+		? [...groups, { points: [selected], coords: selected.coords }]
+		: groups;
 	return (
-		<div
-			className="quest-map-container h-full w-full"
-			data-theme={resolvedTheme}
-		>
-			<SafeMapContainer
-				center={PETALING_CENTER}
-				zoom={PETALING_ZOOM}
-				scrollWheelZoom
-				className="h-full w-full z-0"
-				zoomControl
-			>
-				<TileLayer key={tileUrl} attribution={TILE_ATTRIBUTION} url={tileUrl} />
-				<GeoJSON
-					data={PETALING_BOUNDARY}
-					style={() => ({
-						color: boundaryColor,
-						weight: 2,
-						opacity: 0.85,
-						fillColor: boundaryColor,
-						fillOpacity: boundaryFillOpacity,
-						dashArray: "8 6",
-					})}
-					interactive={false}
-				/>
-				{mosques.map((mosque) => {
-					if (!isValidCoords(mosque.coords)) return null;
+		<>
+			{renderedGroups.map((group) => {
+				if (group.points.length === 1) {
+					const mosque = group.points[0];
 					const isSelected = mosque.id === selectedId;
-					const useSelectedVariant = isSelected && !isDesktop;
-					const markerIcon = mosque.isUnlocked
-						? useSelectedVariant
-							? unlockedSelectedIcon
-							: unlockedDefaultIcon
-						: useSelectedVariant
-							? lockedSelectedIcon
-							: lockedDefaultIcon;
+					const label = `${mosque.name}, ${STATUS_LABEL[mosque.status]}`;
 					return (
 						<Marker
-							key={mosque.id}
-							position={mosque.coords}
-							icon={markerIcon}
+							key={`mosque-${mosque.id}`}
+							position={group.coords}
+							icon={icons[mosque.status][isSelected ? 1 : 0]}
+							title={label}
+							keyboard
+							riseOnHover
+							zIndexOffset={isSelected ? 1000 : 0}
+							bubblingMouseEvents={false}
 							eventHandlers={{
-								click: () => onMarkerClick(mosque.id),
+								click: () => onSelect(mosque.id),
+								add: (event) => {
+									event.target.getElement()?.setAttribute("aria-label", label);
+								},
 							}}
 						>
-							<Tooltip
-								direction="top"
-								offset={[0, -8]}
-								className="quest-tooltip"
-							>
+							<Tooltip direction="top" offset={[0, -4]}>
 								{mosque.name}
 							</Tooltip>
 						</Marker>
 					);
-				})}
+				}
+				const left = group.points.filter((m) => m.status === "missing").length;
+				const label = `${group.points.length} mosques here, ${left} without a QR`;
+				return (
+					<Marker
+						key={`group-${group.points.map((m) => m.id).join("-")}`}
+						position={group.coords}
+						icon={clusterIcon(group.points)}
+						title={label}
+						keyboard
+						bubblingMouseEvents={false}
+						eventHandlers={{
+							add: (event) => {
+								event.target.getElement()?.setAttribute("aria-label", label);
+							},
+							click: () => {
+								const bounds = latLngBounds(
+									group.points.flatMap((m) => (m.coords ? [m.coords] : [])),
+								);
+								const fitZoom = Math.min(
+									map.getBoundsZoom(bounds, false, point(CLUSTER_FIT_PADDING)),
+									CLUSTER_MAX_ZOOM,
+								);
+								const duration = window.matchMedia(
+									"(prefers-reduced-motion: reduce)",
+								).matches
+									? 0
+									: 0.45;
+								if (fitZoom > zoom) {
+									map.flyToBounds(bounds, {
+										padding: CLUSTER_FIT_PADDING,
+										maxZoom: CLUSTER_MAX_ZOOM,
+										duration,
+									});
+								} else if (zoom < CLUSTER_MAX_ZOOM) {
+									// Bounds already fit, yet members still overlap: step closer.
+									map.flyTo(
+										group.coords,
+										Math.min(zoom + 2, CLUSTER_MAX_ZOOM),
+										{ duration },
+									);
+								} else {
+									onShowGroup(group.points.map((m) => m.id));
+								}
+							},
+						}}
+					/>
+				);
+			})}
+		</>
+	);
+}
+
+export default function QuestMapLeaflet({
+	districtSlug,
+	mosques,
+	selectedId,
+	onSelect,
+	statusFilter,
+	onStatusFilterChange,
+	onShowUnmapped,
+	onFindMissing,
+	onShowGroup,
+}: QuestMapLeafletProps) {
+	const { resolvedTheme } = useTheme();
+	const isDark = resolvedTheme === "dark";
+	const boundary = districtBoundary(districtSlug);
+	const bounds = useMemo(
+		() => boundaryBounds(boundary ? [boundary] : []),
+		[boundary],
+	);
+
+	const counts: Record<QuestStatus, number> = {
+		has_qr: 0,
+		missing: 0,
+		in_review: 0,
+	};
+	let unmapped = 0;
+	for (const mosque of mosques) {
+		counts[mosque.status] += 1;
+		if (!isValidCoords(mosque.coords)) unmapped += 1;
+	}
+
+	const activeStatus =
+		statusFilter === "all" || statusFilter === "unmapped" ? null : statusFilter;
+	const visible = mosques.filter(
+		(m) =>
+			isValidCoords(m.coords) &&
+			(activeStatus === null ||
+				m.status === activeStatus ||
+				m.id === selectedId),
+	);
+	const selectedCoords =
+		mosques.find((m) => m.id === selectedId)?.coords ?? null;
+
+	// Atlas-style district edge: burnt ink by day, warm amber at night.
+	const lineColor = isDark ? "#e8a65c" : "#8a4b1c";
+
+	return (
+		<div className="quest-map-container relative h-full w-full">
+			<SafeMapContainer className="z-0 h-full w-full" bounds={bounds}>
+				<TileLayer
+					className="quest-street-tiles"
+					attribution={TILE_ATTRIBUTION}
+					url={STREET_TILE_URL}
+					maxZoom={TILE_MAX_ZOOM}
+				/>
+				{boundary && (
+					<GeoJSON
+						key={`${districtSlug}-${lineColor}`}
+						data={boundary}
+						style={() => ({
+							color: lineColor,
+							weight: 1.5,
+							opacity: 0.75,
+							dashArray: "6 4",
+							fillColor: lineColor,
+							fillOpacity: 0.04,
+						})}
+						interactive={false}
+					/>
+				)}
+				<QuestMarkers
+					mosques={visible}
+					selectedId={selectedId}
+					onSelect={onSelect}
+					onShowGroup={onShowGroup}
+				/>
+
 				<SyncMapSize />
-				<FlyToSelected mosques={mosques} selectedId={selectedId} />
-				<RecenterControl />
-				<style>
-					{`
-					.quest-tooltip {
-						background: oklch(var(--popover)) !important;
-						color: oklch(var(--popover-foreground)) !important;
-						border: 1px solid oklch(var(--border)) !important;
-						border-radius: 6px !important;
-						font-size: 12px !important;
-						padding: 4px 8px !important;
-					}
-					.quest-tooltip::before {
-						border-top-color: oklch(var(--border)) !important;
-					}
-					.quest-marker-icon {
-						background: transparent !important;
-						border: 0 !important;
-					}
-					.quest-marker-pulse {
-						animation: quest-pin-pulse 1.5s ease-out infinite;
-						transform-origin: center bottom;
-					}
-					@keyframes quest-pin-pulse {
-						0% { transform: scale(1); }
-						50% { transform: scale(1.06); }
-						100% { transform: scale(1); }
-					}
-					.quest-map-container .leaflet-layer,
-					.quest-map-container .leaflet-control-zoom-in,
-					.quest-map-container .leaflet-control-zoom-out,
-					.quest-map-container .leaflet-control-attribution {
-						filter: none !important;
-					}
-					.leaflet-control-zoom a {
-						background: oklch(var(--accent)) !important;
-						color: oklch(var(--foreground)) !important;
-						border-color: oklch(var(--border)) !important;
-					}
-					.leaflet-control-zoom a:hover {
-						background: oklch(var(--muted)) !important;
-					}
-					.quest-recenter-control {
-						margin-top: 8px;
-						border: 1px solid oklch(var(--border)) !important;
-						border-radius: 4px !important;
-						overflow: hidden;
-						box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
-					}
-					.quest-recenter-button {
-						display: flex;
-						align-items: center;
-						justify-content: center;
-						width: 30px;
-						height: 30px;
-						background: oklch(var(--accent));
-						color: oklch(var(--foreground));
-						border: 0;
-						cursor: pointer;
-					}
-					.quest-recenter-button:hover {
-						background: oklch(var(--muted));
-					}
-					.leaflet-control-attribution {
-						background: oklch(var(--background) / 0.8) !important;
-						color: oklch(var(--muted-foreground)) !important;
-					}
-					.leaflet-control-attribution a {
-						color: oklch(var(--muted-foreground)) !important;
-					}
-				`}
-				</style>
+				<PanToSelected coords={selectedCoords} selectedId={selectedId} />
+				<DeselectOnMapClick onSelect={onSelect} />
+				<RecenterControl
+					name={boundary?.properties.name ?? "the district"}
+					bounds={bounds}
+				/>
 			</SafeMapContainer>
+
+			{unmapped > 0 && (
+				<button
+					type="button"
+					className="quest-off-map"
+					onClick={onShowUnmapped}
+					aria-label={`${unmapped} mosques have no map location. View list`}
+				>
+					<MapPinOff size={14} />
+					<span>{unmapped} off map</span>
+				</button>
+			)}
+			<div
+				className={cn(
+					"quest-map-dock",
+					selectedId !== null && "hidden md:block",
+				)}
+			>
+				<div className="quest-map-mission">
+					<p>
+						{counts.missing > 0 ? (
+							<>
+								<strong>{counts.missing}</strong> mosques need a QR
+							</>
+						) : (
+							"Every mosque has a QR"
+						)}
+					</p>
+					{counts.missing > 0 && (
+						<button type="button" onClick={onFindMissing}>
+							Find missing <ArrowUpRight size={13} />
+						</button>
+					)}
+				</div>
+				<fieldset className="quest-map-legend">
+					<legend className="sr-only">Show on map</legend>
+					{LEGEND.filter(
+						({ status }) => status !== "in_review" || counts.in_review > 0,
+					).map(({ status, label }) => {
+						const active =
+							status === "all"
+								? activeStatus === null
+								: activeStatus === status;
+						const count = status === "all" ? mosques.length : counts[status];
+						return (
+							<button
+								key={status}
+								type="button"
+								aria-pressed={active}
+								onClick={() => {
+									onSelect(null);
+									onStatusFilterChange(active ? "all" : status);
+								}}
+							>
+								{status !== "all" && (
+									<span
+										aria-hidden
+										className="inline-block size-2 shrink-0 rounded-full"
+										style={{
+											background:
+												status === "has_qr"
+													? "var(--quest-ink-qr)"
+													: "var(--quest-ink-review)",
+										}}
+									/>
+								)}
+								{label} <span className="tabular-nums">{count}</span>
+							</button>
+						);
+					})}
+				</fieldset>
+			</div>
 		</div>
 	);
 }

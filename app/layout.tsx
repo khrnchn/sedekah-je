@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Poppins } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { headers } from "next/headers";
 import Script from "next/script";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -12,7 +12,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
-const poppins = Poppins({ weight: ["400", "700", "900"], subsets: ["latin"] });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"] });
 const PWA_THEME_COLOR = "#007d70";
 const PWA_BACKGROUND_COLOR = "#f2fafb";
 
@@ -45,9 +45,6 @@ export const metadata: Metadata = {
 	],
 	metadataBase: new URL("https://sedekah.je"),
 	manifest: "/manifest.json",
-	alternates: {
-		canonical: "https://sedekah.je",
-	},
 	applicationName: "Sedekah Je",
 	icons: {
 		icon: [
@@ -137,10 +134,9 @@ export default async function RootLayout({
 	const pathname = nextHeaders.get("x-pathname");
 
 	// opt out default layout for /qr/:slug
-	const regex = /^\/qr\/([a-zA-Z0-9_-]+)$/;
-	if (pathname && regex.test(pathname)) {
+	if (pathname?.startsWith("/qr/")) {
 		return (
-			<html suppressHydrationWarning lang="en">
+			<html suppressHydrationWarning lang="ms">
 				<body style={{ backgroundColor: PWA_BACKGROUND_COLOR }}>
 					{children}
 				</body>
@@ -152,7 +148,7 @@ export default async function RootLayout({
 	if (pathname?.startsWith("/embed/")) {
 		return (
 			<html lang="ms" suppressHydrationWarning>
-				<body className={cn("bg-transparent", poppins.className)}>
+				<body className={cn("bg-transparent", jakarta.className)}>
 					{children}
 				</body>
 			</html>
@@ -176,7 +172,7 @@ export default async function RootLayout({
 							url: "https://sedekah.je",
 							potentialAction: {
 								"@type": "SearchAction",
-								target: "https://sedekah.je/search?q={search_term_string}",
+								target: "https://sedekah.je/?search={search_term_string}",
 								"query-input": "required name=search_term_string",
 							},
 						}),
@@ -191,7 +187,7 @@ export default async function RootLayout({
 			<body
 				className={cn(
 					"bg-background transition-colors duration-200 ease-in-out overscroll-y-none",
-					poppins.className,
+					jakarta.className,
 				)}
 			>
 				<NuqsAdapter>

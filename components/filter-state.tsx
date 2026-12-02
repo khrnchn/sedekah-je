@@ -51,10 +51,16 @@ const states = [
 type Props = {
 	onStateChange: (state: string) => void;
 	className?: string;
+	triggerClassName?: string;
 	initialState?: string;
 };
 
-const FilterState = ({ onStateChange, className, initialState }: Props) => {
+const FilterState = ({
+	onStateChange,
+	className,
+	triggerClassName,
+	initialState,
+}: Props) => {
 	// Convert empty string to ALL_STATES for display, but keep actual state value
 	const initialValue =
 		initialState && initialState !== "" ? initialState : ALL_STATES;
@@ -76,7 +82,7 @@ const FilterState = ({ onStateChange, className, initialState }: Props) => {
 	return (
 		<div className={cn("w-full", className)}>
 			<Select value={selectedState} onValueChange={handleStateChange}>
-				<SelectTrigger>
+				<SelectTrigger className={triggerClassName}>
 					<SelectValue placeholder="" />
 				</SelectTrigger>
 				<SelectContent>

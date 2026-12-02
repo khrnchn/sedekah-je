@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { getInstitutionForEdit } from "@/app/(user)/my-contributions/_lib/queries";
 import { EditInstitutionSheet } from "./edit-institution-sheet";
 
@@ -33,6 +34,14 @@ export function EditRejectedSheetWrapper({
 			.then((data) => {
 				if (!cancelled) {
 					setInstitution(data);
+				}
+			})
+			.catch((error) => {
+				console.error("Failed to load institution for edit:", error);
+				if (!cancelled) {
+					toast.error("Ralat", {
+						description: "Gagal memuatkan maklumat institusi. Sila cuba lagi.",
+					});
 				}
 			})
 			.finally(() => {

@@ -1,14 +1,6 @@
 "use server";
 
-import {
-	and,
-	count,
-	countDistinct,
-	desc,
-	eq,
-	inArray,
-	isNotNull,
-} from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, inArray, ne } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import { institutions, users } from "@/db/schema";
@@ -71,10 +63,12 @@ export async function getLeaderboardStats(): Promise<LeaderboardStats> {
 					contributionCount: count().as("contributionCount"),
 				})
 				.from(institutions)
+				.innerJoin(users, eq(institutions.contributorId, users.id))
 				.where(
 					and(
 						eq(institutions.isActive, true),
 						eq(institutions.status, INSTITUTION_STATUSES.APPROVED),
+						ne(users.role, "admin"),
 					),
 				)
 				.groupBy(institutions.contributorId)
@@ -130,24 +124,33 @@ export async function getTopContributors(): Promise<TopContributor[]> {
 					userAvatar: users.avatarUrl,
 				})
 				.from(institutions)
-				.leftJoin(users, eq(institutions.contributorId, users.id))
+				.innerJoin(users, eq(institutions.contributorId, users.id))
 				.where(
 					and(
 						eq(institutions.isActive, true),
 						eq(institutions.status, INSTITUTION_STATUSES.APPROVED),
-						isNotNull(institutions.contributorId),
+						ne(users.role, "admin"),
 					),
 				)
 				.groupBy(institutions.contributorId, users.name, users.avatarUrl)
-				.orderBy(desc(count()))
+				.orderBy(desc(count()), institutions.contributorId)
 				.limit(20);
 
-			return topContributorsResult.map((result, index) => ({
-				rank: index + 1,
-				name: result.userName ?? "Anonymous",
-				contributions: Number(result.contributionCount),
-				avatar: result.userAvatar ?? null,
-			}));
+			return topContributorsResult.map((result, index) => {
+				// Public board shows "Ahmad R." rather than the full Google name.
+				const [first, ...rest] = (result.userName ?? "").trim().split(/\s+/);
+				const lastInitial = rest.at(-1)?.charAt(0).toUpperCase();
+				return {
+					rank: index + 1,
+					name: first
+						? lastInitial
+							? `${first} ${lastInitial}.`
+							: first
+						: "Anonymous",
+					contributions: Number(result.contributionCount),
+					avatar: result.userAvatar ?? null,
+				};
+			});
 		},
 		["leaderboard-top-contributors"],
 		{ revalidate: 300, tags: ["leaderboard", "leaderboard-top-contributors"] },
@@ -170,15 +173,16 @@ export async function getCurrentUserLeaderboardRank(
 					contributionCount: count().as("contributionCount"),
 				})
 				.from(institutions)
+				.innerJoin(users, eq(institutions.contributorId, users.id))
 				.where(
 					and(
 						eq(institutions.isActive, true),
 						eq(institutions.status, INSTITUTION_STATUSES.APPROVED),
-						isNotNull(institutions.contributorId),
+						ne(users.role, "admin"),
 					),
 				)
 				.groupBy(institutions.contributorId)
-				.orderBy(desc(count()));
+				.orderBy(desc(count()), institutions.contributorId);
 
 			const userIndex = ranked.findIndex(
 				(r) => r.contributorId && r.contributorId === userId,

@@ -4,39 +4,40 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { findNearest, getDistance } from "geolib";
 import type { GeolibInputCoordinates } from "geolib/es/types";
 import { debounce } from "lodash-es";
-import { Filter, LocateFixed, MapIcon, RotateCcw } from "lucide-react";
+import { Info, LocateFixed, MapIcon, RotateCcw, Shuffle } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import type { Institution as OldInstitution } from "@/app/types/institutions";
-import FilterCategory from "@/components/filter-category";
 import FilterState from "@/components/filter-state";
-import FilteredCount from "@/components/filtered-count";
-import InstitutionCard from "@/components/institution/institution-card";
+import { InstitutionQrPanel } from "@/components/institution/institution-qr-panel";
+import QrCodeDisplay from "@/components/institution/qr-code-display";
 import CollapsibleCustomMap from "@/components/map/custom-map";
-import RawakFooter from "@/components/rawak-footer";
 import Search from "@/components/search";
-import PageSection from "@/components/shared/page-section";
 import { ScrollToTopButton } from "@/components/shared/scroll-to-top-button";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
 	Drawer,
-	DrawerClose,
 	DrawerContent,
 	DrawerDescription,
-	DrawerFooter,
-	DrawerHeader,
 	DrawerTitle,
-	DrawerTrigger,
 } from "@/components/ui/drawer";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
 	type CanonicalInstitutionCategory,
+	getInstitutionCategoryLabel,
 	normalizeInstitutionCategory,
 } from "@/lib/institution-categories";
+import { categories } from "@/lib/institution-constants";
 import type { PublicInstitution } from "@/lib/queries/institutions";
+import { capitalizeWords, cn } from "@/lib/utils";
 
 type SearchParams = {
 	search?: string;
@@ -48,6 +49,7 @@ type SearchParams = {
 type Props = {
 	initialResult: InstitutionsApiResult;
 	initialSearchParams: SearchParams;
+	banner?: ReactNode;
 };
 
 const limit = 50;
@@ -80,13 +82,17 @@ type InstitutionListRequest = {
 	page: number;
 };
 
-export function PageClient({ initialResult, initialSearchParams }: Props) {
-	const router = useRouter();
+export function PageClient({
+	initialResult,
+	initialSearchParams,
+	banner,
+}: Props) {
 	/** Reset when any filter is applied so clearing filters can trigger auto-locate again. */
 	const autoLocateEligibleRef = useRef(false);
 
-	// Display state — updates immediately on input
-	const [query, setQuery] = useState<string>(initialSearchParams.search || "");
+	// Filters can commit the current draft before its debounce fires.
+	const draftQuery = useRef(initialSearchParams.search ?? "");
+	const [searchResetKey, setSearchResetKey] = useState(0);
 	const [selectedCategories, setSelectedCategories] = useState<
 		CanonicalInstitutionCategory[]
 	>(
@@ -99,7 +105,6 @@ export function PageClient({ initialResult, initialSearchParams }: Props) {
 		initialSearchParams.state || "",
 	);
 
-	// committedQuery is the debounced version of query used in the TQ queryKey
 	const [committedQuery, setCommittedQuery] = useState<string>(
 		initialSearchParams.search || "",
 	);
@@ -111,6 +116,10 @@ export function PageClient({ initialResult, initialSearchParams }: Props) {
 	>(null);
 
 	const [isMapVisible, setIsMapVisible] = useState(false);
+	const [selectedId, setSelectedId] = useState<number | null>(null);
+	const [sheetInstitution, setSheetInstitution] =
+		useState<NormalizedInstitution | null>(null);
+	const [isSheetOpen, setIsSheetOpen] = useState(false);
 
 	const adaptInstitutions = useCallback((items: PublicInstitution[]) => {
 		return items.map((inst) => ({
@@ -133,9 +142,10 @@ export function PageClient({ initialResult, initialSearchParams }: Props) {
 			if (newState) params.set("state", newState);
 
 			const newURL = params.toString() ? `/?${params.toString()}` : "/";
-			router.push(newURL, { scroll: false });
+			// Native pushState keeps the URL shareable without a server re-render; results are fetched client-side.
+			window.history.pushState(null, "", newURL);
 		},
-		[router],
+		[],
 	);
 
 	const buildInstitutionsUrl = useCallback(
@@ -267,9 +277,32 @@ export function PageClient({ initialResult, initialSearchParams }: Props) {
 		[updateURL],
 	);
 
+	useEffect(() => {
+		const syncFromURL = () => {
+			if (window.location.pathname !== "/") return;
+			const params = new URLSearchParams(window.location.search);
+			const search = params.get("search") ?? "";
+			debouncedSearch.cancel();
+			draftQuery.current = search;
+			setSearchResetKey((key) => key + 1);
+			setCommittedQuery(search);
+			setSelectedCategories(
+				params
+					.get("category")
+					?.split(",")
+					.filter(Boolean)
+					.map((category) => normalizeInstitutionCategory(category)) ?? [],
+			);
+			setSelectedState(params.get("state") ?? "");
+			setClosestInstitution(null);
+		};
+		window.addEventListener("popstate", syncFromURL);
+		return () => window.removeEventListener("popstate", syncFromURL);
+	}, [debouncedSearch]);
+
 	const handleSearch = useCallback(
 		(newQuery: string) => {
-			setQuery(newQuery);
+			draftQuery.current = newQuery;
 			debouncedSearch(newQuery, selectedCategories, selectedState);
 		},
 		[debouncedSearch, selectedCategories, selectedState],
@@ -278,17 +311,19 @@ export function PageClient({ initialResult, initialSearchParams }: Props) {
 	const handleStateChange = useCallback(
 		(state: string) => {
 			debouncedSearch.cancel();
+			const query = draftQuery.current;
 			setCommittedQuery(query);
 			setSelectedState(state);
 			updateURL(query, selectedCategories, state);
 			setClosestInstitution(null);
 		},
-		[debouncedSearch, query, selectedCategories, updateURL],
+		[debouncedSearch, selectedCategories, updateURL],
 	);
 
 	const handleCategoryChange = useCallback(
 		(categories: string[]) => {
 			debouncedSearch.cancel();
+			const query = draftQuery.current;
 			setCommittedQuery(query);
 			const normalizedCategories = categories.map((category) =>
 				normalizeInstitutionCategory(category),
@@ -297,12 +332,13 @@ export function PageClient({ initialResult, initialSearchParams }: Props) {
 			updateURL(query, normalizedCategories, selectedState);
 			setClosestInstitution(null);
 		},
-		[debouncedSearch, query, selectedState, updateURL],
+		[debouncedSearch, selectedState, updateURL],
 	);
 
 	const clearFilters = useCallback(() => {
 		debouncedSearch.cancel();
-		setQuery("");
+		draftQuery.current = "";
+		setSearchResetKey((key) => key + 1);
 		setCommittedQuery("");
 		setSelectedCategories([]);
 		setSelectedState("");
@@ -330,15 +366,11 @@ export function PageClient({ initialResult, initialSearchParams }: Props) {
 
 	const displayedInstitutions = adaptedInstitutions;
 	const isFiltered = useMemo(
-		() => query !== "" || selectedCategories.length > 0 || selectedState !== "",
-		[query, selectedCategories, selectedState],
-	);
-	const activeFilterCount = useMemo(
 		() =>
-			(query !== "" ? 1 : 0) +
-			(selectedState !== "" ? 1 : 0) +
-			selectedCategories.length,
-		[query, selectedCategories, selectedState],
+			committedQuery !== "" ||
+			selectedCategories.length > 0 ||
+			selectedState !== "",
+		[committedQuery, selectedCategories, selectedState],
 	);
 	const filteredInstitutionsContainsClosest = useMemo(
 		() =>
@@ -437,14 +469,16 @@ export function PageClient({ initialResult, initialSearchParams }: Props) {
 				},
 				(err) => {
 					setIsLocating(false);
-					if (err.code === err.PERMISSION_DENIED) {
-						if (fromAuto && typeof window !== "undefined") {
-							try {
-								sessionStorage.setItem(GEO_SKIP_AUTO_SESSION_KEY, "1");
-							} catch {
-								/* private / blocked storage */
-							}
+					if (err.code === err.PERMISSION_DENIED && fromAuto) {
+						try {
+							sessionStorage.setItem(GEO_SKIP_AUTO_SESSION_KEY, "1");
+						} catch {
+							/* private / blocked storage */
 						}
+					}
+					// The automatic lookup fails quietly; only a tap on the locate button reports errors.
+					if (fromAuto) return;
+					if (err.code === err.PERMISSION_DENIED) {
 						setLocationError(
 							"Kebenaran lokasi ditolak. Aktifkan lokasi dalam tetapan pelayar untuk cari institusi terdekat.",
 						);
@@ -471,7 +505,9 @@ export function PageClient({ initialResult, initialSearchParams }: Props) {
 		if (!("geolocation" in navigator)) return;
 
 		const noFilters =
-			query === "" && selectedCategories.length === 0 && selectedState === "";
+			committedQuery === "" &&
+			selectedCategories.length === 0 &&
+			selectedState === "";
 
 		if (!noFilters) {
 			autoLocateEligibleRef.current = false;
@@ -488,7 +524,7 @@ export function PageClient({ initialResult, initialSearchParams }: Props) {
 		autoLocateEligibleRef.current = true;
 
 		getLocation({ fromAuto: true });
-	}, [query, selectedCategories, selectedState, getLocation]);
+	}, [committedQuery, selectedCategories, selectedState, getLocation]);
 
 	useEffect(() => {
 		return () => debouncedSearch.cancel();
@@ -499,167 +535,206 @@ export function PageClient({ initialResult, initialSearchParams }: Props) {
 		void markersQuery.refetch();
 	}, [isMapVisible, markersQuery]);
 
-	return (
-		<PageSection className="pb-28 sm:pb-32 lg:pb-36">
-			{/* Desktop (sm+): stacked filter bar with integrated actions */}
-			<div className="sticky top-0 z-40 hidden rounded-b-lg border border-border/20 bg-card/85 px-3 py-3 shadow-[0_1px_2px_oklch(var(--foreground)/0.03)] backdrop-blur supports-[backdrop-filter]:bg-card/75 sm:block">
-				<FilterCategory
-					onCategoryChange={handleCategoryChange}
-					selectedState={selectedState}
-					institutions={adaptedInstitutions}
-					initialCategories={selectedCategories}
-					categoryCounts={categoryCounts}
-				/>
+	const paneInstitution =
+		[closestInstitution, ...adaptedInstitutions].find(
+			(institution) => institution && institution.id === selectedId,
+		) ??
+		closestInstitution ??
+		adaptedInstitutions[0] ??
+		null;
 
-				<div className="mt-3 space-y-2">
-					<div className="flex w-full items-center gap-2">
-						<div className="w-56 shrink-0">
-							<FilterState
-								onStateChange={handleStateChange}
-								className="w-full"
-								initialState={selectedState}
-							/>
-						</div>
-						<div className="flex-1">
-							<Search
-								onSearchChange={handleSearch}
-								className="w-full"
-								initialValue={query}
-							/>
-						</div>
-						{isFiltered && (
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
-								onClick={clearFilters}
-								className="shrink-0 text-muted-foreground hover:text-primary"
-								aria-label="Set semula tapisan"
-							>
-								<RotateCcw className="h-4 w-4" />
-							</Button>
-						)}
-						<Button
-							onClick={() => getLocation()}
-							variant="ghost"
-							size="icon"
-							disabled={isLocating}
-							className="shrink-0 text-muted-foreground hover:text-primary"
-							aria-label={isLocating ? "Mencari..." : "Cari institusi terdekat"}
-						>
-							<LocateFixed className="h-4 w-4" />
-						</Button>
-						<Button
-							onClick={toggleMap}
-							variant="ghost"
-							size="icon"
-							className="shrink-0 text-muted-foreground hover:text-primary"
-							aria-label={isMapVisible ? "Sembunyikan peta" : "Tunjukkan peta"}
-						>
-							<MapIcon className="h-4 w-4" />
-						</Button>
-					</div>
+	const openInstitution = (institution: NormalizedInstitution) => {
+		// Desktop shows the QR in the side pane; smaller screens open a bottom sheet.
+		if (window.matchMedia("(min-width: 1024px)").matches) {
+			setSelectedId(institution.id);
+			return;
+		}
+		setSheetInstitution(institution);
+		setIsSheetOpen(true);
+	};
 
-					{isFiltered && <FilteredCount count={pagination.total} />}
-				</div>
-			</div>
+	const toggleCategory = (category: CanonicalInstitutionCategory) => {
+		handleCategoryChange(
+			selectedCategories.includes(category)
+				? selectedCategories.filter((c) => c !== category)
+				: [...selectedCategories, category],
+		);
+	};
 
-			{/* Mobile (<sm): compact sticky row + filter drawer */}
-			<div className="sticky top-0 z-40 py-3 sm:hidden">
-				<div className="flex w-full items-center gap-2 rounded-lg border border-border/24 bg-card/85 p-2 shadow-[0_1px_2px_oklch(var(--foreground)/0.03)] backdrop-blur supports-[backdrop-filter]:bg-card/75">
-					<div className="flex-1 min-w-0">
-						<Search
-							onSearchChange={handleSearch}
-							className="w-full"
-							initialValue={query}
-							hideShortcut
+	const directoryTotal = Object.values(categoryCounts).reduce<number>(
+		(sum, count) => sum + (count ?? 0),
+		0,
+	);
+
+	const chipClassName =
+		"group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[13.5px] font-medium text-foreground transition-colors duration-150 hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background";
+	const chipCountClassName =
+		"rounded-full bg-foreground/[0.07] px-1.5 py-px text-[11.5px] font-semibold tabular-nums text-foreground/75 group-aria-pressed:bg-background/20 group-aria-pressed:text-background";
+
+	const renderTile = (
+		institution: NormalizedInstitution,
+		distanceInMeter?: number,
+	) => {
+		const name = capitalizeWords(institution.name);
+		return (
+			<button
+				key={institution.id}
+				type="button"
+				data-cat={institution.category}
+				onClick={() => openInstitution(institution)}
+				aria-label={`Buka kod QR ${name}`}
+				className={cn(
+					"flex min-w-0 flex-col rounded-xl border border-border bg-card p-2 text-left transition-[border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:translate-y-0",
+					distanceInMeter !== undefined && "border-primary/60",
+					paneInstitution?.id === institution.id &&
+						"lg:border-primary lg:ring-1 lg:ring-primary",
+				)}
+			>
+				{institution.qrContent ? (
+					<QrCodeDisplay
+						decorative
+						fluid
+						qrContent={institution.qrContent}
+						supportedPayment={institution.supportedPayment}
+						className="rounded-sm"
+					/>
+				) : (
+					<span className="block aspect-square w-full overflow-hidden rounded-sm bg-white">
+						<Image
+							src={institution.qrImage}
+							alt=""
+							width={200}
+							height={200}
+							className="size-full object-cover object-top"
 						/>
-					</div>
-					<Drawer>
-						<DrawerTrigger asChild>
-							<Button
-								variant="outline"
-								size="icon"
-								className="relative shrink-0"
-								aria-label="Tapis"
-							>
-								<Filter className="h-4 w-4" />
-								{activeFilterCount > 0 && (
-									<Badge
-										variant="secondary"
-										className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[10px]"
-									>
-										{activeFilterCount}
-									</Badge>
-								)}
-							</Button>
-						</DrawerTrigger>
-						<DrawerContent className="max-h-[85vh] flex flex-col">
-							<DrawerHeader>
-								<DrawerTitle>Filter</DrawerTitle>
-								<DrawerDescription>
-									Pilih negeri atau kategori untuk kecilkan senarai QR.
-								</DrawerDescription>
-							</DrawerHeader>
-							<div className="flex-1 overflow-y-auto px-4 pb-4 space-y-4">
-								<FilterState
-									onStateChange={handleStateChange}
-									className="w-full"
-									initialState={selectedState}
-								/>
-								<FilterCategory
-									onCategoryChange={handleCategoryChange}
-									selectedState={selectedState}
-									institutions={adaptedInstitutions}
-									initialCategories={selectedCategories}
-									categoryCounts={categoryCounts}
-								/>
-							</div>
-							<DrawerFooter>
-								{isFiltered && <FilteredCount count={pagination.total} />}
-								<div className="grid grid-cols-2 gap-2">
-									<Button
-										type="button"
-										variant="outline"
-										onClick={clearFilters}
-										disabled={!isFiltered}
-										className="gap-2"
-									>
-										<RotateCcw className="h-4 w-4" />
-										Set semula
-									</Button>
-									<DrawerClose asChild>
-										<Button type="button">Selesai</Button>
-									</DrawerClose>
-								</div>
-							</DrawerFooter>
-						</DrawerContent>
-					</Drawer>
+					</span>
+				)}
+				<span className="mt-2 line-clamp-2 min-h-[2.6em] px-0.5 text-[13.5px] font-bold leading-[1.3] text-foreground">
+					{name}
+				</span>
+				<span className="mt-0.5 flex min-w-0 items-center gap-1.5 px-0.5 pb-0.5 text-xs text-muted-foreground">
+					{distanceInMeter !== undefined ? (
+						<>
+							<LocateFixed className="size-3 shrink-0 text-primary" />
+							<span className="truncate font-semibold text-primary">
+								Terdekat ·{" "}
+								{distanceInMeter >= 1000
+									? `${(distanceInMeter / 1000).toFixed(1)} km`
+									: `${Math.round(distanceInMeter)} m`}
+							</span>
+						</>
+					) : (
+						<>
+							<span
+								aria-hidden
+								className="size-2 shrink-0 rounded-full"
+								style={{ backgroundColor: "var(--cat-text)" }}
+							/>
+							<span className="truncate">
+								{capitalizeWords(institution.city)}
+							</span>
+						</>
+					)}
+				</span>
+			</button>
+		);
+	};
+
+	const tileGridClassName =
+		"grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4";
+
+	return (
+		<div className="mx-auto w-full max-w-7xl px-4 pb-28 sm:px-6 md:pb-16 lg:px-8">
+			<section className="flex flex-col gap-1.5 pb-1 pt-5 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:pt-8">
+				<h1 className="text-balance text-[26px] font-extrabold leading-[1.1] tracking-[-0.035em] text-foreground sm:text-4xl">
+					Imbas, sedekah, selesai.
+				</h1>
+				<p className="max-w-[42ch] text-sm text-muted-foreground sm:text-right">
+					QR DuitNow masjid, surau dan pertubuhan di seluruh Malaysia, dikumpul
+					oleh komuniti.
+				</p>
+			</section>
+
+			<div className="sticky top-0 z-30 -mx-4 space-y-2.5 bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/85 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+				<div className="flex items-center gap-2">
+					<Search
+						key={searchResetKey}
+						onSearchChange={handleSearch}
+						className="min-w-0 flex-1 lg:max-w-xl"
+						initialValue={committedQuery}
+					/>
 					<Button
 						onClick={() => getLocation()}
 						variant="outline"
 						size="icon"
 						disabled={isLocating}
-						className="shrink-0"
+						className="size-11 shrink-0"
 						aria-label={
 							isLocating
 								? "Mencari institusi terdekat"
 								: "Cari institusi terdekat"
 						}
 					>
-						<LocateFixed className="h-4 w-4" />
+						<LocateFixed
+							className={cn("size-4", isLocating && "animate-pulse")}
+						/>
 					</Button>
 					<Button
 						onClick={toggleMap}
 						variant="outline"
 						size="icon"
-						className="shrink-0"
-						aria-label="Peta"
+						aria-pressed={isMapVisible}
+						className="size-11 shrink-0"
+						aria-label={isMapVisible ? "Sembunyikan peta" : "Tunjukkan peta"}
 					>
-						<MapIcon className="h-4 w-4" />
+						<MapIcon className="size-4" />
 					</Button>
 				</div>
+				<fieldset
+					aria-label="Tapis negeri dan kategori"
+					className="-mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
+				>
+					<FilterState
+						onStateChange={handleStateChange}
+						initialState={selectedState}
+						className="w-auto shrink-0"
+						triggerClassName="h-9 w-auto gap-2 rounded-full bg-card px-3.5 text-[13.5px] font-medium shadow-none [&>span]:line-clamp-none"
+					/>
+					<button
+						type="button"
+						aria-pressed={selectedCategories.length === 0}
+						onClick={() => handleCategoryChange([])}
+						className={chipClassName}
+					>
+						Semua
+						<span className={chipCountClassName}>
+							{directoryTotal.toLocaleString("en-MY")}
+						</span>
+					</button>
+					{categories.map((category) => (
+						<button
+							key={category}
+							type="button"
+							data-cat={category}
+							aria-pressed={selectedCategories.includes(category)}
+							onClick={() => toggleCategory(category)}
+							className={chipClassName}
+						>
+							<span
+								aria-hidden
+								className="size-2 rounded-full"
+								style={{ backgroundColor: "var(--cat-text)" }}
+							/>
+							{getInstitutionCategoryLabel(category)}
+							<span className={chipCountClassName}>
+								{(categoryCounts[category] ?? 0).toLocaleString("en-MY")}
+							</span>
+						</button>
+					))}
+				</fieldset>
 			</div>
+
+			{banner && <div className="mt-1">{banner}</div>}
 
 			<CollapsibleCustomMap
 				isVisible={isMapVisible}
@@ -668,85 +743,145 @@ export function PageClient({ initialResult, initialSearchParams }: Props) {
 			/>
 
 			{isMapLoading && isMapVisible && (
-				<div className="mb-4 rounded-lg border border-border/25 bg-card px-4 py-3 text-sm text-muted-foreground">
+				<p className="mt-3 text-xs text-muted-foreground">
 					Peta sedang memuatkan institusi...
-				</div>
+				</p>
 			)}
+
+			<div className="flex items-baseline justify-between gap-3 pb-3 pt-5">
+				<h2 className="text-sm font-bold text-foreground">
+					{pagination.total.toLocaleString("en-MY")}{" "}
+					{isFiltered ? "padanan" : "institusi"}
+				</h2>
+				{isFiltered && (
+					<button
+						type="button"
+						onClick={clearFilters}
+						className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+					>
+						<RotateCcw className="size-3.5" />
+						Set semula
+					</button>
+				)}
+			</div>
 
 			{locationError && (
-				<div className="mb-4 rounded-lg border border-border/25 bg-card px-4 py-3 text-sm text-muted-foreground">
+				<p className="-mt-1 mb-3 flex items-start gap-1.5 text-xs text-muted-foreground">
+					<Info className="mt-px size-3.5 shrink-0" />
 					{locationError}
-				</div>
+				</p>
 			)}
 
-			{isLoading ? (
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
-					{Array.from({ length: limit }).map((_, idx) => (
-						<Card key={idx} className="aspect-square w-full">
-							<Skeleton className="min-h-full min-w-full" />
-						</Card>
-					))}
-				</div>
-			) : displayedInstitutions.length === 0 ? (
-				<div className="flex min-h-48 flex-col items-center justify-center gap-4 rounded-lg border border-border/25 bg-card p-6 text-center">
-					<div className="space-y-1">
-						<p className="text-sm font-semibold text-foreground">
-							Tiada institusi dijumpai.
-						</p>
-						<p className="max-w-sm text-sm text-muted-foreground">
-							Cuba kosongkan carian atau tapis semula senarai QR.
-						</p>
-					</div>
-					<div className="flex flex-wrap justify-center gap-2">
-						<Button type="button" variant="outline" onClick={clearFilters}>
-							Set semula carian
-						</Button>
-						<Link href="/contribute">
-							<Button type="button" variant="outline">
-								Sumbang QR
-							</Button>
-						</Link>
-					</div>
-				</div>
-			) : (
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
-					{closestInstitution && (
-						<InstitutionCard
-							key={closestInstitution.id}
-							{...closestInstitution}
-							ref={
-								filteredDisplayedInstitutions.length === 0
-									? lastPostElementRef
-									: null
-							}
-							isClosest
-						/>
+			<div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
+				<div className="min-w-0">
+					{isLoading ? (
+						<div className={tileGridClassName}>
+							{Array.from({ length: 12 }).map((_, idx) => (
+								<div
+									key={idx}
+									className="rounded-xl border border-border bg-card p-2"
+								>
+									<Skeleton className="aspect-square w-full rounded-sm" />
+									<Skeleton className="mt-2 h-4 w-4/5" />
+									<Skeleton className="mt-1.5 h-3 w-1/2" />
+								</div>
+							))}
+						</div>
+					) : displayedInstitutions.length === 0 ? (
+						<div className="flex min-h-48 flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border p-6 text-center">
+							<div className="space-y-1">
+								<p className="text-sm font-semibold text-foreground">
+									Tiada institusi dijumpai.
+								</p>
+								<p className="max-w-sm text-sm text-muted-foreground">
+									Cuba kosongkan carian atau tapis semula senarai QR.
+								</p>
+							</div>
+							<div className="flex flex-wrap justify-center gap-2">
+								<Button type="button" variant="outline" onClick={clearFilters}>
+									Set semula carian
+								</Button>
+								<Button asChild variant="outline">
+									<Link href="/contribute">Sumbang QR</Link>
+								</Button>
+							</div>
+						</div>
+					) : (
+						<div className={tileGridClassName}>
+							{closestInstitution &&
+								renderTile(
+									closestInstitution,
+									closestInstitution.distanceToCurrentUserInMeter,
+								)}
+							{filteredDisplayedInstitutions.map((institution) =>
+								renderTile(institution),
+							)}
+						</div>
 					)}
-					{filteredDisplayedInstitutions.map((institution, i) => (
-						<InstitutionCard
-							key={institution.id}
-							{...institution}
-							ref={
-								filteredDisplayedInstitutions.length === i + 1
-									? lastPostElementRef
-									: null
-							}
-						/>
-					))}
-				</div>
-			)}
 
-			{isLoadingMore && pagination.hasMore && (
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
-					{Array.from({ length: 9 }).map((_, idx) => (
-						<Card key={idx} className="aspect-square w-full">
-							<Skeleton className="min-h-full min-w-full" />
-						</Card>
-					))}
+					{isLoadingMore && pagination.hasMore && (
+						<div className={cn(tileGridClassName, "mt-3")}>
+							{Array.from({ length: 8 }).map((_, idx) => (
+								<Skeleton key={idx} className="aspect-[4/5] rounded-xl" />
+							))}
+						</div>
+					)}
+					<div ref={lastPostElementRef} aria-hidden className="h-px" />
 				</div>
-			)}
+
+				<aside
+					aria-label="Kod QR dipilih"
+					className="sticky top-[132px] hidden rounded-xl border border-border bg-card p-6 lg:block"
+				>
+					{paneInstitution ? (
+						<InstitutionQrPanel
+							key={paneInstitution.id}
+							institution={paneInstitution}
+						/>
+					) : (
+						<p className="py-24 text-center text-sm text-muted-foreground">
+							Pilih institusi untuk lihat kod QR.
+						</p>
+					)}
+				</aside>
+			</div>
+
+			<Drawer open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+				<DrawerContent className="max-h-[92svh]">
+					<DrawerTitle className="sr-only">
+						{sheetInstitution
+							? `Kod QR ${capitalizeWords(sheetInstitution.name)}`
+							: "Kod QR"}
+					</DrawerTitle>
+					<DrawerDescription className="sr-only">
+						Imbas, muat turun atau kongsi kod QR ini.
+					</DrawerDescription>
+					<div className="overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-4">
+						{sheetInstitution && (
+							<InstitutionQrPanel
+								key={sheetInstitution.id}
+								institution={sheetInstitution}
+								titleAs="h3"
+								className="mx-auto max-w-md"
+							/>
+						)}
+					</div>
+				</DrawerContent>
+			</Drawer>
+
 			<ScrollToTopButton />
-			<RawakFooter />
-		</PageSection>
+
+			{/* Rawak is a signature feature; on phones it stays one thumb-tap away. */}
+			<Link
+				href="/rawak"
+				className={cn(
+					"fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-40 inline-flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95 md:hidden",
+					isSheetOpen && "pointer-events-none opacity-0",
+				)}
+			>
+				<Shuffle className="size-5" />
+				Sedekah Rawak
+			</Link>
+		</div>
 	);
 }

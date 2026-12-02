@@ -1,10 +1,12 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { RamadhanBanner } from "@/components/ramadhan-banner";
 import { Header } from "@/components/shared/header";
-import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getPublicInstitutionsPage } from "@/lib/queries/institutions";
 import { PageClient } from "./page-client";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 type SearchParams = {
 	search?: string;
@@ -30,31 +32,29 @@ export default async function Home(props: Props) {
 	return (
 		<>
 			<Header />
-			<Suspense fallback={null}>
-				<div className="max-w-5xl mx-auto px-4 lg:px-6 pt-2 sm:pt-4 lg:pt-6">
-					<RamadhanBanner />
-				</div>
-			</Suspense>
-			<Suspense fallback={<HomeLoading />}>
-				<PageClient
-					initialResult={initialResult}
-					initialSearchParams={searchParams}
-				/>
-			</Suspense>
+			<main>
+				<Suspense fallback={<HomeLoading />}>
+					<PageClient
+						initialResult={initialResult}
+						initialSearchParams={searchParams}
+						banner={
+							<Suspense fallback={null}>
+								<RamadhanBanner />
+							</Suspense>
+						}
+					/>
+				</Suspense>
+			</main>
 		</>
 	);
 }
 
 function HomeLoading() {
 	return (
-		<div className="container mx-auto px-4 py-8">
-			<div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-				{Array.from({ length: 24 }).map((_, idx) => (
-					<Card key={idx} className="aspect-square w-full">
-						<Skeleton className="min-h-full min-w-full" />
-					</Card>
-				))}
-			</div>
+		<div className="mx-auto grid max-w-7xl grid-cols-2 gap-2.5 px-4 pt-40 sm:grid-cols-3 sm:gap-3 sm:px-6 md:grid-cols-4 lg:px-8">
+			{Array.from({ length: 12 }).map((_, idx) => (
+				<Skeleton key={idx} className="aspect-[4/5] rounded-xl" />
+			))}
 		</div>
 	);
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, ImagePlus, X } from "lucide-react";
+import { Camera, CheckCircle2, ImagePlus, X } from "lucide-react";
 import Image from "next/image";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -228,11 +228,26 @@ export default function QRExtractionFeature({
 	}, [inputId, isSubmitting, qrStatus.qrExtracting]);
 
 	const [selectedFile, setSelectedFile] = useState<File | null>(null);
+	const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+	useEffect(() => {
+		if (!selectedFile) {
+			setPreviewUrl(null);
+			return;
+		}
+		const url = URL.createObjectURL(selectedFile);
+		setPreviewUrl(url);
+		return () => URL.revokeObjectURL(url);
+	}, [selectedFile]);
 	const handleFileChangeWrapper = (e: React.ChangeEvent<HTMLInputElement>) => {
 		if (handleFileChange) {
 			handleFileChange(e);
 		}
 		if (e.target.files?.[0]) {
+			// Submit handlers read either input, so keep only the latest pick.
+			const otherInput = document.getElementById(
+				e.target.id === inputId ? `${inputId}-gallery` : inputId,
+			) as HTMLInputElement | null;
+			if (otherInput) otherInput.value = "";
 			setSelectedFile(e.target.files[0]);
 			// Update hasFile status when a file is selected
 			const newStatus = {
@@ -267,10 +282,7 @@ export default function QRExtractionFeature({
 					Gambar Kod QR{" "}
 					{!optional && <span className="text-destructive">*</span>}
 				</label>
-				<p className="text-xs leading-relaxed text-muted-foreground">
-					Saiz maksimum 5MB. Format yang disokong: JPG, PNG, WebP.
-				</p>
-				<p className="text-xs leading-relaxed text-muted-foreground">
+				<p className="hidden text-xs leading-relaxed text-muted-foreground [@media(pointer:fine)]:block">
 					Boleh juga tampal imej dengan Ctrl+V atau Cmd+V.
 				</p>
 			</div>
@@ -320,11 +332,13 @@ export default function QRExtractionFeature({
 						className="hidden"
 					/>
 					<div className="flex flex-col sm:flex-row gap-2">
+						{/* `capture` is ignored without a touch camera, so on desktop this
+						    only duplicates the gallery picker. */}
 						<Button
 							type="button"
 							asChild
 							disabled={isSubmitting || qrStatus.qrExtracting}
-							className="h-12 flex-1 gap-2 text-base"
+							className="h-12 flex-1 gap-2 text-base [@media(pointer:fine)]:hidden"
 						>
 							<label
 								htmlFor={inputId}
@@ -352,12 +366,33 @@ export default function QRExtractionFeature({
 								className="flex h-12 w-full cursor-pointer items-center justify-center gap-2"
 							>
 								<ImagePlus className="h-4 w-4" />
-								Pilih dari Galeri
+								<span className="[@media(pointer:fine)]:hidden">
+									Pilih dari Galeri
+								</span>
+								<span className="hidden [@media(pointer:fine)]:inline">
+									{qrStatus.qrExtracting
+										? "Memproses..."
+										: selectedFile || initialImageUrl
+											? "Ganti Gambar"
+											: "Pilih Gambar"}
+								</span>
 							</label>
 						</Button>
 					</div>
 					{selectedFile && (
 						<div className="flex items-center gap-3 rounded-md bg-muted/50 px-3 py-2 text-sm">
+							{previewUrl && (
+								<div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border bg-background">
+									<Image
+										unoptimized
+										src={previewUrl}
+										alt="Pratonton gambar QR"
+										fill
+										sizes="64px"
+										className="object-contain"
+									/>
+								</div>
+							)}
 							<div className="flex flex-col min-w-0">
 								<span className="truncate max-w-xs">{selectedFile.name}</span>
 								<span className="text-xs text-muted-foreground">
@@ -379,19 +414,11 @@ export default function QRExtractionFeature({
 				</div>
 			</Suspense>
 
-			{qrStatus.qrExtracting && (
-				<p className="text-sm text-muted-foreground">
-					Mengekstrak kandungan QR...
-				</p>
-			)}
 			{qrContent && (
-				<div className="rounded-md border border-primary/20 bg-primary/10 p-3">
-					<p className="text-sm font-medium text-primary">
-						Kod QR berjaya dibaca. Ini akan mempercepatkan semakan submission
-						anda.
-					</p>
-					<p className="break-all text-sm text-primary/90">{qrContent}</p>
-				</div>
+				<p className="flex items-center gap-1.5 text-sm font-medium text-primary">
+					<CheckCircle2 className="h-4 w-4" />
+					Kod QR dibaca
+				</p>
 			)}
 			{!qrStatus.qrExtracting &&
 				qrStatus.qrExtractionFailed &&
@@ -400,8 +427,8 @@ export default function QRExtractionFeature({
 						<div className="flex items-start justify-between gap-3">
 							<div className="flex-1">
 								<p className="text-sm font-medium text-foreground">
-									Kod QR tidak dapat dibaca secara automatik. Tiada masalah,
-									sila teruskan. Pasukan kami akan semak imej secara manual.
+									QR tidak dapat dibaca. Teruskan, admin akan semak secara
+									manual.
 								</p>
 							</div>
 							<Button

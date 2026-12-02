@@ -22,6 +22,7 @@ import {
 	SheetTitle,
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 const QRExtractionFeature = lazy(
 	() => import("@/app/(user)/contribute/_components/qr-extraction-feature"),
@@ -42,11 +43,12 @@ export function EditInstitutionSheet({
 	onSuccess,
 	isLoading = false,
 }: EditInstitutionSheetProps) {
+	const isDesktop = useMediaQuery("(min-width: 768px)");
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [name, setName] = useState(institution?.name ?? "");
-	const [qrContent, setQrContent] = useState<string | null>(
-		institution?.qrContent ?? null,
-	);
+	// Only holds content decoded from a newly picked image. The server keeps the
+	// existing QR when no new image is sent.
+	const [qrContent, setQrContent] = useState<string | null>(null);
 	const [, setQrStatus] = useState({
 		qrExtracting: false,
 		qrExtractionFailed: false,
@@ -61,7 +63,7 @@ export function EditInstitutionSheet({
 	useEffect(() => {
 		if (institution) {
 			setName(institution.name);
-			setQrContent(institution.qrContent);
+			setQrContent(null);
 		}
 	}, [institution]);
 
@@ -83,11 +85,19 @@ export function EditInstitutionSheet({
 			formData.append("name", name.trim());
 			formData.append("institutionId", institution.id);
 
-			const qrImageInput = document.getElementById(
-				"edit-institution-qrImage",
-			) as HTMLInputElement;
-			if (qrImageInput?.files?.[0]) {
-				formData.append("qrImage", qrImageInput.files[0]);
+			const qrFile =
+				(
+					document.getElementById(
+						"edit-institution-qrImage",
+					) as HTMLInputElement | null
+				)?.files?.[0] ??
+				(
+					document.getElementById(
+						"edit-institution-qrImage-gallery",
+					) as HTMLInputElement | null
+				)?.files?.[0];
+			if (qrFile) {
+				formData.append("qrImage", qrFile);
 			}
 			if (qrContent) {
 				formData.append("qrContent", qrContent);
@@ -125,7 +135,14 @@ export function EditInstitutionSheet({
 
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
-			<SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto">
+			<SheetContent
+				side={isDesktop ? "right" : "bottom"}
+				className={
+					isDesktop
+						? "w-full overflow-y-auto sm:max-w-lg"
+						: "max-h-[90vh] overflow-y-auto"
+				}
+			>
 				<SheetHeader>
 					<SheetTitle>Edit Submission Ditolak</SheetTitle>
 					<SheetDescription>

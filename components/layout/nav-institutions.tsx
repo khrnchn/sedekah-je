@@ -3,7 +3,9 @@
 import {
 	CheckCircle,
 	Clock,
+	Flag,
 	type LucideIcon,
+	MapPin,
 	User,
 	XCircle,
 } from "lucide-react";
@@ -23,6 +25,8 @@ const iconMap: Record<string, LucideIcon> = {
 	CheckCircle,
 	XCircle,
 	User,
+	MapPin,
+	Flag,
 };
 
 function isPathActive(pathname: string, url: string) {

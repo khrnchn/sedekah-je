@@ -1,159 +1,113 @@
-import { Award, Medal, Trophy } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { getTopContributors } from "../_lib/queries";
-
-function getRankIcon(rank: number) {
-	switch (rank) {
-		case 1:
-			return <Trophy className="h-6 w-6 text-primary" />;
-		case 2:
-			return <Medal className="h-6 w-6 text-muted-foreground" />;
-		case 3:
-			return <Award className="h-6 w-6 text-accent-foreground" />;
-		default:
-			return (
-				<span className="text-sm font-bold text-muted-foreground">#{rank}</span>
-			);
-	}
-}
 
 export async function AsyncTopContributors() {
 	const topContributors = await getTopContributors();
 
 	if (topContributors.length === 0) {
 		return (
-			<Card>
-				<CardHeader>
-					<CardTitle>Belum Ada QR Diluluskan</CardTitle>
-					<CardDescription>
-						Hantar QR institusi untuk membantu komuniti dan mula membina carta
-						penghantar QR.
-					</CardDescription>
-				</CardHeader>
-			</Card>
+			<div className="rounded-xl border border-dashed border-border px-5 py-12 text-center">
+				<p className="font-semibold text-foreground">Belum ada QR diluluskan</p>
+				<p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+					Hantar QR institusi untuk membantu komuniti dan mula membina carta
+					penghantar QR.
+				</p>
+			</div>
 		);
 	}
 
+	const podium = topContributors.slice(0, 3);
+	const rest = topContributors.slice(3);
+
 	return (
-		<div className="space-y-8" data-tour="leaderboard-top20">
-			<div className="flex items-end justify-center gap-2 md:gap-4">
-				{/* Second Place */}
-				{topContributors[1] && (
-					<div className="flex flex-col items-center w-1/3">
-						<Avatar className="w-12 h-12 md:w-20 md:h-20 border-2 border-border">
-							<AvatarImage src={topContributors[1].avatar ?? undefined} />
-							<AvatarFallback>
-								{topContributors[1].name.charAt(0)}
-							</AvatarFallback>
-						</Avatar>
-						<div className="text-center mt-2">
-							<div className="font-semibold text-sm md:text-base truncate max-w-[120px] md:max-w-none">
-								{topContributors[1].name}
-							</div>
-							<div className="text-xs md:text-sm text-muted-foreground">
-								{topContributors[1].contributions} QR diluluskan
-							</div>
-						</div>
-						<div className="mt-2 flex h-16 w-full items-center justify-center rounded-t-lg border bg-muted/50 md:h-24">
-							<span className="text-2xl font-bold text-muted-foreground md:text-4xl">
-								2
-							</span>
-						</div>
-					</div>
-				)}
-
-				{/* First Place */}
-				{topContributors[0] && (
-					<div className="flex flex-col items-center w-1/3">
-						<Avatar className="w-16 h-16 md:w-24 md:h-24 border-2 border-primary">
-							<AvatarImage src={topContributors[0].avatar ?? undefined} />
-							<AvatarFallback>
-								{topContributors[0].name.charAt(0)}
-							</AvatarFallback>
-						</Avatar>
-						<div className="text-center mt-2">
-							<div className="font-semibold text-base md:text-lg truncate max-w-[120px] md:max-w-none">
-								{topContributors[0].name}
-							</div>
-							<div className="text-xs md:text-sm text-muted-foreground">
-								{topContributors[0].contributions} QR diluluskan
-							</div>
-						</div>
-						<div className="mt-2 flex h-20 w-full items-center justify-center rounded-t-lg border border-primary/30 bg-primary/10 md:h-32">
-							<span className="text-3xl font-bold text-primary md:text-5xl">
-								1
-							</span>
-						</div>
-					</div>
-				)}
-
-				{/* Third Place */}
-				{topContributors[2] && (
-					<div className="flex flex-col items-center w-1/3">
-						<Avatar className="w-12 h-12 md:w-20 md:h-20 border-2 border-accent">
-							<AvatarImage src={topContributors[2].avatar ?? undefined} />
-							<AvatarFallback>
-								{topContributors[2].name.charAt(0)}
-							</AvatarFallback>
-						</Avatar>
-						<div className="text-center mt-2">
-							<div className="font-semibold text-sm md:text-base truncate max-w-[120px] md:max-w-none">
-								{topContributors[2].name}
-							</div>
-							<div className="text-xs md:text-sm text-muted-foreground">
-								{topContributors[2].contributions} QR diluluskan
-							</div>
-						</div>
-						<div className="mt-2 flex h-12 w-full items-center justify-center rounded-t-lg border bg-accent/60 md:h-20">
-							<span className="text-xl font-bold text-accent-foreground md:text-3xl">
-								3
-							</span>
-						</div>
-					</div>
-				)}
+		<section
+			aria-labelledby="leaderboard-top"
+			className="flex flex-col gap-4"
+			data-tour="leaderboard-top20"
+		>
+			<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+				<h2
+					id="leaderboard-top"
+					className="text-lg font-bold tracking-[-0.015em] text-foreground"
+				>
+					{topContributors.length} penghantar teratas
+				</h2>
+				<p className="text-xs text-muted-foreground">
+					Dikira daripada QR yang sudah diluluskan penyemak.
+				</p>
 			</div>
 
-			<Card>
-				<CardHeader>
-					<CardTitle>20 Penghantar QR Teratas</CardTitle>
-					<CardDescription>
-						Dikira daripada QR institusi yang sudah diluluskan oleh penyemak.
-					</CardDescription>
-				</CardHeader>
-				<CardContent>
-					<div className="space-y-4">
-						{topContributors.map((contributor) => (
-							<div
-								key={contributor.rank}
-								className="flex items-center gap-2 md:gap-4 p-2 md:p-3 rounded-lg bg-background hover:bg-muted/50"
-							>
-								<div className="flex items-center justify-center w-8">
-									{getRankIcon(contributor.rank)}
-								</div>
-								<Avatar className="h-8 w-8 md:h-10 md:w-10">
-									<AvatarImage src={contributor.avatar ?? undefined} />
-									<AvatarFallback>{contributor.name.charAt(0)}</AvatarFallback>
-								</Avatar>
-								<div className="flex-1 min-w-0">
-									<div className="font-semibold text-sm md:text-base truncate">
-										{contributor.name}
-									</div>
-									<div className="text-xs md:text-sm text-muted-foreground">
-										{contributor.contributions} QR diluluskan
-									</div>
-								</div>
-							</div>
-						))}
-					</div>
-				</CardContent>
-			</Card>
-		</div>
+			<ol className="grid gap-3 sm:grid-cols-3">
+				{podium.map((contributor) => (
+					<li
+						key={contributor.rank}
+						className={cn(
+							"flex items-center gap-3 rounded-xl border bg-card p-4",
+							contributor.rank === 1
+								? "border-primary ring-1 ring-primary"
+								: "border-border",
+						)}
+					>
+						<span
+							className={cn(
+								"grid size-8 shrink-0 place-items-center rounded-full text-sm font-extrabold tabular-nums",
+								contributor.rank === 1
+									? "bg-primary text-primary-foreground"
+									: "bg-muted text-foreground",
+							)}
+						>
+							{contributor.rank}
+						</span>
+						<Avatar className="size-11">
+							<AvatarImage src={contributor.avatar ?? undefined} alt="" />
+							<AvatarFallback>{contributor.name.charAt(0)}</AvatarFallback>
+						</Avatar>
+						<div className="min-w-0">
+							<p className="truncate font-bold text-foreground">
+								{contributor.name}
+							</p>
+							<p className="text-sm text-muted-foreground">
+								<span className="font-semibold tabular-nums text-foreground">
+									{contributor.contributions}
+								</span>{" "}
+								QR diluluskan
+							</p>
+						</div>
+					</li>
+				))}
+			</ol>
+
+			{rest.length > 0 && (
+				<ol
+					start={4}
+					className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
+				>
+					{rest.map((contributor) => (
+						<li
+							key={contributor.rank}
+							className="flex items-center gap-3 px-4 py-2.5 sm:px-5"
+						>
+							<span className="w-7 shrink-0 text-sm font-semibold tabular-nums text-muted-foreground">
+								{contributor.rank}
+							</span>
+							<Avatar className="size-8">
+								<AvatarImage src={contributor.avatar ?? undefined} alt="" />
+								<AvatarFallback>{contributor.name.charAt(0)}</AvatarFallback>
+							</Avatar>
+							<p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+								{contributor.name}
+							</p>
+							<p className="shrink-0 text-sm text-muted-foreground">
+								<span className="font-semibold tabular-nums text-foreground">
+									{contributor.contributions}
+								</span>{" "}
+								QR
+							</p>
+						</li>
+					))}
+				</ol>
+			)}
+		</section>
 	);
 }

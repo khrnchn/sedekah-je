@@ -1,4 +1,4 @@
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, ne } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import { blogPosts, users } from "@/db/schema";
@@ -18,9 +18,13 @@ export type PublicBlogListItem = {
 export async function getPublishedBlogList(
 	page = 1,
 	pageSize = BLOG_PAGE_SIZE,
+	excludeId?: number,
 ) {
 	const safePage = Number.isFinite(page) ? Math.max(1, page) : 1;
 	const offset = (safePage - 1) * pageSize;
+	const where = excludeId
+		? and(eq(blogPosts.status, "published"), ne(blogPosts.id, excludeId))
+		: eq(blogPosts.status, "published");
 
 	const [items, totalRow] = await Promise.all([
 		unstable_cache(
@@ -38,12 +42,12 @@ export async function getPublishedBlogList(
 					})
 					.from(blogPosts)
 					.leftJoin(users, eq(blogPosts.authorId, users.id))
-					.where(eq(blogPosts.status, "published"))
+					.where(where)
 					.orderBy(desc(blogPosts.featured), desc(blogPosts.publishedAt))
 					.limit(pageSize)
 					.offset(offset);
 			},
-			[`blog-list-${safePage}-${pageSize}`],
+			[`blog-list-${safePage}-${pageSize}-${excludeId ?? 0}`],
 			{ tags: ["blog-posts"] },
 		)(),
 		unstable_cache(
@@ -51,10 +55,10 @@ export async function getPublishedBlogList(
 				const [row] = await db
 					.select({ total: count() })
 					.from(blogPosts)
-					.where(eq(blogPosts.status, "published"));
+					.where(where);
 				return row?.total ?? 0;
 			},
-			["blog-list-total"],
+			[`blog-list-total-${excludeId ?? 0}`],
 			{ tags: ["blog-posts"] },
 		)(),
 	]);

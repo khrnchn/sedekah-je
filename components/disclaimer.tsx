@@ -16,21 +16,23 @@ export function DisclaimerModal() {
 	const [isOpen, setIsOpen] = useState(false);
 
 	useEffect(() => {
-		const hasSeenSignInAnnouncement = localStorage.getItem(
-			"hasSeenSignInAnnouncement",
-		);
-		if (!hasSeenSignInAnnouncement) {
-			setIsOpen(true);
-		}
+		try {
+			if (!localStorage.getItem("hasSeenSignInAnnouncement")) {
+				setIsOpen(true);
+			}
+		} catch {}
 	}, []);
 
-	const handleClose = () => {
-		setIsOpen(false);
-		localStorage.setItem("hasSeenSignInAnnouncement", "true");
+	const handleOpenChange = (open: boolean) => {
+		setIsOpen(open);
+		if (open) return;
+		try {
+			localStorage.setItem("hasSeenSignInAnnouncement", "true");
+		} catch {}
 	};
 
 	return (
-		<Dialog open={isOpen} onOpenChange={setIsOpen}>
+		<Dialog open={isOpen} onOpenChange={handleOpenChange}>
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Berita Gembira!</DialogTitle>
@@ -53,7 +55,9 @@ export function DisclaimerModal() {
 					</p>
 				</div>
 				<DialogFooter>
-					<Button onClick={handleClose}>Faham, Terima Kasih!</Button>
+					<Button onClick={() => handleOpenChange(false)}>
+						Faham, Terima Kasih!
+					</Button>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>

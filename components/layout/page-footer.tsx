@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Heart } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import Image from "next/image";
 import { Separator } from "@/components/ui/separator";
 
@@ -82,7 +82,7 @@ export default function PageFooter() {
 			<h2 id="footer-heading" className="sr-only">
 				Footer
 			</h2>
-			<div className="mx-auto max-w-7xl px-6 py-12 sm:py-14 lg:px-8">
+			<div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8">
 				<div className="xl:grid xl:grid-cols-3 xl:gap-12">
 					{/* Brand Section */}
 					<div className="space-y-6 xl:col-span-1">
@@ -183,7 +183,7 @@ export default function PageFooter() {
 							{/* More Partners */}
 							<div>
 								<h3 className="text-sm font-semibold leading-6 text-foreground mb-4">
-									Projek Komuniti
+									Lagi Projek
 								</h3>
 								<ul className="space-y-3">
 									{navigation.partners.slice(6).map((item) => (
@@ -231,16 +231,15 @@ export default function PageFooter() {
 				<Separator className="my-8" />
 				<div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
 					<p className="text-xs text-muted-foreground">
-						&copy; {new Date().getFullYear()} Hak Cipta Terpelihara. Dibina oleh{" "}
+						&copy; {new Date().getFullYear()} sedekah.je · Dibina oleh{" "}
 						<a
 							href="https://github.com/khrnchn/sedekah-je/graphs/contributors"
 							target="_blank"
 							className="text-primary hover:underline font-medium"
 							rel="noreferrer"
 						>
-							khairin chan dan komuniti
+							komuniti
 						</a>
-						.
 					</p>
 					<div className="flex items-center gap-4 text-xs text-muted-foreground">
 						<a href="/faq" className="hover:text-foreground transition-colors">

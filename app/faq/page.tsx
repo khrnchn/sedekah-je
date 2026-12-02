@@ -19,14 +19,7 @@ import {
 	AccordionItem,
 	AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Badge } from "@/components/ui/badge";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 type FaqEntry = {
@@ -72,14 +65,14 @@ const faqCategories: FaqCategory[] = [
 				question:
 					"Bagaimana saya tahu derma saya terus sampai kepada penerima yang dimaksudkan?",
 				answer:
-					"Kod QR yang disediakan adalah diambil terus dari masjid atau laman sosial mereka. Tiada perantara, dan 100% derma akan sampai kepada penerima.",
+					"Bayaran anda pergi terus ke akaun bank atau e-dompet di sebalik kod QR. sedekah.je tidak memegang wang anda. Sebelum membayar, semak nama penerima yang dipaparkan oleh aplikasi bank anda sepadan dengan institusi tersebut.",
 			},
 			{
 				id: "tiada-yuran-komisen",
 				question:
 					"Adakah platform ini mengambil sebarang yuran atau komisen daripada derma?",
 				answer:
-					"Tidak, kami tidak mengambil sebarang yuran atau komisen. Kod QR yang disediakan adalah diambil terus dari masjid atau laman sosial mereka.",
+					"Tidak, sedekah.je tidak mengambil sebarang yuran atau komisen. Sesetengah kaedah pembayaran seperti ToyyibPay mungkin mengenakan caj transaksi mereka sendiri.",
 			},
 		],
 	},
@@ -90,7 +83,7 @@ const faqCategories: FaqCategory[] = [
 				id: "keselamatan-derma",
 				question: "Selamatkah untuk membuat derma melalui platform ini?",
 				answer:
-					"Ya, platform ini hanya menyediakan senarai QR. Kod QR ditapis dan disahkan sebelum diterbitkan di laman web kami.",
+					"Platform ini hanya menyediakan senarai QR yang dihantar oleh komuniti. Setiap kod QR disemak oleh admin sebelum diterbitkan, dan hanya institusi yang mempunyai lencana Disahkan telah disahkan dengan pihak institusi. Sentiasa semak nama penerima dalam aplikasi bank anda sebelum membayar.",
 			},
 			{
 				id: "bebas-dari-pihak-ketiga",
@@ -193,18 +186,22 @@ type FlatFaqItem = {
 
 const FAQ = () => {
 	const [query, setQuery] = useState("");
+	const [activeCategory, setActiveCategory] = useState<string | null>(null);
 	const [requestedOpenValue, setRequestedOpenValue] = useState<
 		string | undefined
-	>(() => {
-		if (typeof window === "undefined") return undefined;
+	>(undefined);
+
+	// Must run before the replaceState effect below, which would strip the hash.
+	useEffect(() => {
 		const hash = window.location.hash.slice(1);
-		return hash && allFaqIds.has(hash) ? hash : undefined;
-	});
+		if (hash && allFaqIds.has(hash)) setRequestedOpenValue(hash);
+	}, []);
 
 	const filteredItems = useMemo(() => {
 		const q = query.trim().toLowerCase();
 		const items: FlatFaqItem[] = [];
 		faqCategories.forEach((category) => {
+			if (activeCategory && category.title !== activeCategory) return;
 			category.faqs.forEach((faq) => {
 				if (!q || collectSearchBlob(faq).includes(q)) {
 					items.push({
@@ -217,7 +214,7 @@ const FAQ = () => {
 			});
 		});
 		return items;
-	}, [query]);
+	}, [query, activeCategory]);
 
 	const openValue =
 		requestedOpenValue &&
@@ -235,118 +232,137 @@ const FAQ = () => {
 		setRequestedOpenValue(next);
 	}, []);
 
+	const chipClassName =
+		"inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[13.5px] font-medium text-foreground transition-colors duration-150 hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background";
+
 	return (
 		<>
 			<Header />
-			<PageSection>
-				<PageHeader pageTitle="Soalan Lazim" showHeader={true} />
+			<main>
+				<PageSection>
+					<PageHeader
+						title="Soalan Lazim"
+						description="Jawapan ringkas tentang derma, keselamatan QR, dan cara menggunakan sedekah.je."
+					/>
 
-				<p className="text-muted-foreground text-sm sm:text-base leading-relaxed mb-4 max-w-prose">
-					Jawapan ringkas tentang derma, keselamatan QR, dan cara menggunakan
-					sedekah.je.
-				</p>
-
-				<Card className="w-full mb-8">
-					<CardHeader className="space-y-4 p-4 pb-4 sm:p-6">
-						<div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-							{faqCategories.map((category) => (
-								<Badge
-									key={category.title}
-									variant="outline"
-									className="max-w-full truncate text-[11px] font-normal text-muted-foreground sm:text-xs"
+					<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-12">
+						<div className="flex min-w-0 max-w-3xl flex-col gap-4">
+							<Input
+								type="search"
+								placeholder="Cari soalan…"
+								value={query}
+								onChange={(e) => setQuery(e.target.value)}
+								startIcon={Search}
+								className="h-11"
+								aria-label="Cari soalan lazim"
+							/>
+							<fieldset
+								aria-label="Tapis kategori soalan"
+								className="-mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden"
+							>
+								<button
+									type="button"
+									aria-pressed={activeCategory === null}
+									onClick={() => setActiveCategory(null)}
+									className={chipClassName}
 								>
-									{category.title} · {category.faqs.length}
-								</Badge>
-							))}
-						</div>
-						<Input
-							type="search"
-							placeholder="Cari soalan…"
-							value={query}
-							onChange={(e) => setQuery(e.target.value)}
-							startIcon={Search}
-							className="mt-0 h-11 min-h-11 sm:h-10 sm:min-h-10"
-							aria-label="Cari soalan lazim"
-						/>
-					</CardHeader>
-					<CardContent className="px-4 pb-5 pt-0 sm:px-6 sm:pb-6">
-						{filteredItems.length === 0 ? (
-							<p className="text-muted-foreground text-sm px-1 py-8 text-center leading-relaxed sm:py-6">
-								Tiada soalan yang sepadan. Cuba perkataan lain atau kosongkan
-								carian.
-							</p>
-						) : (
-							<Accordion
-								type="single"
-								collapsible
-								className="w-full"
-								value={openValue}
-								onValueChange={handleOpenChange}
-							>
-								{filteredItems.map((item) => (
-									<AccordionItem
-										id={item.id}
-										key={item.id}
-										value={item.id}
-										className="border-b border-border/40 last:border-b-0"
+									Semua
+								</button>
+								{faqCategories.map((category) => (
+									<button
+										key={category.title}
+										type="button"
+										aria-pressed={activeCategory === category.title}
+										onClick={() =>
+											setActiveCategory((current) =>
+												current === category.title ? null : category.title,
+											)
+										}
+										className={chipClassName}
 									>
-										<AccordionTrigger className="min-h-[2.75rem] gap-0 py-3 text-left hover:no-underline sm:min-h-0 sm:py-4">
-											<span className="flex flex-col items-start gap-1 pr-3 text-left sm:pr-4">
-												<span className="text-[11px] font-normal text-muted-foreground sm:text-xs">
-													{item.categoryTitle}
-												</span>
-												<span className="font-medium text-sm leading-snug sm:text-base">
-													{item.question}
-												</span>
-											</span>
-										</AccordionTrigger>
-										<AccordionContent className="pb-4 pt-2">
-											<div className="text-muted-foreground text-sm sm:text-base leading-relaxed max-w-prose">
-												{item.answer}
-											</div>
-										</AccordionContent>
-									</AccordionItem>
+										{category.title}
+									</button>
 								))}
-							</Accordion>
-						)}
-					</CardContent>
-				</Card>
+							</fieldset>
 
-				<Card className="border-primary/20 bg-primary/5">
-					<CardHeader className="space-y-2 p-4 sm:p-6">
-						<CardTitle className="flex items-center gap-2 text-lg text-foreground sm:text-xl">
-							<MessageCircle className="h-5 w-5 shrink-0" aria-hidden />
-							Masih ada soalan?
-						</CardTitle>
-						<CardDescription className="text-pretty text-sm leading-relaxed">
-							Hantar mesej di X atau buka isu di GitHub jika anda perlukan
-							bantuan atau ingin melaporkan masalah kod QR.
-						</CardDescription>
-					</CardHeader>
-					<CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
-						<div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
-							<Link
-								href="https://x.com/sedekahje"
-								target="_blank"
-								rel="noopener noreferrer"
-								className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 sm:min-h-10 sm:w-auto sm:py-2"
-							>
-								Hubungi Kami
-							</Link>
-							<Link
-								href="https://github.com/khrnchn/sedekah-je/issues"
-								target="_blank"
-								rel="noopener noreferrer"
-								className="inline-flex min-h-11 w-full items-center justify-center rounded-md border px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent sm:min-h-10 sm:w-auto sm:py-2"
-							>
-								Laporkan Isu Berkaitan Kod
-							</Link>
+							{filteredItems.length === 0 ? (
+								<p className="rounded-xl border border-dashed border-border px-4 py-10 text-center text-sm leading-relaxed text-muted-foreground">
+									Tiada soalan yang sepadan. Cuba perkataan lain atau kosongkan
+									carian.
+								</p>
+							) : (
+								<Accordion
+									type="single"
+									collapsible
+									className="rounded-xl border border-border bg-card px-4 sm:px-6"
+									value={openValue}
+									onValueChange={handleOpenChange}
+								>
+									{filteredItems.map((item) => (
+										<AccordionItem
+											id={item.id}
+											key={item.id}
+											value={item.id}
+											className="scroll-mt-24 border-b border-border last:border-b-0"
+										>
+											<AccordionTrigger className="min-h-11 gap-0 py-4 text-left hover:no-underline">
+												<span className="flex flex-col items-start gap-1 pr-4 text-left">
+													<span className="text-xs text-muted-foreground">
+														{item.categoryTitle}
+													</span>
+													<span className="text-[15px] font-semibold leading-snug text-foreground sm:text-base">
+														{item.question}
+													</span>
+												</span>
+											</AccordionTrigger>
+											<AccordionContent className="pb-5 pt-0">
+												<div className="max-w-prose text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
+													{item.answer}
+												</div>
+											</AccordionContent>
+										</AccordionItem>
+									))}
+								</Accordion>
+							)}
 						</div>
-					</CardContent>
-				</Card>
 
-				<PageFooter />
-			</PageSection>
+						<aside className="rounded-xl border border-border bg-card p-5 sm:p-6 lg:sticky lg:top-6">
+							<h2 className="flex items-center gap-2 text-base font-bold tracking-[-0.01em] text-foreground">
+								<MessageCircle
+									className="size-5 shrink-0 text-primary"
+									aria-hidden
+								/>
+								Masih ada soalan?
+							</h2>
+							<p className="mt-2 text-pretty text-sm leading-relaxed text-muted-foreground">
+								Hantar mesej di X atau buka isu di GitHub jika anda perlukan
+								bantuan atau ingin melaporkan masalah kod QR.
+							</p>
+							<div className="mt-4 flex flex-col gap-2">
+								<Button asChild>
+									<Link
+										href="https://x.com/sedekahje"
+										target="_blank"
+										rel="noopener noreferrer"
+									>
+										Hubungi kami
+									</Link>
+								</Button>
+								<Button asChild variant="outline">
+									<Link
+										href="https://github.com/khrnchn/sedekah-je/issues"
+										target="_blank"
+										rel="noopener noreferrer"
+									>
+										Laporkan isu
+									</Link>
+								</Button>
+							</div>
+						</aside>
+					</div>
+				</PageSection>
+			</main>
+			<PageFooter />
 		</>
 	);
 };
