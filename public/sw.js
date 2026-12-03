@@ -88,7 +88,7 @@ async function handleNavigationRequest(request) {
 
 		if (response?.ok) {
 			const cache = await caches.open(PAGE_CACHE);
-			cache.put(request, response.clone());
+			void cache.put(request, response.clone());
 		}
 
 		return response;
@@ -119,7 +119,7 @@ async function handleStaticAssetRequest(request) {
 	}
 
 	const cache = await caches.open(STATIC_CACHE);
-	cache.put(request, response.clone());
+	void cache.put(request, response.clone());
 	return response;
 }
 

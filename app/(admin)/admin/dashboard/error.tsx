@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, BarChart, RefreshCw } from "lucide-react";
+import { BarChart, RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 

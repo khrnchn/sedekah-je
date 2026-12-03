@@ -13,7 +13,6 @@ export function useNavigationLoading() {
 	const router = useRouter();
 	const [isNavigating, setIsNavigating] = useState(false);
 	const [shouldShowOverlay, setShouldShowOverlay] = useState(true);
-	const [isLoading, setIsLoading] = useState(false);
 
 	const handleNavigation = useCallback(
 		async (

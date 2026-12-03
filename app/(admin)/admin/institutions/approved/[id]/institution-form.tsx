@@ -230,7 +230,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 
 		useImperativeHandle(ref, () => ({
 			save: () => {
-				handleSubmit(saveChanges)();
+				void handleSubmit(saveChanges)();
 			},
 		}));
 

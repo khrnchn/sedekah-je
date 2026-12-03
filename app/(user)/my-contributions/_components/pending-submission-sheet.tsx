@@ -78,7 +78,6 @@ export function PendingSubmissionSheet({ institutionId, onClose }: Props) {
 	const open = !!institutionId;
 
 	useEffect(() => {
-		void reloadKey;
 		if (!institutionId) {
 			setSubmission(null);
 			setMode("view");

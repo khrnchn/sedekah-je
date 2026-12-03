@@ -39,14 +39,13 @@ export async function UmamiSections({
 
 	const topMosquePages = stats.rankings?.topMosquePages ?? [];
 	const topMosqueSlugs = topMosquePages.slice(0, 5).map((p) => p.slug);
-	const [institutionsByName] = await Promise.all([
+	const institutionsByName =
 		topMosqueSlugs.length > 0
-			? db
+			? await db
 					.select({ slug: institutions.slug, name: institutions.name })
 					.from(institutions)
 					.where(inArray(institutions.slug, topMosqueSlugs))
-			: [],
-	]);
+			: [];
 	const slugToName = new Map(
 		institutionsByName.map((inst) => [inst.slug, inst.name]),
 	);

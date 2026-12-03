@@ -144,7 +144,7 @@ export function ReusableDataTable<TData, TValue>({
 	});
 
 	// Call parent callback only when selection actually changes
-	// biome-ignore lint/correctness/useExhaustiveDependencies: We only want to trigger on rowSelection changes
+	// oxlint-disable react/exhaustive-deps -- Only selection changes should notify the parent.
 	useEffect(() => {
 		if (!onSelectionChange) return;
 		const selectedRows = table
@@ -152,6 +152,7 @@ export function ReusableDataTable<TData, TValue>({
 			.rows.map((row) => row.original);
 		onSelectionChange(selectedRows as TData[]);
 	}, [rowSelection]);
+	// oxlint-enable react/exhaustive-deps
 
 	return (
 		<div className="space-y-4">

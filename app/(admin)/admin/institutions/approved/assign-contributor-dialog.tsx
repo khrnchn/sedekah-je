@@ -131,6 +131,7 @@ export function AssignContributorDialog({
 												className="h-9"
 												value={searchValue}
 												onValueChange={setSearchValue}
+												// oxlint-disable-next-line jsx-a11y/no-autofocus -- Opening the picker is a request to search.
 												autoFocus
 											/>
 											<CommandList>

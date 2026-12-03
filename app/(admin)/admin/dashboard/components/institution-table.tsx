@@ -43,7 +43,7 @@ export function InstitutionTable({
 		}
 	};
 
-	const getCategoryIcon = (category: string) => {
+	const getCategoryIcon = (_category: string) => {
 		return <Building2 className="h-4 w-4" />;
 	};
 

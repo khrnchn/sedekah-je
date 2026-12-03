@@ -2,9 +2,6 @@
 
 import { eq } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { auth } from "@/auth";
 import { db } from "@/db";
 import { claimRequests, institutions } from "@/db/schema";
 import { requireAdminSession } from "@/lib/auth-helpers";

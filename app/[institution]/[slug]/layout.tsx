@@ -70,7 +70,6 @@ export default async function InstitutionLayout(
 				<script
 					id="institution-jsonld"
 					type="application/ld+json"
-					// biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data is safe
 					dangerouslySetInnerHTML={{
 						__html: JSON.stringify({
 							"@context": "https://schema.org",

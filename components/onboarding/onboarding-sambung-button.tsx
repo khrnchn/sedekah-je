@@ -47,7 +47,7 @@ export function OnboardingSambungButton({
 
 	useEffect(() => {
 		if (isLoading || !isAuthenticated) return;
-		fetchSnapshot().then(setSnapshot);
+		void fetchSnapshot().then(setSnapshot);
 	}, [isLoading, isAuthenticated]);
 
 	if (

@@ -142,16 +142,14 @@ export function UserOnboardingTour() {
 	);
 
 	// Reset hasStarted when pathname changes (e.g. after auto-navigate to next page)
-	// biome-ignore lint/correctness/useExhaustiveDependencies: pathname triggers reset on route change
 	useEffect(() => {
 		hasStartedRef.current = false;
 	}, [pathname]);
 
 	// Fetch snapshot on mount and when pathname changes
-	// biome-ignore lint/correctness/useExhaustiveDependencies: pathname triggers refetch on route change
 	useEffect(() => {
 		if (!isEligiblePath || isAuthLoading || !isAuthenticated) return;
-		fetchSnapshot().then((s) => {
+		void fetchSnapshot().then((s) => {
 			if (s) setSnapshot(s);
 		});
 	}, [pathname, isEligiblePath, isAuthLoading, isAuthenticated]);
@@ -175,7 +173,7 @@ export function UserOnboardingTour() {
 			// Short delay for DOM to be ready (Suspense/lazy)
 			const t = setTimeout(() => {
 				hasStartedRef.current = true;
-				startDriver(pathAsRoute, step);
+				void startDriver(pathAsRoute, step);
 			}, 500);
 			return () => clearTimeout(t);
 		}
@@ -189,7 +187,7 @@ export function UserOnboardingTour() {
 		if (result) setSnapshot(result);
 		setTimeout(() => {
 			hasStartedRef.current = true;
-			startDriver(pathAsRoute, 0);
+			void startDriver(pathAsRoute, 0);
 		}, 100);
 	}, [pathAsRoute, startDriver]);
 

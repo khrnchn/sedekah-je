@@ -2,6 +2,7 @@
 
 import { ExternalLink } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { Separator } from "@/components/ui/separator";
 
 const navigation = {
@@ -242,23 +243,26 @@ export default function PageFooter() {
 						</a>
 					</p>
 					<div className="flex items-center gap-4 text-xs text-muted-foreground">
-						<a href="/faq" className="hover:text-foreground transition-colors">
+						<Link
+							href="/faq"
+							className="hover:text-foreground transition-colors"
+						>
 							Soalan Lazim
-						</a>
+						</Link>
 						<span>•</span>
-						<a
+						<Link
 							href="/privacy"
 							className="hover:text-foreground transition-colors"
 						>
 							Privacy
-						</a>
+						</Link>
 						<span>•</span>
-						<a
+						<Link
 							href="/terms"
 							className="hover:text-foreground transition-colors"
 						>
 							Terms
-						</a>
+						</Link>
 						<span>•</span>
 						<a
 							href="https://github.com/khrnchn/sedekah-je"

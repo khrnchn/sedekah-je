@@ -144,8 +144,10 @@ export function PageClient({
 			: undefined,
 	});
 
-	const institutions =
-		infiniteQuery.data?.pages.flatMap((p) => p.institutions) ?? [];
+	const institutions = useMemo(
+		() => infiniteQuery.data?.pages.flatMap((p) => p.institutions) ?? [],
+		[infiniteQuery.data],
+	);
 	const pagination =
 		infiniteQuery.data?.pages.at(-1)?.pagination ?? initialResult.pagination;
 	const categoryCounts =
@@ -266,7 +268,7 @@ export function PageClient({
 			);
 
 			setClosestInstitution({
-				...closestCoordinate,
+				...(closestCoordinate as unknown as NormalizedInstitution),
 				distanceToCurrentUserInMeter,
 			} as unknown as NormalizedInstitution & {
 				distanceToCurrentUserInMeter: number;

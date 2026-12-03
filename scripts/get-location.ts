@@ -75,4 +75,4 @@ async function updateInstitutions() {
 	console.log("Institutions updated successfully.");
 }
 
-updateInstitutions();
+void updateInstitutions();

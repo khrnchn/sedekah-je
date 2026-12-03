@@ -194,7 +194,6 @@ function FieldError({
 			...new Map(errors.map((error) => [error?.message, error])).values(),
 		];
 
-		// biome-ignore lint/suspicious/noDoubleEquals: nothing
 		if (uniqueErrors?.length == 1) {
 			return uniqueErrors[0]?.message;
 		}

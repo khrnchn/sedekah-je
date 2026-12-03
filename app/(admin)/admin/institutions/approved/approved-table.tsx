@@ -276,6 +276,7 @@ export default function ApprovedInstitutionsTable({
 	const bulkButtons = (
 		<>
 			<Button variant="outline" size="sm" className="h-8 gap-2" asChild>
+				{/* oxlint-disable-next-line nextjs/no-html-link-for-pages -- File download from an API route, not a page. */}
 				<a href="/api/admin/institutions/export?format=json">
 					<DownloadIcon className="h-4 w-4" />
 					Export JSON

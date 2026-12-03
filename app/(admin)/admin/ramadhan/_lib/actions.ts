@@ -2,7 +2,6 @@
 
 import { eq } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
-import { auth } from "@/auth";
 import { db } from "@/db";
 import { ramadhanCampaigns } from "@/db/schema";
 import { requireAdminSession } from "@/lib/auth-helpers";

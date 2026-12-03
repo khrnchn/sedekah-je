@@ -40,7 +40,7 @@ export function TouchFeedback({
 	};
 
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: Wrapper preserves existing child semantics while adding touch feedback.
+		// oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Wrapper preserves existing child semantics while adding touch feedback.
 		<div
 			className={`transition-transform duration-75 ${
 				isPressed ? "scale-95" : "scale-100"
