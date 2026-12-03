@@ -3,7 +3,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { findNearest, getDistance } from "geolib";
 import type { GeolibInputCoordinates } from "geolib/es/types";
-import { debounce } from "lodash-es";
 import { Info, LocateFixed, MapIcon, RotateCcw, Shuffle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -39,17 +38,15 @@ import {
 import { categories } from "@/lib/institution-constants";
 import type { PublicInstitution } from "@/lib/queries/institutions";
 import { capitalizeWords, cn } from "@/lib/utils";
-
-type SearchParams = {
-	search?: string;
-	category?: string;
-	state?: string;
-	page?: string;
-};
+import {
+	type DirectoryFilterParams,
+	directoryRequestUrl,
+	useDirectoryFilters,
+} from "./_hooks/use-directory-filters";
 
 type Props = {
 	initialResult: InstitutionsApiResult;
-	initialSearchParams: SearchParams;
+	initialSearchParams: DirectoryFilterParams;
 	banner?: ReactNode;
 };
 
@@ -76,13 +73,6 @@ type InstitutionsApiResult = {
 	};
 };
 
-type InstitutionListRequest = {
-	query: string;
-	categories: CanonicalInstitutionCategory[];
-	state: string;
-	page: number;
-};
-
 export function PageClient({
 	initialResult,
 	initialSearchParams,
@@ -91,30 +81,30 @@ export function PageClient({
 	/** Reset when any filter is applied so clearing filters can trigger auto-locate again. */
 	const autoLocateEligibleRef = useRef(false);
 
-	// Filters can commit the current draft before its debounce fires.
-	const draftQuery = useRef(initialSearchParams.search ?? "");
-	const [searchResetKey, setSearchResetKey] = useState(0);
-	const [selectedCategories, setSelectedCategories] = useState<
-		CanonicalInstitutionCategory[]
-	>(
-		initialSearchParams.category
-			?.split(",")
-			.filter(Boolean)
-			.map((category) => normalizeInstitutionCategory(category)) || [],
-	);
-	const [selectedState, setSelectedState] = useState<string>(
-		initialSearchParams.state || "",
-	);
-
-	const [committedQuery, setCommittedQuery] = useState<string>(
-		initialSearchParams.search || "",
-	);
-
 	const [isLocating, setIsLocating] = useState(false);
 	const [locationError, setLocationError] = useState<string | null>(null);
 	const [closestInstitution, setClosestInstitution] = useState<
 		(NormalizedInstitution & { distanceToCurrentUserInMeter: number }) | null
 	>(null);
+
+	const resetClosestInstitution = useCallback(
+		() => setClosestInstitution(null),
+		[],
+	);
+	const {
+		filters,
+		matchesInitialFilters,
+		searchResetKey,
+		changeSearch: handleSearch,
+		changeState: handleStateChange,
+		changeCategories: handleCategoryChange,
+		clearFilters,
+	} = useDirectoryFilters(initialSearchParams, resetClosestInstitution);
+	const {
+		query: committedQuery,
+		categories: selectedCategories,
+		state: selectedState,
+	} = filters;
 
 	const [isMapVisible, setIsMapVisible] = useState(false);
 	const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -135,74 +125,10 @@ export function PageClient({
 		})) as NormalizedInstitution[];
 	}, []);
 
-	const updateURL = useCallback(
-		(newQuery: string, newCategories: string[], newState: string) => {
-			const params = new URLSearchParams();
-
-			if (newQuery) params.set("search", newQuery);
-			if (newCategories.length > 0)
-				params.set("category", newCategories.join(","));
-			if (newState) params.set("state", newState);
-
-			const newURL = params.toString() ? `/?${params.toString()}` : "/";
-			// Native pushState keeps the URL shareable without a server re-render; results are fetched client-side.
-			window.history.pushState(null, "", newURL);
-		},
-		[],
-	);
-
-	const buildInstitutionsUrl = useCallback(
-		({
-			query: nextQuery,
-			categories,
-			state,
-			page,
-			mode,
-		}: InstitutionListRequest & { mode?: "page" | "markers" }) => {
-			const params = new URLSearchParams();
-			if (nextQuery) params.set("search", nextQuery);
-			if (categories.length > 0) params.set("category", categories.join(","));
-			if (state) params.set("state", state);
-			if (mode) params.set("mode", mode);
-			params.set("page", String(page));
-			params.set("limit", String(limit));
-			return `/api/institutions?${params.toString()}`;
-		},
-		[],
-	);
-
-	const initialCategories = useMemo(
-		() =>
-			initialSearchParams.category
-				?.split(",")
-				.filter(Boolean)
-				.map((category) => normalizeInstitutionCategory(category)) || [],
-		[initialSearchParams.category],
-	);
-	const canUseInitialResult =
-		committedQuery === (initialSearchParams.search ?? "") &&
-		selectedState === (initialSearchParams.state ?? "") &&
-		selectedCategories.length === initialCategories.length &&
-		selectedCategories.every(
-			(category, index) => category === initialCategories[index],
-		);
-
 	const infiniteQuery = useInfiniteQuery({
-		queryKey: [
-			"institutions",
-			{
-				query: committedQuery,
-				categories: selectedCategories,
-				state: selectedState,
-			},
-		],
+		queryKey: ["institutions", filters],
 		queryFn: async ({ pageParam }) => {
-			const url = buildInstitutionsUrl({
-				query: committedQuery,
-				categories: selectedCategories,
-				state: selectedState,
-				page: pageParam as number,
-			});
+			const url = directoryRequestUrl(filters, { page: pageParam, limit });
 			const res = await fetch(url);
 			if (!res.ok) throw new Error("Failed to fetch institutions");
 			return res.json() as Promise<InstitutionsApiResult>;
@@ -210,7 +136,7 @@ export function PageClient({
 		initialPageParam: 1,
 		getNextPageParam: (lastPage) =>
 			lastPage.pagination.hasMore ? lastPage.pagination.page + 1 : undefined,
-		initialData: canUseInitialResult
+		initialData: matchesInitialFilters
 			? {
 					pages: [initialResult],
 					pageParams: [1],
@@ -229,20 +155,11 @@ export function PageClient({
 	const isLoadingMore = infiniteQuery.isFetchingNextPage;
 
 	const markersQuery = useQuery({
-		queryKey: [
-			"institution-markers",
-			{
-				query: committedQuery,
-				categories: selectedCategories,
-				state: selectedState,
-			},
-		],
+		queryKey: ["institution-markers", filters],
 		queryFn: async () => {
-			const url = buildInstitutionsUrl({
-				query: committedQuery,
-				categories: selectedCategories,
-				state: selectedState,
+			const url = directoryRequestUrl(filters, {
 				page: 1,
+				limit,
 				mode: "markers",
 			});
 			const res = await fetch(url);
@@ -262,92 +179,6 @@ export function PageClient({
 		() => adaptInstitutions(institutions),
 		[institutions, adaptInstitutions],
 	);
-
-	const debouncedSearch = useMemo(
-		() =>
-			debounce(
-				(
-					nextQuery: string,
-					categories: CanonicalInstitutionCategory[],
-					state: string,
-				) => {
-					updateURL(nextQuery, categories, state);
-					setCommittedQuery(nextQuery);
-					setClosestInstitution(null);
-				},
-				500,
-			),
-		[updateURL],
-	);
-
-	useEffect(() => {
-		const syncFromURL = () => {
-			if (window.location.pathname !== "/") return;
-			const params = new URLSearchParams(window.location.search);
-			const search = params.get("search") ?? "";
-			debouncedSearch.cancel();
-			draftQuery.current = search;
-			setSearchResetKey((key) => key + 1);
-			setCommittedQuery(search);
-			setSelectedCategories(
-				params
-					.get("category")
-					?.split(",")
-					.filter(Boolean)
-					.map((category) => normalizeInstitutionCategory(category)) ?? [],
-			);
-			setSelectedState(params.get("state") ?? "");
-			setClosestInstitution(null);
-		};
-		window.addEventListener("popstate", syncFromURL);
-		return () => window.removeEventListener("popstate", syncFromURL);
-	}, [debouncedSearch]);
-
-	const handleSearch = useCallback(
-		(newQuery: string) => {
-			draftQuery.current = newQuery;
-			debouncedSearch(newQuery, selectedCategories, selectedState);
-		},
-		[debouncedSearch, selectedCategories, selectedState],
-	);
-
-	const handleStateChange = useCallback(
-		(state: string) => {
-			debouncedSearch.cancel();
-			const query = draftQuery.current;
-			setCommittedQuery(query);
-			setSelectedState(state);
-			updateURL(query, selectedCategories, state);
-			setClosestInstitution(null);
-		},
-		[debouncedSearch, selectedCategories, updateURL],
-	);
-
-	const handleCategoryChange = useCallback(
-		(categories: string[]) => {
-			debouncedSearch.cancel();
-			const query = draftQuery.current;
-			setCommittedQuery(query);
-			const normalizedCategories = categories.map((category) =>
-				normalizeInstitutionCategory(category),
-			);
-			setSelectedCategories(normalizedCategories);
-			updateURL(query, normalizedCategories, selectedState);
-			setClosestInstitution(null);
-		},
-		[debouncedSearch, selectedState, updateURL],
-	);
-
-	const clearFilters = useCallback(() => {
-		debouncedSearch.cancel();
-		draftQuery.current = "";
-		setSearchResetKey((key) => key + 1);
-		setCommittedQuery("");
-		setSelectedCategories([]);
-		setSelectedState("");
-		updateURL("", [], "");
-		setClosestInstitution(null);
-	}, [debouncedSearch, updateURL]);
 
 	const observer = useRef<IntersectionObserver | null>(null);
 
@@ -548,10 +379,6 @@ export function PageClient({
 			cancelled = true;
 		};
 	}, [committedQuery, selectedCategories, selectedState, getLocation]);
-
-	useEffect(() => {
-		return () => debouncedSearch.cancel();
-	}, [debouncedSearch]);
 
 	useEffect(() => {
 		if (!isMapVisible || markersQuery.isFetching || markersQuery.data) return;
