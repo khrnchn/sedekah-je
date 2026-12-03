@@ -3,6 +3,16 @@ import { paymentBrands } from "@/lib/payment-brands";
 
 const CLIPBOARD_WRITE_TIMEOUT_MS = 12_000;
 
+const canvasToPngBlob = (canvas: HTMLCanvasElement) =>
+	new Promise<Blob>((resolve, reject) => {
+		canvas.toBlob(
+			(blob) =>
+				blob ? resolve(blob) : reject(new Error("Unable to create image blob")),
+			"image/png",
+			1,
+		);
+	});
+
 const paymentLogoMap = {
 	duitnow: "/icons/duitnow.png",
 	tng: "/icons/tng.png",
@@ -188,14 +198,7 @@ export async function copyCanvasToClipboard(canvas: HTMLCanvasElement) {
 	if (!navigator.clipboard?.write || !("ClipboardItem" in window)) {
 		throw new Error("Image clipboard is not supported");
 	}
-	const pngBlob = await new Promise<Blob>((resolve, reject) => {
-		canvas.toBlob(
-			(blob) =>
-				blob ? resolve(blob) : reject(new Error("Unable to create image blob")),
-			"image/png",
-			1,
-		);
-	});
+	const pngBlob = await canvasToPngBlob(canvas);
 
 	let timeoutId: number | undefined;
 	try {
@@ -212,6 +215,52 @@ export async function copyCanvasToClipboard(canvas: HTMLCanvasElement) {
 		]);
 	} finally {
 		if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+	}
+}
+
+export type ShareCanvasResult = "shared" | "unsupported" | "cancelled";
+
+/**
+ * Shares a rendered QR canvas through the native share sheet. Returns
+ * "unsupported" when the browser cannot share files so callers can fall back
+ * to downloading, and "cancelled" when the user dismisses the sheet.
+ */
+export async function shareCanvas({
+	canvas,
+	filename,
+	title,
+	text,
+}: {
+	canvas: HTMLCanvasElement;
+	filename: string;
+	title: string;
+	text?: string;
+}): Promise<ShareCanvasResult> {
+	if (typeof navigator === "undefined" || !navigator.share) {
+		return "unsupported";
+	}
+
+	const pngBlob = await canvasToPngBlob(canvas);
+	const file = new File([pngBlob], filename, { type: "image/png" });
+
+	let canShareFiles = false;
+	try {
+		canShareFiles =
+			typeof navigator.canShare === "function" &&
+			navigator.canShare({ files: [file] });
+	} catch {
+		canShareFiles = false;
+	}
+	if (!canShareFiles) return "unsupported";
+
+	try {
+		await navigator.share({ files: [file], title, text });
+		return "shared";
+	} catch (error) {
+		if (error instanceof Error && error.name === "AbortError") {
+			return "cancelled";
+		}
+		throw error;
 	}
 }
 

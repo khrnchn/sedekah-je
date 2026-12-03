@@ -876,6 +876,9 @@ export function PageClient({
 
 			<Drawer
 				open={isSheetOpen}
+				// The full-screen QR sits above this sheet. Disable sheet dismissal
+				// while it is open so clicks inside the QR do not close both layers.
+				dismissible={!isQrFullscreenOpen}
 				onOpenChange={(open) => {
 					setIsSheetOpen(open);
 					if (!open) setIsQrFullscreenOpen(false);
@@ -919,6 +922,7 @@ export function PageClient({
 					open={isQrFullscreenOpen}
 					onOpenChange={setIsQrFullscreenOpen}
 					name={sheetInstitution.name}
+					slug={sheetInstitution.slug}
 					category={sheetInstitution.category}
 					city={sheetInstitution.city}
 					state={sheetInstitution.state}

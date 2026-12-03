@@ -2,20 +2,25 @@
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { X } from "lucide-react";
+import { Share2, X } from "lucide-react";
+import { useRef } from "react";
+import { toast } from "sonner";
 import type { PaymentOption } from "@/app/types/institutions";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
 	getInstitutionCategoryLabel,
 	normalizeInstitutionCategory,
 } from "@/lib/institution-categories";
-import { capitalizeWords } from "@/lib/utils";
+import { downloadCanvas, renderQrCanvas, shareCanvas } from "@/lib/qr-image";
+import { capitalizeWords, getBaseUrl, slugify } from "@/lib/utils";
 import QrCodeDisplay from "./qr-code-display";
 
 type Props = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	name: string;
+	slug?: string;
 	category: string;
 	city: string;
 	state: string;
@@ -40,6 +45,7 @@ export function FullscreenQrDialog({
 	open,
 	onOpenChange,
 	name,
+	slug,
 	category,
 	city,
 	state,
@@ -47,12 +53,45 @@ export function FullscreenQrDialog({
 	supportedPayment,
 	qrLayoutId,
 }: Props) {
+	const qrRef = useRef<HTMLDivElement>(null);
 	const displayName = capitalizeWords(name);
-	const categoryLabel = getInstitutionCategoryLabel(
-		normalizeInstitutionCategory(category),
-	);
+	const normalizedCategory = normalizeInstitutionCategory(category);
+	const categoryLabel = getInstitutionCategoryLabel(normalizedCategory);
+	const resolvedSlug = slug ?? slugify(name);
 	const reduceMotion = useReducedMotion();
 	const sharedLayoutId = reduceMotion ? undefined : qrLayoutId;
+
+	const handleShareImage = async () => {
+		const toastId = toast.loading("Menyediakan imej QR...");
+		try {
+			const canvas = await renderQrCanvas({
+				svg: qrRef.current?.querySelector("svg"),
+				name: displayName,
+				supportedPayment: supportedPayment ?? undefined,
+			});
+			const filename = `sedekahje-${resolvedSlug}.png`;
+			const result = await shareCanvas({
+				canvas,
+				filename,
+				title: `Kod QR ${displayName} — SedekahJe`,
+				text: `Jom bersedekah! Kod QR untuk ${displayName}.\n\n${getBaseUrl()}/${normalizedCategory}/${resolvedSlug}`,
+			});
+
+			if (result === "shared") {
+				toast.success("Imej QR dikongsi.", { id: toastId });
+			} else if (result === "unsupported") {
+				downloadCanvas(canvas, filename);
+				toast.success("Imej QR dimuat turun. Kongsi melalui galeri anda.", {
+					id: toastId,
+				});
+			} else {
+				toast.dismiss(toastId);
+			}
+		} catch (error) {
+			console.error("Share QR error:", error);
+			toast.error("Gagal berkongsi imej QR. Cuba lagi.", { id: toastId });
+		}
+	};
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
@@ -133,6 +172,7 @@ export function FullscreenQrDialog({
 											</motion.div>
 
 											<motion.div
+												ref={qrRef}
 												layoutId={sharedLayoutId}
 												transition={layoutTransition}
 												className="mx-auto mt-4 w-full"
@@ -158,6 +198,28 @@ export function FullscreenQrDialog({
 											>
 												Imbas dengan aplikasi bank atau e-dompet.
 											</motion.p>
+
+											<motion.div
+												initial={{ opacity: 0 }}
+												animate={{ opacity: 1 }}
+												exit={{ opacity: 0 }}
+												transition={{
+													duration: reduceMotion ? 0 : 0.18,
+													delay: reduceMotion ? 0 : 0.08,
+												}}
+												className="mt-4 flex justify-center"
+											>
+												<Button
+													type="button"
+													variant="outline"
+													size="sm"
+													onClick={handleShareImage}
+													className="gap-2"
+												>
+													<Share2 className="size-4" aria-hidden />
+													Kongsi imej QR
+												</Button>
+											</motion.div>
 										</div>
 									</div>
 								</motion.div>

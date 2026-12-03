@@ -36,8 +36,9 @@ import {
 	copyCanvasToClipboard,
 	downloadCanvas,
 	renderQrCanvas,
+	shareCanvas,
 } from "@/lib/qr-image";
-import { capitalizeWords, cn, slugify } from "@/lib/utils";
+import { capitalizeWords, cn, getBaseUrl, slugify } from "@/lib/utils";
 import { ClaimModal } from "./claim-modal";
 import { EmbedDialog } from "./embed-dialog";
 import { FullscreenQrDialog } from "./fullscreen-qr-dialog";
@@ -138,6 +139,34 @@ export function InstitutionQrPanel({
 					id: toastId,
 				},
 			);
+		}
+	};
+
+	const handleShareImage = async () => {
+		const toastId = toast.loading("Menyediakan imej QR...");
+		try {
+			const canvas = await getQrCanvas();
+			const filename = `sedekahje-${resolvedSlug}.png`;
+			const result = await shareCanvas({
+				canvas,
+				filename,
+				title: `Kod QR ${displayName} — SedekahJe`,
+				text: `Jom bersedekah! Kod QR untuk ${displayName}.\n\n${getBaseUrl()}/${normalizedCategory}/${resolvedSlug}`,
+			});
+
+			if (result === "shared") {
+				toast.success("Imej QR dikongsi.", { id: toastId });
+			} else if (result === "unsupported") {
+				downloadCanvas(canvas, filename);
+				toast.success("Imej QR dimuat turun. Kongsi melalui galeri anda.", {
+					id: toastId,
+				});
+			} else {
+				toast.dismiss(toastId);
+			}
+		} catch (error) {
+			console.error("Share QR error:", error);
+			toast.error("Gagal berkongsi imej QR. Cuba lagi.", { id: toastId });
 		}
 	};
 
@@ -300,6 +329,13 @@ export function InstitutionQrPanel({
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							className="gap-2"
+							onSelect={() => void handleShareImage()}
+						>
+							<Share2 className="size-4" />
+							Kongsi imej QR
+						</DropdownMenuItem>
+						<DropdownMenuItem
+							className="gap-2"
 							onSelect={() => setShowEmbedDialog(true)}
 						>
 							<Code2 className="size-4" />
@@ -396,6 +432,7 @@ export function InstitutionQrPanel({
 					open={showFullscreenQr}
 					onOpenChange={setShowFullscreenQr}
 					name={name}
+					slug={resolvedSlug}
 					category={category}
 					city={city}
 					state={state}
