@@ -79,3 +79,19 @@ jobs:
           TELEGRAM_AI_ENABLED: 'true'
           GEMINI_API_KEY: local-review-test
           MAILERSEND_WEBHOOK_SECRET: disposable-local-webhook-secret
+
+      - name: Install Chromium for the browser check
+        run: bun run playwright install --with-deps --only-shell chromium
+
+      - name: Check homepage search history in Chromium
+        env:
+          BROWSER_TEST_ORIGIN: http://127.0.0.1:3000
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+        run: |
+          node node_modules/next/dist/bin/next dev --webpack --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/sedekah-browser.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          if ! bun run test:browser; then
+            cat "$RUNNER_TEMP/sedekah-browser.log"
+            exit 1
+          fi

@@ -48,8 +48,8 @@ Open http://localhost:3000. The directory starts empty.
 ### Checks before opening a pull request
 
 The [PR checks workflow](.github/workflows/pr-checks.yml) runs Biome, type
-checking, and the full test suite on GitHub with a disposable PostgreSQL
-database. To run the standard checks locally:
+checking, the full test suite, and a Chromium homepage check on GitHub with a
+disposable PostgreSQL database. To run the standard checks locally:
 
 ```sh
 bun run check
@@ -70,6 +70,18 @@ MAILERSEND_WEBHOOK_SECRET=disposable-local-webhook-secret \
 QUEST_LOCAL_TESTS=true TELEGRAM_REVIEW_LOCAL_TESTS=true \
 APPROVAL_EMAIL_LOCAL_TESTS=true bun test
 ```
+
+### Check homepage search in Chromium
+
+With the app running locally, run:
+
+```sh
+bun run playwright install chromium
+bun run test:browser
+```
+
+The browser check uses `http://127.0.0.1:3000` by default. Set
+`BROWSER_TEST_ORIGIN` if the local app uses a different port.
 
 ## sponsor
 
