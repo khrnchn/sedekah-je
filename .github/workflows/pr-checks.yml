@@ -1,0 +1,81 @@
+name: PR checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Biome, types, and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: sedekah_test
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d sedekah_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:local-ci-only@127.0.0.1:5432/sedekah_test
+      BETTER_AUTH_SECRET: local-only-fixture-secret-at-least-32-characters
+      R2_ENDPOINT: https://fixture.invalid
+      R2_PUBLIC_URL: https://fixture.invalid
+      R2_ACCESS_KEY_ID: fixture
+      R2_SECRET_ACCESS_KEY: fixture
+      R2_BUCKET_NAME: fixture
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.4.3'
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+        env:
+          HUSKY: '0'
+
+      - name: Check formatting and lint
+        run: bun run check
+
+      - name: Check types
+        run: bun run type-check
+
+      - name: Apply the schema to the test database
+        run: bun --no-env-file run drizzle-kit push --force
+
+      - name: Run tests
+        run: bun --no-env-file test
+        env:
+          QUEST_LOCAL_TESTS: 'true'
+          TELEGRAM_REVIEW_LOCAL_TESTS: 'true'
+          APPROVAL_EMAIL_LOCAL_TESTS: 'true'
+          TELEGRAM_AI_ENABLED: 'true'
+          GEMINI_API_KEY: local-review-test
+          MAILERSEND_WEBHOOK_SECRET: disposable-local-webhook-secret
