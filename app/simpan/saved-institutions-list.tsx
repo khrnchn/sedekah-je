@@ -1,9 +1,7 @@
 "use client";
 
 import { Star } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
-import QrCodeDisplay from "@/components/institution/qr-code-display";
 import { SaveInstitutionButton } from "@/components/institution/save-button";
 import { Button } from "@/components/ui/button";
 import { useSavedInstitutions } from "@/hooks/use-saved-institutions";
@@ -26,7 +24,7 @@ export function SavedInstitutionsList() {
 					Belum ada institusi disimpan.
 				</p>
 				<p className="mx-auto mt-1 max-w-[42ch] text-sm text-muted-foreground">
-					Tekan ikon bintang pada mana-mana institusi untuk simpan kod QRnya di
+					Tekan ikon bintang pada mana-mana institusi untuk menyimpannya di
 					sini.
 				</p>
 				<Button asChild className="mt-5">
@@ -45,7 +43,7 @@ export function SavedInstitutionsList() {
 			<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				{saved.map((institution) => {
 					const category = normalizeInstitutionCategory(institution.category);
-					const href = `/${category}/${institution.slug}`;
+					const href = `/${category}/${encodeURIComponent(institution.slug)}?from=simpan`;
 
 					return (
 						<li
@@ -53,41 +51,17 @@ export function SavedInstitutionsList() {
 							className="rounded-xl border border-border bg-card p-3"
 						>
 							<div className="flex items-start gap-3">
-								<Link
-									href={href}
-									className="w-24 shrink-0 overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-								>
-									{institution.qrContent ? (
-										<QrCodeDisplay
-											decorative
-											fluid
-											qrContent={institution.qrContent}
-											supportedPayment={
-												institution.supportedPayment ?? undefined
-											}
-										/>
-									) : institution.qrImage ? (
-										<Image
-											src={institution.qrImage}
-											alt={`Kod QR untuk ${institution.name}`}
-											width={96}
-											height={96}
-											className="aspect-square w-full rounded-lg object-cover object-top"
-										/>
-									) : (
-										<span className="flex aspect-square w-full items-center justify-center rounded-lg bg-muted text-muted-foreground">
-											<Star className="size-5" aria-hidden />
-										</span>
-									)}
-								</Link>
-
+								<span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+									<Star className="size-5" aria-hidden />
+								</span>
 								<div className="min-w-0 flex-1">
-									<Link
+									{/* Use a full navigation so the service worker can require a network response. */}
+									<a
 										href={href}
 										className="line-clamp-2 text-sm font-bold leading-snug text-foreground underline-offset-4 hover:underline"
 									>
 										{capitalizeWords(institution.name)}
-									</Link>
+									</a>
 									<p className="mt-1 text-xs text-muted-foreground">
 										{getInstitutionCategoryLabel(category)} ·{" "}
 										{capitalizeWords(institution.city)}

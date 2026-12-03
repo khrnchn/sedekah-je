@@ -1,5 +1,4 @@
 import type { Metadata, ResolvingMetadata } from "next";
-import { permanentRedirect } from "next/navigation";
 import { getInstitutionBySlug } from "@/lib/queries/institutions";
 
 type LayoutProps = {
@@ -64,10 +63,6 @@ export default async function InstitutionLayout(
 	const { children } = props;
 
 	const institution = await getInstitutionBySlug(params.slug);
-
-	if (institution && params.institution !== institution.category) {
-		permanentRedirect(`/${institution.category}/${institution.slug}`);
-	}
 
 	return (
 		<>

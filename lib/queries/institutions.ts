@@ -263,28 +263,30 @@ export async function getInstitutions() {
 	return getInstitutionsInternal();
 }
 
-const getInstitutionBySlugInternal = unstable_cache(
-	async (slug: string) => {
-		const [institution] = await db
-			.select({
-				...publicInstitutionSelect,
-				address: institutions.address,
-				socialMedia: institutions.socialMedia,
-				isVerified: institutions.isVerified,
-			})
-			.from(institutions)
-			.where(
-				and(eq(institutions.slug, slug), eq(institutions.status, "approved")),
-			)
-			.limit(1);
+async function queryApprovedInstitutionBySlug(slug: string) {
+	const [institution] = await db
+		.select({
+			...publicInstitutionSelect,
+			address: institutions.address,
+			socialMedia: institutions.socialMedia,
+			isVerified: institutions.isVerified,
+		})
+		.from(institutions)
+		.where(
+			and(eq(institutions.slug, slug), eq(institutions.status, "approved")),
+		)
+		.limit(1);
 
-		return institution
-			? toPublicInstitutionDetails({
-					...institution,
-					category: normalizeInstitutionCategory(institution.category),
-				})
-			: null;
-	},
+	return institution
+		? toPublicInstitutionDetails({
+				...institution,
+				category: normalizeInstitutionCategory(institution.category),
+			})
+		: null;
+}
+
+const getInstitutionBySlugInternal = unstable_cache(
+	queryApprovedInstitutionBySlug,
 	["institution-by-slug", INSTITUTIONS_CACHE_VERSION],
 	{
 		revalidate: 86400, // 1 day for individual institution pages
@@ -294,4 +296,9 @@ const getInstitutionBySlugInternal = unstable_cache(
 
 export async function getInstitutionBySlug(slug: string) {
 	return getInstitutionBySlugInternal(slug);
+}
+
+/** Saved donation links need the latest approved record, not a stale cache entry. */
+export async function getCurrentInstitutionBySlug(slug: string) {
+	return queryApprovedInstitutionBySlug(slug);
 }
