@@ -298,7 +298,7 @@ export default function ApprovedInstitutionsTable({
 	return (
 		<>
 			<div
-				className={`min-w-0 w-full overflow-x-auto ${isPending ? "opacity-50 pointer-events-none transition-opacity" : ""}`}
+				className={`w-full min-w-0 overflow-x-auto ${isPending ? "pointer-events-none opacity-50 transition-opacity" : ""}`}
 			>
 				<ReusableDataTable
 					columns={columns}
@@ -331,7 +331,7 @@ export default function ApprovedInstitutionsTable({
 							directory. This is typically used for duplicate entries.
 						</DialogDescription>
 					</DialogHeader>
-					<div className="py-4 space-y-3">
+					<div className="space-y-3 py-4">
 						<div className="flex flex-wrap gap-2">
 							{REJECTION_TEMPLATES.map((template) => (
 								<Button

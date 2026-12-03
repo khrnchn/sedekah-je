@@ -70,13 +70,13 @@ function renderNode(node: BlogDocumentNode, key: string): ReactNode {
 			const level = Number(node.attrs?.level ?? 2);
 			if (level === 3) {
 				return (
-					<h3 key={key} className="text-xl font-semibold mt-6 mb-3">
+					<h3 key={key} className="mb-3 mt-6 text-xl font-semibold">
 						{renderChildren(node.content, key)}
 					</h3>
 				);
 			}
 			return (
-				<h2 key={key} className="text-2xl font-semibold mt-8 mb-4">
+				<h2 key={key} className="mb-4 mt-8 text-2xl font-semibold">
 					{renderChildren(node.content, key)}
 				</h2>
 			);
@@ -92,13 +92,13 @@ function renderNode(node: BlogDocumentNode, key: string): ReactNode {
 			);
 		case "bulletList":
 			return (
-				<ul key={key} className="list-disc pl-6 space-y-2">
+				<ul key={key} className="list-disc space-y-2 pl-6">
 					{renderChildren(node.content, key)}
 				</ul>
 			);
 		case "orderedList":
 			return (
-				<ol key={key} className="list-decimal pl-6 space-y-2">
+				<ol key={key} className="list-decimal space-y-2 pl-6">
 					{renderChildren(node.content, key)}
 				</ol>
 			);

@@ -75,7 +75,7 @@ export default function ClientSection({ institution }: Props) {
 	const content = (
 		<>
 			{/* Sticky Action Bar */}
-			<div className="sticky top-0 z-10 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b py-4 mb-6">
+			<div className="sticky top-0 z-10 mb-6 border-b bg-background/95 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
 				<div className="flex items-center justify-between">
 					<div className="flex items-center gap-2">
 						<span className="text-sm text-muted-foreground">
@@ -173,7 +173,7 @@ export default function ClientSection({ institution }: Props) {
 				</DialogContent>
 			</Dialog>
 
-			<div className="grid lg:grid-cols-3 gap-6">
+			<div className="grid gap-6 lg:grid-cols-3">
 				<div className="lg:col-span-2">
 					<ApprovedInstitutionForm
 						ref={formRef}
@@ -188,9 +188,9 @@ export default function ClientSection({ institution }: Props) {
 				</div>
 				<div className="lg:col-span-1">
 					{/* DuitNow QR Section */}
-					<Card className="p-4 rounded-lg shadow-sm sticky top-4">
+					<Card className="sticky top-4 rounded-lg p-4 shadow-sm">
 						<CardHeader className="pb-4">
-							<CardTitle className="text-xl font-semibold flex items-center gap-2">
+							<CardTitle className="flex items-center gap-2 text-xl font-semibold">
 								📱 DuitNow QR Code
 							</CardTitle>
 						</CardHeader>
@@ -207,18 +207,18 @@ export default function ClientSection({ institution }: Props) {
 											size={280}
 										/>
 									</div>
-									<p className="text-sm text-muted-foreground text-center">
+									<p className="text-center text-sm text-muted-foreground">
 										Scan to verify recipient name
 									</p>
-									<div className="w-full bg-muted rounded-md p-3 break-all text-xs border">
-										<div className="font-medium text-sm mb-1">QR Content:</div>
+									<div className="w-full break-all rounded-md border bg-muted p-3 text-xs">
+										<div className="mb-1 text-sm font-medium">QR Content:</div>
 										{institution.qrContent}
 									</div>
 
 									{/* Original uploaded QR image */}
 									{institution.qrImage && (
 										<div className="w-full border-t pt-4">
-											<div className="text-sm font-medium mb-2">
+											<div className="mb-2 text-sm font-medium">
 												Original Uploaded Image:
 											</div>
 											<div className="flex justify-center">
@@ -234,8 +234,8 @@ export default function ClientSection({ institution }: Props) {
 									)}
 								</>
 							) : (
-								<div className="flex flex-col items-center gap-4 w-full">
-									<div className="text-sm text-muted-foreground p-4 bg-amber-50 border border-amber-200 rounded-md text-center">
+								<div className="flex w-full flex-col items-center gap-4">
+									<div className="rounded-md border border-amber-200 bg-amber-50 p-4 text-center text-sm text-muted-foreground">
 										No QR code content available
 									</div>
 									<div className="flex justify-center">

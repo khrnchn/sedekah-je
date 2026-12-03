@@ -189,24 +189,24 @@ export const Header = ({ fluid = false }: HeaderProps = {}) => {
 					</Link>
 				)}
 			</div>
-			<div className="p-4 border-t">
+			<div className="border-t p-4">
 				{isAuthenticated ? (
 					<Button
 						variant="ghost"
-						className="w-full flex items-center justify-center text-destructive"
+						className="flex w-full items-center justify-center text-destructive"
 						onClick={handleSignOut}
 					>
-						<LogOut className="size-5 mr-2" />
+						<LogOut className="mr-2 size-5" />
 						<span className="text-sm font-medium">Log Keluar</span>
 					</Button>
 				) : (
 					<Button
 						asChild
 						variant="default"
-						className="w-full flex items-center justify-center"
+						className="flex w-full items-center justify-center"
 					>
 						<Link href="/auth" onClick={() => setOpen(false)}>
-							<LogIn className="size-5 mr-2" />
+							<LogIn className="mr-2 size-5" />
 							<span className="text-sm font-medium">Log Masuk</span>
 						</Link>
 					</Button>

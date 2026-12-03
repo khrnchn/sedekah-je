@@ -74,9 +74,9 @@ export function InstitutionTable({
 								<TableRow>
 									<TableCell
 										colSpan={7}
-										className="text-center py-8 text-muted-foreground"
+										className="py-8 text-center text-muted-foreground"
 									>
-										<Building2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+										<Building2 className="mx-auto mb-4 h-12 w-12 opacity-50" />
 										<p>No institutions found</p>
 									</TableCell>
 								</TableRow>
@@ -147,7 +147,7 @@ export function InstitutionTable({
 																: "rejected"
 													}/${institution.id}`}
 												>
-													<Eye className="h-4 w-4 mr-1" />
+													<Eye className="mr-1 h-4 w-4" />
 													View
 												</Link>
 											</Button>

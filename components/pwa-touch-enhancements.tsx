@@ -124,7 +124,7 @@ export function PullToRefresh({
 		<div className="relative">
 			{pullDistance > 0 && (
 				<div
-					className="absolute top-0 left-0 right-0 flex items-center justify-center bg-primary/10 transition-all duration-300"
+					className="absolute left-0 right-0 top-0 flex items-center justify-center bg-primary/10 transition-all duration-300"
 					style={{
 						height: `${Math.min(pullDistance, threshold)}px`,
 						transform: `translateY(-${Math.min(pullDistance, threshold)}px)`,
@@ -134,7 +134,7 @@ export function PullToRefresh({
 						className={`transition-transform ${pullDistance > threshold ? "rotate-180" : ""}`}
 					>
 						{isRefreshing ? (
-							<div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary" />
+							<div className="h-6 w-6 animate-spin rounded-full border-b-2 border-primary" />
 						) : (
 							<span className="text-primary">↓ Pull to refresh</span>
 						)}
@@ -283,7 +283,7 @@ export function PWAInstallPrompt() {
 	if (!showPrompt) return null;
 
 	return (
-		<div className="fixed bottom-4 left-4 right-4 bg-primary text-primary-foreground p-4 rounded-lg shadow-lg z-50 md:max-w-sm md:left-auto md:right-4">
+		<div className="fixed bottom-4 left-4 right-4 z-50 rounded-lg bg-primary p-4 text-primary-foreground shadow-lg md:left-auto md:right-4 md:max-w-sm">
 			<div className="flex items-center justify-between">
 				<div>
 					<h3 className="font-semibold">Install SedekahJe</h3>
@@ -295,14 +295,14 @@ export function PWAInstallPrompt() {
 					<button
 						type="button"
 						onClick={handleDismiss}
-						className="px-3 py-1 text-sm rounded bg-primary-foreground/20"
+						className="rounded bg-primary-foreground/20 px-3 py-1 text-sm"
 					>
 						Later
 					</button>
 					<button
 						type="button"
 						onClick={handleInstall}
-						className="px-3 py-1 text-sm rounded bg-primary-foreground text-primary font-medium"
+						className="rounded bg-primary-foreground px-3 py-1 text-sm font-medium text-primary"
 					>
 						Install
 					</button>

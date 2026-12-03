@@ -203,7 +203,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 				>
 					{/* ── Prologue ── */}
 					<StoryChapter>
-						<div className="relative mb-4 overflow-hidden rounded-3xl border border-primary/10 bg-gradient-to-br from-primary/[0.07] via-card to-accent/[0.06] p-6 shadow-sm sm:mb-6 sm:p-8 md:p-10 dark:from-primary/[0.12] dark:via-card dark:to-accent/[0.08]">
+						<div className="relative mb-4 overflow-hidden rounded-3xl border border-primary/10 bg-gradient-to-br from-primary/[0.07] via-card to-accent/[0.06] p-6 shadow-sm dark:from-primary/[0.12] dark:via-card dark:to-accent/[0.08] sm:mb-6 sm:p-8 md:p-10">
 							<div
 								className="pointer-events-none absolute -right-4 -top-4 opacity-[0.04] sm:right-2 sm:top-2"
 								aria-hidden
@@ -241,7 +241,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 					</StoryChapter>
 
 					{/* ── The Count ── */}
-					<StoryChapter className="mt-14 sm:mt-18 md:mt-22">
+					<StoryChapter className="sm:mt-18 md:mt-22 mt-14">
 						<ChapterSubtitle>The count</ChapterSubtitle>
 						<ChapterTitle>
 							{kpis.totalSubmissions > 0
@@ -271,7 +271,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 						</div>
 
 						<div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-							<div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5 dark:border-border/80 dark:shadow-none">
+							<div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm dark:border-border/80 dark:shadow-none sm:p-5">
 								<p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
 									New users
 								</p>
@@ -279,7 +279,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 									{formatNumber(kpis.newUsers)}
 								</p>
 							</div>
-							<div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5 dark:border-border/80 dark:shadow-none">
+							<div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm dark:border-border/80 dark:shadow-none sm:p-5">
 								<p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
 									Contributors
 								</p>
@@ -287,7 +287,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 									{formatNumber(kpis.uniqueContributors)}
 								</p>
 							</div>
-							<div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5 dark:border-border/80 dark:shadow-none">
+							<div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm dark:border-border/80 dark:shadow-none sm:p-5">
 								<p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
 									Avg per day
 								</p>
@@ -295,7 +295,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 									{kpis.avgSubmissionsPerDay}
 								</p>
 							</div>
-							<div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5 dark:border-border/80 dark:shadow-none">
+							<div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm dark:border-border/80 dark:shadow-none sm:p-5">
 								<p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
 									Approval rate
 								</p>
@@ -327,7 +327,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 					</StoryChapter>
 
 					{/* ── The People ── */}
-					<StoryChapter className="mt-14 sm:mt-18 md:mt-22">
+					<StoryChapter className="sm:mt-18 md:mt-22 mt-14">
 						<ChapterSubtitle>The people</ChapterSubtitle>
 						<ChapterTitle>Behind every submission</ChapterTitle>
 						<StoryProse className="mt-3">
@@ -366,7 +366,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 					</StoryChapter>
 
 					{/* ── 30 Days, 30 QRs ── */}
-					<StoryChapter className="mt-14 sm:mt-18 md:mt-22">
+					<StoryChapter className="sm:mt-18 md:mt-22 mt-14">
 						<ChapterSubtitle>The campaign</ChapterSubtitle>
 						<ChapterTitle>30 Days, 30 QRs</ChapterTitle>
 						<StoryProse className="mt-3">
@@ -388,7 +388,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 					</StoryChapter>
 
 					{/* ── The Pulse ── */}
-					<StoryChapter className="mt-14 sm:mt-18 md:mt-22">
+					<StoryChapter className="sm:mt-18 md:mt-22 mt-14">
 						<ChapterSubtitle>Activity</ChapterSubtitle>
 						<ChapterTitle>The pulse of Ramadhan</ChapterTitle>
 						<StoryProse className="mt-3">
@@ -417,7 +417,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 						</StoryProse>
 
 						<div className="mt-8">
-							<div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm sm:rounded-2xl dark:border-border/80 dark:shadow-none">
+							<div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl">
 								<div className="p-4 pt-5 sm:p-5 sm:pt-6">
 									<h3 className="font-heading text-base font-semibold tracking-tight text-foreground sm:text-lg">
 										Daily submissions
@@ -436,7 +436,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 						</div>
 
 						<div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4">
-							<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm sm:rounded-2xl sm:p-5 dark:border-border/80 dark:shadow-none">
+							<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl sm:p-5">
 								<p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
 									Avg per day
 								</p>
@@ -444,7 +444,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 									{kpis.avgSubmissionsPerDay}
 								</p>
 							</div>
-							<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm sm:rounded-2xl sm:p-5 dark:border-border/80 dark:shadow-none">
+							<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl sm:p-5">
 								<p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
 									Busiest day
 								</p>
@@ -459,7 +459,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 					</StoryChapter>
 
 					{/* ── Rhythm ── */}
-					<StoryChapter className="mt-14 sm:mt-18 md:mt-22">
+					<StoryChapter className="sm:mt-18 md:mt-22 mt-14">
 						<ChapterSubtitle>Rhythm</ChapterSubtitle>
 						<ChapterTitle>When the community showed up</ChapterTitle>
 						<StoryProse className="mt-3">
@@ -489,7 +489,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 								Total submissions per weekday during Ramadhan
 							</p>
 							<div className="mt-4">
-								<div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm sm:rounded-2xl dark:border-border/80 dark:shadow-none">
+								<div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl">
 									<div className="p-4 pt-5 sm:p-5 sm:pt-6">
 										<DayOfWeekChart
 											data={dayOfWeekActivity}
@@ -509,7 +509,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 								Submission volume by hour (MYT)
 							</p>
 							<div className="mt-4">
-								<div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm sm:rounded-2xl dark:border-border/80 dark:shadow-none">
+								<div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl">
 									<div className="p-4 pt-5 sm:p-5 sm:pt-6">
 										<HourlyChart
 											data={hourlyActivity}
@@ -522,7 +522,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 						</div>
 
 						<div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4">
-							<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm sm:rounded-2xl sm:p-5 dark:border-border/80 dark:shadow-none">
+							<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl sm:p-5">
 								<p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
 									Busiest weekday
 								</p>
@@ -533,7 +533,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 									{formatNumber(busiestWeekday?.submissions ?? 0)} submissions
 								</p>
 							</div>
-							<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm sm:rounded-2xl sm:p-5 dark:border-border/80 dark:shadow-none">
+							<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl sm:p-5">
 								<p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
 									Peak hour
 								</p>
@@ -548,7 +548,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 					</StoryChapter>
 
 					{/* ── Where It Happened ── */}
-					<StoryChapter className="mt-14 sm:mt-18 md:mt-22">
+					<StoryChapter className="sm:mt-18 md:mt-22 mt-14">
 						<ChapterSubtitle>Distribution</ChapterSubtitle>
 						<ChapterTitle>Where it happened</ChapterTitle>
 						<StoryProse className="mt-3">
@@ -617,7 +617,7 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 					</StoryChapter>
 
 					{communityInsights.length > 0 && (
-						<StoryChapter className="mt-14 sm:mt-18 md:mt-22">
+						<StoryChapter className="sm:mt-18 md:mt-22 mt-14">
 							<ChapterSubtitle>Insights</ChapterSubtitle>
 							<ChapterTitle>What the community patterns showed</ChapterTitle>
 							<StoryProse className="mt-3">
@@ -630,22 +630,22 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 							/>
 						</StoryChapter>
 					)}
-					<StoryChapter className="mt-14 sm:mt-18 md:mt-22">
+					<StoryChapter className="sm:mt-18 md:mt-22 mt-14">
 						<Suspense fallback={<UmamiSectionsSkeleton />}>
 							<AsyncUmamiSections />
 						</Suspense>
 					</StoryChapter>
 
 					{/* ── Open Source ── */}
-					<StoryChapter className="mt-14 sm:mt-18 md:mt-22">
+					<StoryChapter className="sm:mt-18 md:mt-22 mt-14">
 						<Suspense fallback={<GitHubSectionSkeleton />}>
 							<AsyncGitHubSection />
 						</Suspense>
 					</StoryChapter>
 
 					{/* ── Closing ── */}
-					<StoryChapter className="mt-14 sm:mt-18 md:mt-22">
-						<div className="relative overflow-hidden rounded-3xl border border-primary/10 bg-gradient-to-br from-primary/[0.07] via-muted/25 to-accent/[0.06] px-6 py-10 text-center sm:px-8 sm:py-14 dark:from-primary/[0.12] dark:via-muted/15 dark:to-accent/[0.08]">
+					<StoryChapter className="sm:mt-18 md:mt-22 mt-14">
+						<div className="relative overflow-hidden rounded-3xl border border-primary/10 bg-gradient-to-br from-primary/[0.07] via-muted/25 to-accent/[0.06] px-6 py-10 text-center dark:from-primary/[0.12] dark:via-muted/15 dark:to-accent/[0.08] sm:px-8 sm:py-14">
 							<h2 className="font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl md:text-5xl">
 								That is a wrap.
 							</h2>

@@ -90,11 +90,11 @@ export const columns: ColumnDef<User>[] = [
 			return (
 				<div className="flex items-center gap-2">
 					<div className="text-sm">
-						<span className="text-green-600 font-medium">{stats.approved}</span>
-						<span className="text-muted-foreground mx-1">/</span>
-						<span className="text-yellow-600 font-medium">{stats.pending}</span>
-						<span className="text-muted-foreground mx-1">/</span>
-						<span className="text-red-600 font-medium">{stats.rejected}</span>
+						<span className="font-medium text-green-600">{stats.approved}</span>
+						<span className="mx-1 text-muted-foreground">/</span>
+						<span className="font-medium text-yellow-600">{stats.pending}</span>
+						<span className="mx-1 text-muted-foreground">/</span>
+						<span className="font-medium text-red-600">{stats.rejected}</span>
 					</div>
 					{user.institutions && user.institutions.length > 0 && (
 						<Dialog>
@@ -117,11 +117,11 @@ export const columns: ColumnDef<User>[] = [
 										{user.institutions.map((institution) => (
 											<div
 												key={institution.id}
-												className="flex items-center justify-between p-3 border rounded-lg"
+												className="flex items-center justify-between rounded-lg border p-3"
 											>
 												<div className="flex-1">
 													<h4 className="font-medium">{institution.name}</h4>
-													<p className="text-sm text-muted-foreground capitalize">
+													<p className="text-sm capitalize text-muted-foreground">
 														{institution.category} •{" "}
 														{formatDateOnly(institution.createdAt)}
 													</p>

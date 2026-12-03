@@ -54,7 +54,7 @@ const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 	const inner = (
 		<>
 			{/* bg-white is intentional: QR scanners require a white background for reliable reads */}
-			<div className="bg-white rounded flex flex-col items-center justify-center w-full h-full">
+			<div className="flex h-full w-full flex-col items-center justify-center rounded bg-white">
 				{supportedPayment?.[0] === "duitnow" && (
 					<div
 						style={{
@@ -104,7 +104,7 @@ const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 							fill
 							sizes={`${size * 0.2}px`}
 							alt="Boost"
-							className="object-contain rounded-full"
+							className="rounded-full object-contain"
 						/>
 					</div>
 				)}

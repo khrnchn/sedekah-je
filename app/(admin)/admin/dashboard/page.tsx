@@ -40,8 +40,8 @@ export default function DashboardPage() {
 						</div>
 
 						{/* Secondary Data - Load After Critical */}
-						<div className="grid gap-4 px-4 lg:px-6 lg:grid-cols-3">
-							<div className="lg:col-span-2 space-y-4">
+						<div className="grid gap-4 px-4 lg:grid-cols-3 lg:px-6">
+							<div className="space-y-4 lg:col-span-2">
 								{/* Charts - Lower Priority */}
 								<Suspense fallback={<ChartSkeleton />}>
 									<AsyncDashboardCharts />
@@ -56,14 +56,14 @@ export default function DashboardPage() {
 							<div className="space-y-4">
 								<Suspense
 									fallback={
-										<div className="h-56 bg-muted rounded-lg animate-pulse" />
+										<div className="h-56 animate-pulse rounded-lg bg-muted" />
 									}
 								>
 									<AsyncTopContributors />
 								</Suspense>
 								<Suspense
 									fallback={
-										<div className="h-56 bg-muted rounded-lg animate-pulse" />
+										<div className="h-56 animate-pulse rounded-lg bg-muted" />
 									}
 								>
 									<AsyncActivityFeed />

@@ -260,7 +260,7 @@ export function ContributionList({
 										className="group gap-1.5"
 									>
 										{tab.label}
-										<span className="rounded-full bg-foreground/10 px-1.5 py-0.5 text-[10px] leading-none tabular-nums text-muted-foreground">
+										<span className="rounded-full bg-foreground/10 px-1.5 py-0.5 text-[10px] tabular-nums leading-none text-muted-foreground">
 											{statusCounts[tab.value]}
 										</span>
 									</TabsTrigger>

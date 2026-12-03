@@ -11,8 +11,8 @@ export function StatsSkeleton() {
 						<Skeleton className="h-4 w-4" />
 					</CardHeader>
 					<CardContent>
-						<Skeleton className="h-8 w-16 mb-2" />
-						<Skeleton className="h-3 w-32 mb-2" />
+						<Skeleton className="mb-2 h-8 w-16" />
+						<Skeleton className="mb-2 h-3 w-32" />
 						<Skeleton className="h-5 w-16" />
 					</CardContent>
 				</Card>
@@ -49,8 +49,8 @@ export function MapSkeleton() {
 					<div className="grid grid-cols-3 gap-4">
 						{Array.from({ length: 3 }).map((_, i) => (
 							<div key={i} className="text-center">
-								<Skeleton className="h-8 w-12 mx-auto mb-2" />
-								<Skeleton className="h-3 w-20 mx-auto" />
+								<Skeleton className="mx-auto mb-2 h-8 w-12" />
+								<Skeleton className="mx-auto h-3 w-20" />
 							</div>
 						))}
 					</div>
@@ -59,7 +59,7 @@ export function MapSkeleton() {
 						{Array.from({ length: 5 }).map((_, i) => (
 							<div
 								key={i}
-								className="flex items-center justify-between p-2 bg-muted/50 rounded"
+								className="flex items-center justify-between rounded bg-muted/50 p-2"
 							>
 								<div className="flex items-center gap-2">
 									<Skeleton className="h-4 w-8" />
@@ -86,7 +86,7 @@ export function TableSkeleton() {
 			</CardHeader>
 			<CardContent>
 				<div className="space-y-4">
-					<div className="grid grid-cols-7 gap-4 pb-2 border-b">
+					<div className="grid grid-cols-7 gap-4 border-b pb-2">
 						{Array.from({ length: 7 }).map((_, i) => (
 							<Skeleton key={i} className="h-4 w-full" />
 						))}

@@ -111,7 +111,7 @@ export function NavMain({
 												}
 												className={
 													item.badgeVariant === "success"
-														? "bg-primary text-primary-foreground hover:bg-primary/90 duration-200 ease-linear"
+														? "bg-primary text-primary-foreground duration-200 ease-linear hover:bg-primary/90"
 														: ""
 												}
 											>
@@ -133,7 +133,7 @@ export function NavMain({
 												}
 												className={
 													item.badgeVariant === "success"
-														? "bg-primary text-primary-foreground hover:bg-primary/90 duration-200 ease-linear"
+														? "bg-primary text-primary-foreground duration-200 ease-linear hover:bg-primary/90"
 														: ""
 												}
 											>
@@ -171,7 +171,7 @@ export function NavMain({
 						</SidebarMenuButton>
 						<Button
 							size="icon"
-							className="h-9 w-9 shrink-0 group-data-[collapsible=icon]:opacity-0 bg-[#1DA1F2] hover:bg-[#1a8cd8] border-[#1DA1F2] text-white hover:text-white dark:bg-[#1DA1F2] dark:hover:bg-[#1a8cd8] dark:border-[#1DA1F2] dark:text-white dark:hover:text-white"
+							className="h-9 w-9 shrink-0 border-[#1DA1F2] bg-[#1DA1F2] text-white hover:bg-[#1a8cd8] hover:text-white group-data-[collapsible=icon]:opacity-0 dark:border-[#1DA1F2] dark:bg-[#1DA1F2] dark:text-white dark:hover:bg-[#1a8cd8] dark:hover:text-white"
 							variant="outline"
 							asChild
 						>

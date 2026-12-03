@@ -92,7 +92,7 @@ export function AssignContributorDialog({
 		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogTrigger asChild>
 				<Button variant="outline" size="sm">
-					<UserPlusIcon className="h-4 w-4 mr-1" />
+					<UserPlusIcon className="mr-1 h-4 w-4" />
 					{currentContributorName ? "Reassign" : "Assign"}
 				</Button>
 			</DialogTrigger>
@@ -107,7 +107,7 @@ export function AssignContributorDialog({
 				<div className="py-4">
 					<div className="space-y-4">
 						<div>
-							<div className="text-sm font-medium mb-2">Select Contributor</div>
+							<div className="mb-2 text-sm font-medium">Select Contributor</div>
 							<Popover open={comboboxOpen} onOpenChange={setComboboxOpen}>
 								<PopoverTrigger asChild>
 									<Button
@@ -121,7 +121,7 @@ export function AssignContributorDialog({
 								</PopoverTrigger>
 								<PopoverPrimitive.Portal container={dialogContentRef.current}>
 									<PopoverPrimitive.Content
-										className="w-[400px] p-0 z-50 rounded-md border bg-popover text-popover-foreground shadow-md outline-none"
+										className="z-50 w-[400px] rounded-md border bg-popover p-0 text-popover-foreground shadow-md outline-none"
 										align="start"
 										side="bottom"
 									>

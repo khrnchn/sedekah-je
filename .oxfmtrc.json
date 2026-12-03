@@ -16,5 +16,9 @@
 		],
 		"partitionByNewline": true
 	},
+	"sortTailwindcss": {
+		"config": "./tailwind.config.ts",
+		"functions": ["cn", "clsx", "cva"]
+	},
 	"ignorePatterns": [".worktrees", "components/ui", "db/migrations"]
 }

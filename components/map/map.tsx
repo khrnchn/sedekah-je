@@ -245,7 +245,7 @@ export default function MapLocation({
 	return (
 		<div
 			ref={handleMapRef}
-			className="w-full h-auto z-0 min-h-[240px] min-w-full rounded-md overflow-clip"
+			className="z-0 h-auto min-h-[240px] w-full min-w-full overflow-clip rounded-md"
 		>
 			{context ? (
 				<LeafletProvider value={context}>

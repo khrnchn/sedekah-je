@@ -54,7 +54,7 @@ export function CommunityInsights({
 		<div className={cn("space-y-5", className)}>
 			<div
 				className={cn(
-					"rounded-2xl border p-5 shadow-sm sm:p-6 dark:shadow-none",
+					"rounded-2xl border p-5 shadow-sm dark:shadow-none sm:p-6",
 					leadTone.panel,
 				)}
 			>

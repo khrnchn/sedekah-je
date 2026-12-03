@@ -49,7 +49,7 @@ export function ScrollToTopButton({
 			onClick={scrollToTop}
 			aria-label="Tatal ke atas"
 			className={cn(
-				"fixed right-4 z-40 size-11 rounded-full border-border/24 bg-card/90 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/75 transition-all duration-300",
+				"border-border/24 fixed right-4 z-40 size-11 rounded-full bg-card/90 shadow-lg backdrop-blur transition-all duration-300 supports-[backdrop-filter]:bg-card/75",
 				visible
 					? "translate-y-0 opacity-100"
 					: "pointer-events-none translate-y-2 opacity-0",

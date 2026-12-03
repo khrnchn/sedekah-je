@@ -23,8 +23,8 @@ export function TopContributors({ data: contributors }: TopContributorsProps) {
 			<CardContent>
 				<div className="space-y-4">
 					{contributors.length === 0 ? (
-						<div className="text-center py-8 text-muted-foreground">
-							<User className="h-12 w-12 mx-auto mb-4 opacity-50" />
+						<div className="py-8 text-center text-muted-foreground">
+							<User className="mx-auto mb-4 h-12 w-12 opacity-50" />
 							<p>No contributors yet</p>
 						</div>
 					) : (
@@ -51,11 +51,11 @@ export function TopContributors({ data: contributors }: TopContributorsProps) {
 										</AvatarFallback>
 									</Avatar>
 								</div>
-								<div className="flex-1 min-w-0">
-									<div className="font-medium truncate">
+								<div className="min-w-0 flex-1">
+									<div className="truncate font-medium">
 										{contributor.contributorName || "Anonymous"}
 									</div>
-									<div className="text-xs text-muted-foreground truncate">
+									<div className="truncate text-xs text-muted-foreground">
 										{contributor.contributorEmail}
 									</div>
 								</div>

@@ -5,7 +5,7 @@ export default function AdminLoading() {
 		<div className="flex min-h-screen">
 			{/* Sidebar skeleton */}
 			<div className="w-64 border-r bg-background p-4">
-				<Skeleton className="h-8 w-32 mb-6" />
+				<Skeleton className="mb-6 h-8 w-32" />
 				<div className="space-y-4">
 					<Skeleton className="h-10 w-full" />
 					<Skeleton className="h-10 w-full" />

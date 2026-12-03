@@ -181,7 +181,7 @@ export function EditInstitutionSheet({
 						<div className="space-y-2">
 							<Suspense
 								fallback={
-									<div className="p-3 bg-muted rounded-md animate-pulse h-24" />
+									<div className="h-24 animate-pulse rounded-md bg-muted p-3" />
 								}
 							>
 								<QRExtractionFeature
