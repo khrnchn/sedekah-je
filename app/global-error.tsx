@@ -1,7 +1,7 @@
 "use client";
 
-import "./globals.css";
 import { useEffect } from "react";
+import "./globals.css";
 
 export default function GlobalError({
 	error,

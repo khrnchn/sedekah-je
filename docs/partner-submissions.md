@@ -20,19 +20,19 @@ lookup, so a duplicate request can receive `429` instead of `409`.
 
 ## Multipart fields
 
-| Field | Contract |
-| --- | --- |
-| `name` | Required, nonempty institution name; trimmed. |
-| `category` | Required: `masjid`, `surau`, `tahfiz`, `kebajikan`, or `lain-lain`. |
-| `state` | Required Malaysian state/federal territory from the list below. |
-| `city` | Required, nonempty; trimmed. |
-| `qrImage` | Required nonempty image file, MIME type starting with `image/`, at most 5 MiB. |
-| `submitterEmail` | Required for partners: valid email, at most 255 characters; trimmed and lowercased. Used for contributor attribution, never as proof of ownership. Ignored for session attribution. |
-| `submitterName` | Required for partners: nonempty, at most 255 characters after trimming. Used when creating a contributor. |
-| `qrContent` | Optional client-decoded content. Session requests can use it if server decoding fails. Partners must supply a server-readable QR image; otherwise receive `422`, `code: "unreadable_qr"`. |
-| `sourceUrl` | Optional source reference; trimmed. |
-| `address` | Optional address; trimmed. Missing addresses may be reverse geocoded. |
-| `lat`, `lon` | Optional coordinates; supply both as finite numbers. Latitude must be between -90 and 90, longitude between -180 and 180. Missing coordinates may be geocoded. |
+| Field            | Contract                                                                                                                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`           | Required, nonempty institution name; trimmed.                                                                                                                                             |
+| `category`       | Required: `masjid`, `surau`, `tahfiz`, `kebajikan`, or `lain-lain`.                                                                                                                       |
+| `state`          | Required Malaysian state/federal territory from the list below.                                                                                                                           |
+| `city`           | Required, nonempty; trimmed.                                                                                                                                                              |
+| `qrImage`        | Required nonempty image file, MIME type starting with `image/`, at most 5 MiB.                                                                                                            |
+| `submitterEmail` | Required for partners: valid email, at most 255 characters; trimmed and lowercased. Used for contributor attribution, never as proof of ownership. Ignored for session attribution.       |
+| `submitterName`  | Required for partners: nonempty, at most 255 characters after trimming. Used when creating a contributor.                                                                                 |
+| `qrContent`      | Optional client-decoded content. Session requests can use it if server decoding fails. Partners must supply a server-readable QR image; otherwise receive `422`, `code: "unreadable_qr"`. |
+| `sourceUrl`      | Optional source reference; trimmed.                                                                                                                                                       |
+| `address`        | Optional address; trimmed. Missing addresses may be reverse geocoded.                                                                                                                     |
+| `lat`, `lon`     | Optional coordinates; supply both as finite numbers. Latitude must be between -90 and 90, longitude between -180 and 180. Missing coordinates may be geocoded.                            |
 
 Accepted states: `Johor`, `Kedah`, `Kelantan`, `Melaka`, `Negeri Sembilan`,
 `Pahang`, `Perak`, `Perlis`, `Pulau Pinang`, `Sabah`, `Sarawak`, `Selangor`,
@@ -56,15 +56,15 @@ An approved match includes its public name and canonical URL:
 
 ```json
 {
-  "status": "error",
-  "code": "duplicate_qr",
-  "message": "This QR code already exists in the system.",
-  "existingInstitution": {
-    "id": 42,
-    "name": "Masjid Amanah",
-    "status": "approved",
-    "url": "https://sedekah.je/masjid/masjid-amanah"
-  }
+	"status": "error",
+	"code": "duplicate_qr",
+	"message": "This QR code already exists in the system.",
+	"existingInstitution": {
+		"id": 42,
+		"name": "Masjid Amanah",
+		"status": "approved",
+		"url": "https://sedekah.je/masjid/masjid-amanah"
+	}
 }
 ```
 
@@ -72,10 +72,10 @@ A pending match owned by the authenticated caller includes only its ID and statu
 
 ```json
 {
-  "status": "error",
-  "code": "duplicate_qr",
-  "message": "This QR code already exists in the system.",
-  "existingInstitution": { "id": 43, "status": "pending" }
+	"status": "error",
+	"code": "duplicate_qr",
+	"message": "This QR code already exists in the system.",
+	"existingInstitution": { "id": 43, "status": "pending" }
 }
 ```
 
@@ -88,9 +88,9 @@ return the generic response:
 
 ```json
 {
-  "status": "error",
-  "code": "duplicate_qr",
-  "message": "This QR code already exists in the system."
+	"status": "error",
+	"code": "duplicate_qr",
+	"message": "This QR code already exists in the system."
 }
 ```
 

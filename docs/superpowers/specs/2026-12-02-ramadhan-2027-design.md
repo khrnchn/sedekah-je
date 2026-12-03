@@ -33,11 +33,11 @@ November redesign.
 
 ## Approaches
 
-| | Approach | Decision |
-|---|---|---|
-| A | Reuse Mosque Quest data. Small location-gated block that links to `/quest`. | Picked |
-| B | Inline list of missing masjid with submit buttons on `/ramadhan`. | Rejected, duplicates Quest |
-| C | Admin export for social and outreach. | Later, only if wanted |
+|     | Approach                                                                    | Decision                   |
+| --- | --------------------------------------------------------------------------- | -------------------------- |
+| A   | Reuse Mosque Quest data. Small location-gated block that links to `/quest`. | Picked                     |
+| B   | Inline list of missing masjid with submit buttons on `/ramadhan`.           | Rejected, duplicates Quest |
+| C   | Admin export for social and outreach.                                       | Later, only if wanted      |
 
 ## Work
 

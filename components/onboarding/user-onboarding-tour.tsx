@@ -1,6 +1,8 @@
 "use client";
 
 import { type Driver, driver } from "driver.js";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -19,8 +21,6 @@ import {
 import type { TourSnapshot } from "@/lib/onboarding-tour/types";
 import "driver.js/dist/driver.css";
 import "./onboarding-tour.css";
-import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
 
 const ELIGIBLE_PATHS = new Set<string>(TOUR_ROUTES);
 

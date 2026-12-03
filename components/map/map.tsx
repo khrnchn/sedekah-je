@@ -8,6 +8,7 @@ import "leaflet.locatecontrol/dist/L.Control.Locate.min.css";
 import "leaflet.locatecontrol";
 import "leaflet.fullscreen/Control.FullScreen.css";
 import "leaflet.fullscreen";
+
 import { createLeafletContext, LeafletProvider } from "@react-leaflet/core";
 import L, { Icon, type LatLngExpression } from "leaflet";
 import { useRouter } from "next/navigation";

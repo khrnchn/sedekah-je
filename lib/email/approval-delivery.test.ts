@@ -231,9 +231,8 @@ localTest(
 localTest(
 	"webhook route rejects forged delivery and accepts a real signed callback",
 	async () => {
-		const { POST } = await import(
-			"@/app/api/integrations/mailersend/webhook/route"
-		);
+		const { POST } =
+			await import("@/app/api/integrations/mailersend/webhook/route");
 		const id = await seed();
 		const messageId = randomUUID();
 		await sendTrackedApprovalEmail(id, async () => ({ ok: true, messageId }));

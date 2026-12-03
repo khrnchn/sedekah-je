@@ -396,7 +396,9 @@ export default async function RamadhanWrappedPage({ searchParams }: Props) {
 							{strongestDay && (
 								<>
 									{" "}
-									The busiest day was <Strong>{strongestDay.label}</Strong> with{" "}
+									The busiest day was <Strong>
+										{strongestDay.label}
+									</Strong> with{" "}
 									<Strong>{formatNumber(strongestDay.submissions)}</Strong>{" "}
 									submissions.
 								</>

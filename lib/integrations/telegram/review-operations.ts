@@ -47,12 +47,12 @@ export async function findReviewDuplicates(
 			row.qrContent?.trim() && row.qrContent === other.qrContent
 				? "exact_payload"
 				: row.state === other.state &&
-						similarInstitutionNames(row.name, other.name)
+					  similarInstitutionNames(row.name, other.name)
 					? "similar_name"
 					: row.coords &&
-							other.coords &&
-							other.status === "approved" &&
-							metres(row.coords, other.coords) <= 300
+						  other.coords &&
+						  other.status === "approved" &&
+						  metres(row.coords, other.coords) <= 300
 						? "nearby"
 						: null;
 		return reason

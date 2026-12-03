@@ -1572,12 +1572,12 @@
 
 /* Headings follow the site type: heavy weight, tight tracking. */
 .quest-surface
-:is(
-	.quest-title h1,
-	.quest-board-heading h2,
-	.quest-detail h2,
-	.quest-overview h2
-),
+	:is(
+		.quest-title h1,
+		.quest-board-heading h2,
+		.quest-detail h2,
+		.quest-overview h2
+	),
 .quest-portal :is(h2, h3) {
 	font-weight: 800;
 	letter-spacing: -0.025em;

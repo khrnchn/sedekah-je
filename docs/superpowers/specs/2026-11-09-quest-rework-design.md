@@ -56,11 +56,11 @@ they unlocked.
 
 ## Status model
 
-| Status | Condition | Public display | Can submit |
-|---|---|---|---|
-| Missing | not linked, no pending attempts | open target | yes |
-| In review | not linked, 1+ pending attempts | "N submissions in review. You can still submit." | yes |
-| Has QR | linked to an approved listing | QR, payment type, "Added by {name}" | no |
+| Status    | Condition                       | Public display                                   | Can submit |
+| --------- | ------------------------------- | ------------------------------------------------ | ---------- |
+| Missing   | not linked, no pending attempts | open target                                      | yes        |
+| In review | not linked, 1+ pending attempts | "N submissions in review. You can still submit." | yes        |
+| Has QR    | linked to an approved listing   | QR, payment type, "Added by {name}"              | no         |
 
 - Pending attempts show a count only, never the submitter name.
 - Rejected attempts stop counting. The mosque falls back to Missing or In
@@ -76,15 +76,15 @@ or an attempt that points at a listing that already exists.
 
 New table `quest_attempts`:
 
-| Column | Notes |
-|---|---|
-| `id` | serial |
-| `quest_mosque_id` | FK, indexed |
-| `user_id` | FK to users, the hunter |
-| `institution_id` | FK. A new pending institution, or an existing approved listing |
-| `kind` | `new` or `existing` (tuple constant, not a PG enum) |
-| `status` | `pending`, `approved`, `rejected` |
-| timestamps | |
+| Column            | Notes                                                          |
+| ----------------- | -------------------------------------------------------------- |
+| `id`              | serial                                                         |
+| `quest_mosque_id` | FK, indexed                                                    |
+| `user_id`         | FK to users, the hunter                                        |
+| `institution_id`  | FK. A new pending institution, or an existing approved listing |
+| `kind`            | `new` or `existing` (tuple constant, not a PG enum)            |
+| `status`          | `pending`, `approved`, `rejected`                              |
+| timestamps        |                                                                |
 
 - `quest_mosques.institution_id` keeps meaning "the approved listing for this
   mosque". It is written only when an attempt is approved.
