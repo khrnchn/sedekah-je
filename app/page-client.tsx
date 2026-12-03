@@ -81,6 +81,7 @@ export function PageClient({
 	/** Reset when any filter is applied so clearing filters can trigger auto-locate again. */
 	const autoLocateEligibleRef = useRef(false);
 	const locationRequestId = useRef(0);
+	const latestPermissionResultId = useRef(0);
 
 	const [isLocating, setIsLocating] = useState(false);
 	const [locationError, setLocationError] = useState<string | null>(null);
@@ -300,12 +301,15 @@ export function PageClient({
 
 			navigator.geolocation.getCurrentPosition(
 				(p) => {
-					if (requestId !== locationRequestId.current) return;
-					try {
-						sessionStorage.removeItem(GEO_SKIP_AUTO_SESSION_KEY);
-					} catch {
-						/* private / blocked storage */
+					if (requestId > latestPermissionResultId.current) {
+						latestPermissionResultId.current = requestId;
+						try {
+							sessionStorage.removeItem(GEO_SKIP_AUTO_SESSION_KEY);
+						} catch {
+							/* private / blocked storage */
+						}
 					}
+					if (requestId !== locationRequestId.current) return;
 					const coordinate = {
 						latitude: p.coords.latitude,
 						longitude: p.coords.longitude,
@@ -315,15 +319,21 @@ export function PageClient({
 					});
 				},
 				(err) => {
-					if (requestId !== locationRequestId.current) return;
-					setIsLocating(false);
-					if (err.code === err.PERMISSION_DENIED) {
+					// Permission results survive filter resets, but older results cannot
+					// overwrite a newer permission result.
+					if (
+						err.code === err.PERMISSION_DENIED &&
+						requestId > latestPermissionResultId.current
+					) {
+						latestPermissionResultId.current = requestId;
 						try {
 							sessionStorage.setItem(GEO_SKIP_AUTO_SESSION_KEY, "1");
 						} catch {
 							/* private / blocked storage */
 						}
 					}
+					if (requestId !== locationRequestId.current) return;
+					setIsLocating(false);
 					// The automatic lookup fails quietly; only a tap on the locate button reports errors.
 					if (fromAuto) return;
 					if (err.code === err.PERMISSION_DENIED) {
