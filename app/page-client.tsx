@@ -80,6 +80,7 @@ export function PageClient({
 }: Props) {
 	/** Reset when any filter is applied so clearing filters can trigger auto-locate again. */
 	const autoLocateEligibleRef = useRef(false);
+	const locationRequestId = useRef(0);
 
 	const [isLocating, setIsLocating] = useState(false);
 	const [locationError, setLocationError] = useState<string | null>(null);
@@ -87,10 +88,13 @@ export function PageClient({
 		(NormalizedInstitution & { distanceToCurrentUserInMeter: number }) | null
 	>(null);
 
-	const resetClosestInstitution = useCallback(
-		() => setClosestInstitution(null),
-		[],
-	);
+	const resetClosestInstitution = useCallback(() => {
+		locationRequestId.current += 1;
+		autoLocateEligibleRef.current = false;
+		setClosestInstitution(null);
+		setIsLocating(false);
+		setLocationError(null);
+	}, []);
 	const {
 		filters,
 		matchesInitialFilters,
@@ -227,9 +231,11 @@ export function PageClient({
 		],
 	);
 
+	const refetchMarkers = markersQuery.refetch;
 	const resolveClosestInstitution = useCallback(
-		async (coordinate: GeolibInputCoordinates) => {
-			const result = await markersQuery.refetch();
+		async (coordinate: GeolibInputCoordinates, requestId: number) => {
+			const result = await refetchMarkers();
+			if (requestId !== locationRequestId.current) return;
 			if (!result.data) {
 				setLocationError("Data peta tidak dapat dimuatkan. Cuba sekali lagi.");
 				return;
@@ -272,7 +278,7 @@ export function PageClient({
 				distanceToCurrentUserInMeter: number;
 			});
 		},
-		[markersQuery, adaptInstitutions],
+		[refetchMarkers, adaptInstitutions],
 	);
 
 	const toggleMap = useCallback(() => {
@@ -282,6 +288,7 @@ export function PageClient({
 	const getLocation = useCallback(
 		(opts?: { fromAuto?: boolean }) => {
 			const fromAuto = opts?.fromAuto ?? false;
+			const requestId = ++locationRequestId.current;
 
 			if (!("geolocation" in navigator)) {
 				setLocationError("Lokasi tidak disokong oleh pelayar ini.");
@@ -293,17 +300,24 @@ export function PageClient({
 
 			navigator.geolocation.getCurrentPosition(
 				(p) => {
+					if (requestId !== locationRequestId.current) return;
+					try {
+						sessionStorage.removeItem(GEO_SKIP_AUTO_SESSION_KEY);
+					} catch {
+						/* private / blocked storage */
+					}
 					const coordinate = {
 						latitude: p.coords.latitude,
 						longitude: p.coords.longitude,
 					};
-					void resolveClosestInstitution(coordinate).finally(() => {
-						setIsLocating(false);
+					void resolveClosestInstitution(coordinate, requestId).finally(() => {
+						if (requestId === locationRequestId.current) setIsLocating(false);
 					});
 				},
 				(err) => {
+					if (requestId !== locationRequestId.current) return;
 					setIsLocating(false);
-					if (err.code === err.PERMISSION_DENIED && fromAuto) {
+					if (err.code === err.PERMISSION_DENIED) {
 						try {
 							sessionStorage.setItem(GEO_SKIP_AUTO_SESSION_KEY, "1");
 						} catch {
@@ -351,33 +365,15 @@ export function PageClient({
 		try {
 			if (sessionStorage.getItem(GEO_SKIP_AUTO_SESSION_KEY)) return;
 		} catch {
-			return;
+			/* Storage may be unavailable; still allow geolocation. */
 		}
 
 		if (autoLocateEligibleRef.current) return;
 		autoLocateEligibleRef.current = true;
 
-		// Never prompt on first paint: only auto-locate when the browser already
-		// has permission. Tapping the locate button still asks when needed.
-		let cancelled = false;
-		const autoLocate = async () => {
-			if (!("permissions" in navigator)) return;
-			try {
-				const permission = await navigator.permissions.query({
-					name: "geolocation",
-				});
-				if (permission.state !== "granted" || cancelled) return;
-			} catch {
-				return;
-			}
-			getLocation({ fromAuto: true });
-		};
-
-		void autoLocate();
-
-		return () => {
-			cancelled = true;
-		};
+		// Let the browser reuse its saved permission or prompt when needed.
+		// Start synchronously so a query re-render cannot cancel the lookup.
+		getLocation({ fromAuto: true });
 	}, [committedQuery, selectedCategories, selectedState, getLocation]);
 
 	useEffect(() => {
