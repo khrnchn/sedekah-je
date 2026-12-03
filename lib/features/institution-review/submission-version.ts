@@ -24,12 +24,6 @@ export type SubmissionVersionRecord = {
 	sourceUrl: string | null;
 };
 
-export const STALE_SUBMISSION_MESSAGE =
-	"Submission changed since it was loaded. Reload to see the latest version.";
-
-export const STALE_SUBMISSION_MESSAGE_MS =
-	"Submission ini telah berubah sejak dibuka. Sila muat semula untuk melihat versi terkini.";
-
 function normalizedSocialMedia(
 	socialMedia: SubmissionVersionRecord["socialMedia"],
 ) {

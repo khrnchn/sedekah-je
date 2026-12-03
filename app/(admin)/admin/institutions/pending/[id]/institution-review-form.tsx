@@ -59,7 +59,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Institution } from "@/db/institutions";
 import { env } from "@/env";
 import { formatFullDate, formatTime } from "@/lib/date-utils";
-import { STALE_SUBMISSION_MESSAGE } from "@/lib/features/institution-review/submission-version";
+import { STALE_SUBMISSION_MESSAGE } from "@/lib/features/institution-review/submission-version-messages";
 import { normalizeInstitutionCategory } from "@/lib/institution-categories";
 import {
 	categories as CATEGORY_OPTIONS,

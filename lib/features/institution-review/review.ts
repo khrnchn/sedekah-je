@@ -13,10 +13,8 @@ import {
 	createInstitutionReviewModule,
 	type InstitutionReviewDecision,
 } from "@/lib/features/institution-review/review-core";
-import {
-	STALE_SUBMISSION_MESSAGE,
-	submissionVersion,
-} from "@/lib/features/institution-review/submission-version";
+import { submissionVersion } from "@/lib/features/institution-review/submission-version";
+import { STALE_SUBMISSION_MESSAGE } from "@/lib/features/institution-review/submission-version-messages";
 import { syncQuestForInstitutions } from "@/lib/features/quest/sync";
 import {
 	appendReviewHistory,

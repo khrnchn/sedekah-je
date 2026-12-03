@@ -32,7 +32,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/hooks/use-auth";
 import { type DuitNowPrefill, readDuitNowPrefill } from "@/lib/duitnow-prefill";
-import { STALE_SUBMISSION_MESSAGE_MS } from "@/lib/features/institution-review/submission-version";
+import { STALE_SUBMISSION_MESSAGE_MS } from "@/lib/features/institution-review/submission-version-messages";
 import { validateAndCompressImage } from "@/lib/image-utils";
 import {
 	categories as CATEGORY_OPTIONS,

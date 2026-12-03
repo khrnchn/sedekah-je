@@ -8,10 +8,8 @@ import { requireAdminSession } from "@/lib/auth-helpers";
 import { sendTrackedApprovalEmail } from "@/lib/email/approval-delivery";
 import { reviewPendingInstitution } from "@/lib/features/institution-review/review";
 import { assertActiveAdminReviewer } from "@/lib/features/institution-review/review-core";
-import {
-	STALE_SUBMISSION_MESSAGE,
-	submissionVersion,
-} from "@/lib/features/institution-review/submission-version";
+import { submissionVersion } from "@/lib/features/institution-review/submission-version";
+import { STALE_SUBMISSION_MESSAGE } from "@/lib/features/institution-review/submission-version-messages";
 import { syncQuestForInstitutions } from "@/lib/features/quest/sync";
 import { normalizeInstitutionCategory } from "@/lib/institution-categories";
 import { reverseGeocodeInstitution } from "@/lib/integrations/geocode";
