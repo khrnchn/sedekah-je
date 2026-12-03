@@ -1,11 +1,13 @@
 "use client";
 
+import { motion, useReducedMotion } from "framer-motion";
 import {
 	Code2,
 	Copy,
 	DownloadIcon,
 	Eye,
 	Loader2,
+	Maximize2,
 	Share2,
 	User,
 } from "lucide-react";
@@ -38,6 +40,7 @@ import {
 import { capitalizeWords, cn, slugify } from "@/lib/utils";
 import { ClaimModal } from "./claim-modal";
 import { EmbedDialog } from "./embed-dialog";
+import { FullscreenQrDialog } from "./fullscreen-qr-dialog";
 import QrCodeDisplay from "./qr-code-display";
 import { ReportQrButton } from "./report-qr-button";
 import { SaveInstitutionButton } from "./save-button";
@@ -53,12 +56,24 @@ const paymentLogos = {
 	},
 } as const;
 
+const qrLayoutTransition = {
+	layout: { duration: 0.22, ease: "easeOut" as const },
+};
+
 type Props = {
 	institution: Institution;
 	/** Heading level differs: the desktop pane sits under the page h1, the sheet is its own dialog. */
 	titleAs?: "h1" | "h2" | "h3";
 	/** Hide the "Butiran" action when already on the institution page. */
 	hideDetailsLink?: boolean;
+	/** Render the full-screen QR above this panel (for example, over a mobile sheet). */
+	onRequestFullscreen?: () => void;
+	/**
+	 * Shared layout id between this panel's QR and the full-screen QR. Set it
+	 * when the dialog lives outside this panel (the mobile sheet), otherwise the
+	 * panel generates one per institution.
+	 */
+	qrLayoutId?: string;
 	className?: string;
 };
 
@@ -66,6 +81,8 @@ export function InstitutionQrPanel({
 	institution,
 	titleAs: Title = "h2",
 	hideDetailsLink = false,
+	onRequestFullscreen,
+	qrLayoutId,
 	className,
 }: Props) {
 	const { id, name, slug, category, city, state, qrImage, qrContent } =
@@ -76,12 +93,16 @@ export function InstitutionQrPanel({
 	const [isCheckingClaim, setIsCheckingClaim] = useState(false);
 	const [showClaimModal, setShowClaimModal] = useState(false);
 	const [showEmbedDialog, setShowEmbedDialog] = useState(false);
+	const [showFullscreenQr, setShowFullscreenQr] = useState(false);
 	const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
 
 	const displayName = capitalizeWords(name);
 	const resolvedSlug = slug ?? slugify(name);
 	const normalizedCategory = normalizeInstitutionCategory(category);
 	const href = `/${normalizedCategory}/${resolvedSlug}`;
+	const reduceMotion = useReducedMotion();
+	const resolvedQrLayoutId = qrLayoutId ?? `institution-qr-${id}`;
+	const sharedQrLayoutId = reduceMotion ? undefined : resolvedQrLayoutId;
 
 	const getQrCanvas = () =>
 		renderQrCanvas({
@@ -118,6 +139,11 @@ export function InstitutionQrPanel({
 				},
 			);
 		}
+	};
+
+	const handleFullscreenOpen = () => {
+		if (onRequestFullscreen) onRequestFullscreen();
+		else setShowFullscreenQr(true);
 	};
 
 	const handleClaimClick = async () => {
@@ -172,7 +198,12 @@ export function InstitutionQrPanel({
 				{capitalizeWords(state)}
 			</p>
 
-			<div ref={qrRef} className="mx-auto mt-4 w-full max-w-[300px]">
+			<motion.div
+				ref={qrRef}
+				layoutId={sharedQrLayoutId}
+				transition={qrLayoutTransition}
+				className="mx-auto mt-4 w-full max-w-[300px]"
+			>
 				{qrContent ? (
 					<QrCodeDisplay
 						decorative
@@ -190,7 +221,22 @@ export function InstitutionQrPanel({
 						className="aspect-square w-full rounded-xl object-cover object-top"
 					/>
 				)}
-			</div>
+			</motion.div>
+
+			{qrContent && (
+				<div className="mt-2 flex justify-center">
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						onClick={handleFullscreenOpen}
+						className="h-8 gap-1.5 text-xs text-muted-foreground"
+					>
+						<Maximize2 className="size-3.5" aria-hidden />
+						Besarkan QR
+					</Button>
+				</div>
+			)}
 
 			{supportedPayment.length > 0 && (
 				<p className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -345,6 +391,19 @@ export function InstitutionQrPanel({
 				open={showEmbedDialog}
 				onOpenChange={setShowEmbedDialog}
 			/>
+			{qrContent && !onRequestFullscreen && (
+				<FullscreenQrDialog
+					open={showFullscreenQr}
+					onOpenChange={setShowFullscreenQr}
+					name={name}
+					category={category}
+					city={city}
+					state={state}
+					qrContent={qrContent}
+					supportedPayment={supportedPayment}
+					qrLayoutId={resolvedQrLayoutId}
+				/>
+			)}
 		</div>
 	);
 }

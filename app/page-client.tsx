@@ -17,6 +17,7 @@ import {
 } from "react";
 import type { Institution as OldInstitution } from "@/app/types/institutions";
 import FilterState from "@/components/filter-state";
+import { FullscreenQrDialog } from "@/components/institution/fullscreen-qr-dialog";
 import { InstitutionQrPanel } from "@/components/institution/institution-qr-panel";
 import QrCodeDisplay from "@/components/institution/qr-code-display";
 import CollapsibleCustomMap from "@/components/map/custom-map";
@@ -120,6 +121,7 @@ export function PageClient({
 	const [sheetInstitution, setSheetInstitution] =
 		useState<NormalizedInstitution | null>(null);
 	const [isSheetOpen, setIsSheetOpen] = useState(false);
+	const [isQrFullscreenOpen, setIsQrFullscreenOpen] = useState(false);
 
 	const adaptInstitutions = useCallback((items: PublicInstitution[]) => {
 		return items.map((inst) => ({
@@ -563,6 +565,12 @@ export function PageClient({
 		adaptedInstitutions[0] ??
 		null;
 
+	// The mobile sheet renders outside the page-level dialog, so both sides need
+	// the same shared layout id for the QR expand animation.
+	const sheetQrLayoutId = sheetInstitution
+		? `institution-qr-sheet-${sheetInstitution.id}`
+		: undefined;
+
 	const openInstitution = (institution: NormalizedInstitution) => {
 		// Desktop shows the QR in the side pane; smaller screens open a bottom sheet.
 		if (window.matchMedia("(min-width: 1024px)").matches) {
@@ -866,8 +874,23 @@ export function PageClient({
 				</aside>
 			</div>
 
-			<Drawer open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-				<DrawerContent className="max-h-[92svh]">
+			<Drawer
+				open={isSheetOpen}
+				onOpenChange={(open) => {
+					setIsSheetOpen(open);
+					if (!open) setIsQrFullscreenOpen(false);
+				}}
+			>
+				<DrawerContent
+					className="max-h-[92svh]"
+					// The full-screen QR sits above this sheet. Radix would otherwise close
+					// both layers on Escape, so close the QR and keep the sheet open.
+					onEscapeKeyDown={(event) => {
+						if (!isQrFullscreenOpen) return;
+						event.preventDefault();
+						setIsQrFullscreenOpen(false);
+					}}
+				>
 					<DrawerTitle className="sr-only">
 						{sheetInstitution
 							? `Kod QR ${capitalizeWords(sheetInstitution.name)}`
@@ -882,12 +905,28 @@ export function PageClient({
 								key={sheetInstitution.id}
 								institution={sheetInstitution}
 								titleAs="h3"
+								onRequestFullscreen={() => setIsQrFullscreenOpen(true)}
+								qrLayoutId={sheetQrLayoutId}
 								className="mx-auto max-w-md"
 							/>
 						)}
 					</div>
 				</DrawerContent>
 			</Drawer>
+
+			{sheetInstitution?.qrContent && (
+				<FullscreenQrDialog
+					open={isQrFullscreenOpen}
+					onOpenChange={setIsQrFullscreenOpen}
+					name={sheetInstitution.name}
+					category={sheetInstitution.category}
+					city={sheetInstitution.city}
+					state={sheetInstitution.state}
+					qrContent={sheetInstitution.qrContent}
+					supportedPayment={sheetInstitution.supportedPayment}
+					qrLayoutId={sheetQrLayoutId}
+				/>
+			)}
 
 			<ScrollToTopButton />
 
