@@ -3,7 +3,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Share2, X } from "lucide-react";
-import { useRef } from "react";
+import { type RefObject, useRef } from "react";
 import { toast } from "sonner";
 import type { PaymentOption } from "@/app/types/institutions";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import QrCodeDisplay from "./qr-code-display";
 type Props = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	openerRef: RefObject<HTMLButtonElement | null>;
 	name: string;
 	slug?: string;
 	category: string;
@@ -44,6 +45,7 @@ const layoutTransition = {
 export function FullscreenQrDialog({
 	open,
 	onOpenChange,
+	openerRef,
 	name,
 	slug,
 	category,
@@ -113,7 +115,17 @@ export function FullscreenQrDialog({
 								/>
 							</DialogPrimitive.Overlay>
 
-							<DialogPrimitive.Content forceMount asChild>
+							<DialogPrimitive.Content
+								forceMount
+								asChild
+								onCloseAutoFocus={(event) => {
+									// The opener is outside this Radix dialog tree.
+									const opener = openerRef.current;
+									if (!opener?.isConnected) return;
+									event.preventDefault();
+									opener.focus({ preventScroll: true });
+								}}
+							>
 								<motion.div
 									layoutScroll
 									className="pointer-events-auto relative flex max-h-[100svh] w-full max-w-[min(100vw,38rem)] flex-col overflow-y-auto rounded-none border-0 bg-transparent p-0 shadow-none sm:rounded-2xl"

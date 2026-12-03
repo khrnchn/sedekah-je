@@ -122,6 +122,7 @@ export function PageClient({
 		useState<NormalizedInstitution | null>(null);
 	const [isSheetOpen, setIsSheetOpen] = useState(false);
 	const [isQrFullscreenOpen, setIsQrFullscreenOpen] = useState(false);
+	const fullscreenOpenerRef = useRef<HTMLButtonElement>(null);
 
 	const adaptInstitutions = useCallback((items: PublicInstitution[]) => {
 		return items.map((inst) => ({
@@ -908,7 +909,10 @@ export function PageClient({
 								key={sheetInstitution.id}
 								institution={sheetInstitution}
 								titleAs="h3"
-								onRequestFullscreen={() => setIsQrFullscreenOpen(true)}
+								onRequestFullscreen={(opener) => {
+									fullscreenOpenerRef.current = opener;
+									setIsQrFullscreenOpen(true);
+								}}
 								qrLayoutId={sheetQrLayoutId}
 								className="mx-auto max-w-md"
 							/>
@@ -921,6 +925,7 @@ export function PageClient({
 				<FullscreenQrDialog
 					open={isQrFullscreenOpen}
 					onOpenChange={setIsQrFullscreenOpen}
+					openerRef={fullscreenOpenerRef}
 					name={sheetInstitution.name}
 					slug={sheetInstitution.slug}
 					category={sheetInstitution.category}
