@@ -94,35 +94,34 @@ function ContributionItem({
 	const isRejected = contribution.status === "rejected";
 	const categoryLabel = getInstitutionCategoryLabel(contribution.type);
 	const statusLabel = STATUS_LABELS[contribution.status] ?? contribution.status;
+	const statusBadge = (
+		<Badge
+			variant="secondary"
+			className={cn("shrink-0 text-xs", getStatusColor(contribution.status))}
+		>
+			{statusLabel}
+		</Badge>
+	);
+
 	const content = (
 		<>
-			<div className="flex items-start gap-3 md:flex-1">
-				<div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+			<div className="flex min-w-0 flex-1 items-start gap-3">
+				<div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted md:mt-0">
 					{getStatusIcon(contribution.status)}
 				</div>
 				<div className="min-w-0 flex-1">
-					<div className="flex items-start justify-between gap-2">
-						<div className="min-w-0">
-							<div className="break-words text-sm font-semibold leading-snug md:text-base">
-								{contribution.name}
-							</div>
-							<div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground md:text-sm">
-								<span>{formatDateOnly(contribution.date)}</span>
-								<span className="md:hidden" aria-hidden="true">
-									·
-								</span>
-								<span className="md:hidden">{categoryLabel}</span>
-							</div>
+					<div className="flex items-start justify-between gap-2 md:block">
+						<div className="min-w-0 break-words text-sm font-semibold leading-snug md:text-base">
+							{contribution.name}
 						</div>
-						<Badge
-							variant="secondary"
-							className={cn(
-								"shrink-0 text-xs",
-								getStatusColor(contribution.status),
-							)}
-						>
-							{statusLabel}
-						</Badge>
+						<div className="md:hidden">{statusBadge}</div>
+					</div>
+					<div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground md:text-sm">
+						<span>{formatDateOnly(contribution.date)}</span>
+						<span className="md:hidden" aria-hidden="true">
+							·
+						</span>
+						<span className="md:hidden">{categoryLabel}</span>
 					</div>
 					{isRejected && contribution.adminNotes?.trim() && (
 						<p className="mt-2 break-words rounded-md bg-muted/60 px-2 py-1.5 text-xs text-muted-foreground">
@@ -131,14 +130,15 @@ function ContributionItem({
 					)}
 				</div>
 			</div>
-			<div className="mt-3 flex min-h-9 items-center justify-between gap-2 md:mt-0 md:min-h-0 md:shrink-0">
+			<div className="mt-3 flex min-h-9 items-center justify-end gap-2 md:mt-0 md:min-h-0 md:shrink-0 md:gap-3">
 				<div className="hidden items-center gap-2 md:flex">
+					{statusBadge}
 					<Badge variant="secondary" className="text-xs">
 						{categoryLabel}
 					</Badge>
 				</div>
 				{isApproved && (
-					<span className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-primary md:text-sm">
+					<span className="inline-flex items-center gap-1 text-xs font-medium text-primary md:text-sm">
 						Lihat QR
 						<ChevronRight className="size-4" aria-hidden="true" />
 					</span>
@@ -148,7 +148,7 @@ function ContributionItem({
 						type="button"
 						variant="outline"
 						size="sm"
-						className="ml-auto h-9 shrink-0 gap-1.5 px-3"
+						className="h-9 shrink-0 gap-1.5 px-3"
 						onClick={() => onViewPending(contribution.id)}
 					>
 						<Eye className="h-4 w-4" />
@@ -160,7 +160,7 @@ function ContributionItem({
 						type="button"
 						variant="outline"
 						size="sm"
-						className="ml-auto h-9 shrink-0 gap-1.5 px-3"
+						className="h-9 shrink-0 gap-1.5 px-3"
 						onClick={() => onEditRejected(contribution.id)}
 						data-tour="mycontrib-edit-rejected"
 					>
@@ -243,10 +243,10 @@ export function ContributionList({
 					</div>
 				) : (
 					<Tabs defaultValue={defaultTab} className="w-full">
-						<div className="w-full overflow-x-auto -mx-1 px-1">
+						<div className="-mx-1 w-full overflow-x-auto px-1 md:mx-0 md:px-0">
 							<TabsList
 								data-tour="mycontrib-status-tabs"
-								className="h-10 w-max min-w-full"
+								className="grid h-10 w-full grid-cols-3 md:inline-flex md:w-auto"
 							>
 								{STATUS_TABS.map((tab) => (
 									<TabsTrigger
@@ -260,7 +260,7 @@ export function ContributionList({
 										className="group gap-1.5"
 									>
 										{tab.label}
-										<span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground group-data-[state=active]:bg-background">
+										<span className="rounded-full bg-foreground/10 px-1.5 py-0.5 text-[10px] leading-none tabular-nums text-muted-foreground">
 											{statusCounts[tab.value]}
 										</span>
 									</TabsTrigger>
