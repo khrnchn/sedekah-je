@@ -11,6 +11,7 @@ import {
 	invalidateReviewEvidence,
 	resolvePendingEditLocation,
 } from "@/lib/features/institution-review/pending-edit";
+import { prepareSubmissionQr } from "@/lib/features/institution-review/submission-qr";
 import { submissionVersion } from "@/lib/features/institution-review/submission-version";
 import { syncQuestForInstitutions } from "@/lib/features/quest/sync";
 import type { categories, states } from "@/lib/institution-constants";
@@ -22,7 +23,6 @@ import {
 import { r2Storage } from "@/lib/integrations/r2-client";
 import { logRejectedInstitutionUpdate } from "@/lib/integrations/telegram";
 import { refreshInstitutionReviewCard } from "@/lib/integrations/telegram/review-bot";
-import { decodeQrFromBuffer } from "@/lib/qr-decode";
 import { isToyyibpay } from "@/lib/qr-utils";
 import { findDuplicateQr } from "@/lib/queries/institution-duplicate";
 import { getUserById } from "@/lib/queries/users";
@@ -143,36 +143,18 @@ export async function updateRejectedInstitution(
 
 	let qrImageUrl: string | undefined = existing.qrImage ?? undefined;
 	let qrContent: string | null = existing.qrContent;
-	const qrImageFile = formData.get("qrImage") as File | null;
+	const qrImageFile = formData.get("qrImage");
 
-	if (qrImageFile && qrImageFile.size > 0) {
-		const maxSizeBytes = 5 * 1024 * 1024; // 5MB
-		if (qrImageFile.size > maxSizeBytes) {
-			return {
-				status: "error",
-				errors: {
-					qrImage: ["Saiz fail imej terlalu besar. Had maksimum adalah 5MB."],
-				},
-			};
+	if (qrImageFile instanceof File && qrImageFile.size > 0) {
+		const qr = await prepareSubmissionQr(
+			qrImageFile,
+			formData.get("qrContent"),
+		);
+		if (qr.kind === "invalid") {
+			return { status: "error", errors: { qrImage: [qr.message] } };
 		}
-
-		if (!qrImageFile.type.startsWith("image/")) {
-			return {
-				status: "error",
-				errors: { qrImage: ["Fail yang dimuat naik mestilah imej."] },
-			};
-		}
-
-		const buffer = Buffer.from(await qrImageFile.arrayBuffer());
-
-		// Same order as the submit path: decode on the server, check duplicates,
-		// then upload. The client value is only a fallback for images sharp can't decode.
-		const clientQrContent = formData.get("qrContent");
-		qrContent =
-			(await decodeQrFromBuffer(buffer)) ??
-			(typeof clientQrContent === "string" && clientQrContent.trim()
-				? clientQrContent.trim()
-				: null);
+		const { buffer } = qr;
+		qrContent = qr.content;
 
 		if (qrContent) {
 			const [duplicate] = await db
@@ -467,31 +449,9 @@ export async function updatePendingInstitution(
 		qrFileEntry instanceof File && qrFileEntry.size > 0 ? qrFileEntry : null;
 
 	if (qrImageFile) {
-		const maxSizeBytes = 5 * 1024 * 1024; // 5MB
-		if (qrImageFile.size > maxSizeBytes) {
-			return {
-				status: "error",
-				errors: {
-					qrImage: ["Saiz fail imej terlalu besar. Had maksimum adalah 5MB."],
-				},
-			};
-		}
-		if (!qrImageFile.type.startsWith("image/")) {
-			return {
-				status: "error",
-				errors: { qrImage: ["Fail yang dimuat naik mestilah imej."] },
-			};
-		}
-
-		let buffer: Buffer;
+		let qr: Awaited<ReturnType<typeof prepareSubmissionQr>>;
 		try {
-			buffer = Buffer.from(await qrImageFile.arrayBuffer());
-			const clientQrContent = formData.get("qrContent");
-			qrContent =
-				(await decodeQrFromBuffer(buffer)) ??
-				(typeof clientQrContent === "string" && clientQrContent.trim()
-					? clientQrContent.trim()
-					: null);
+			qr = await prepareSubmissionQr(qrImageFile, formData.get("qrContent"));
 		} catch (error) {
 			console.error("Failed to process replacement QR:", error);
 			return {
@@ -501,6 +461,12 @@ export async function updatePendingInstitution(
 				},
 			};
 		}
+
+		if (qr.kind === "invalid") {
+			return { status: "error", errors: { qrImage: [qr.message] } };
+		}
+		const { buffer } = qr;
+		qrContent = qr.content;
 
 		if (qrContent) {
 			const duplicate = await findDuplicateQr(

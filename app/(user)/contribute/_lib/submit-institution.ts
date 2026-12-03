@@ -7,6 +7,7 @@ import { after } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { institutions } from "@/db/institutions";
+import { prepareSubmissionQr } from "@/lib/features/institution-review/submission-qr";
 import type { categories, states } from "@/lib/institution-constants";
 import {
 	geocodeInstitutionWithFallback,
@@ -16,7 +17,6 @@ import {
 import { r2Storage } from "@/lib/integrations/r2-client";
 import { logInstitutionSubmissionFailure } from "@/lib/integrations/telegram";
 import { notifyInstitutionSubmission } from "@/lib/integrations/telegram/review-bot";
-import { decodeQrFromBuffer } from "@/lib/qr-decode";
 import { isToyyibpay } from "@/lib/qr-utils";
 import {
 	type ExistingInstitution,
@@ -144,8 +144,8 @@ export async function submitInstitution(
 	}
 
 	// --- Require QR image
-	const qrImageFile = formData.get("qrImage") as File | null;
-	if (!qrImageFile || qrImageFile.size === 0) {
+	const qrImageFile = formData.get("qrImage");
+	if (!(qrImageFile instanceof File) || qrImageFile.size === 0) {
 		return {
 			status: "error",
 			errors: {
@@ -203,47 +203,10 @@ export async function submitInstitution(
 	}
 
 	// --- Handle QR image upload + server-side QR extraction
-	let qrImageUrl: string | undefined;
-	let qrContent: string | null = null;
-	let qrBuffer: Buffer | undefined;
-
+	let qrImageUrl: string;
+	let qr: Awaited<ReturnType<typeof prepareSubmissionQr>>;
 	try {
-		if (qrImageFile && qrImageFile.size > 0) {
-			// Validate file size (5MB limit)
-			const maxSizeBytes = 5 * 1024 * 1024; // 5MB
-			if (qrImageFile.size > maxSizeBytes) {
-				return {
-					status: "error",
-					errors: {
-						qrImage: ["Saiz fail imej terlalu besar. Had maksimum adalah 5MB."],
-					},
-				};
-			}
-
-			// Validate file type
-			if (!qrImageFile.type.startsWith("image/")) {
-				return {
-					status: "error",
-					errors: {
-						qrImage: ["Fail yang dimuat naik mestilah imej."],
-					},
-				};
-			}
-
-			const arrayBuffer = await qrImageFile.arrayBuffer();
-			qrBuffer = Buffer.from(arrayBuffer);
-
-			// Server-side QR extraction (more reliable than browser-side canvas decode)
-			qrContent = await decodeQrFromBuffer(qrBuffer);
-
-			// Fall back to client-provided value if server extraction fails
-			if (!qrContent) {
-				const clientQrContent = formData.get("qrContent") as string | null;
-				if (clientQrContent?.trim()) {
-					qrContent = clientQrContent.trim();
-				}
-			}
-		}
+		qr = await prepareSubmissionQr(qrImageFile, formData.get("qrContent"));
 	} catch (error) {
 		console.error("Error handling QR image processing:", error);
 
@@ -254,6 +217,11 @@ export async function submitInstitution(
 			},
 		};
 	}
+
+	if (qr.kind === "invalid") {
+		return { status: "error", errors: { qrImage: [qr.message] } };
+	}
+	const { buffer: qrBuffer, content: qrContent } = qr;
 
 	// --- Duplicate QR check (before R2 upload to avoid orphaned objects)
 	if (qrContent) {
@@ -273,41 +241,36 @@ export async function submitInstitution(
 	}
 
 	// --- Upload to R2 (only after duplicate check passes)
-	if (qrBuffer && qrImageFile) {
+	try {
+		qrImageUrl = await r2Storage.uploadFile(qrBuffer);
+	} catch (uploadError) {
+		console.error("Failed to upload QR image to R2:", uploadError);
+
+		// Log to Telegram with error details
 		try {
-			qrImageUrl = await r2Storage.uploadFile(qrBuffer);
-		} catch (uploadError) {
-			console.error("Failed to upload QR image to R2:", uploadError);
-
-			// Log to Telegram with error details
-			try {
-				await logInstitutionSubmissionFailure({
-					error:
-						uploadError instanceof Error
-							? uploadError.message
-							: String(uploadError),
-					institutionName: parsed.data.name,
-					category: parsed.data.category,
-					state: parsed.data.state,
-					city: parsed.data.city,
-					contributorName: user?.name || undefined,
-					contributorEmail: user?.email,
-					errorType: "R2 image upload failure",
-				});
-			} catch (telegramError) {
-				console.error(
-					"Failed to log upload failure to Telegram:",
-					telegramError,
-				);
-			}
-
-			return {
-				status: "error",
-				errors: {
-					qrImage: ["Gagal memuat naik imej QR. Sila cuba lagi."],
-				},
-			};
+			await logInstitutionSubmissionFailure({
+				error:
+					uploadError instanceof Error
+						? uploadError.message
+						: String(uploadError),
+				institutionName: parsed.data.name,
+				category: parsed.data.category,
+				state: parsed.data.state,
+				city: parsed.data.city,
+				contributorName: user?.name || undefined,
+				contributorEmail: user?.email,
+				errorType: "R2 image upload failure",
+			});
+		} catch (telegramError) {
+			console.error("Failed to log upload failure to Telegram:", telegramError);
 		}
+
+		return {
+			status: "error",
+			errors: {
+				qrImage: ["Gagal memuat naik imej QR. Sila cuba lagi."],
+			},
+		};
 	}
 
 	try {
