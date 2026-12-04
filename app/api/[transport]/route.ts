@@ -1,9 +1,10 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { and, count, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, ilike, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { institutions } from "@/db/schema";
+import { bankAccounts, institutions } from "@/db/schema";
+import { getBank } from "@/lib/banks";
 import {
 	categories,
 	states,
@@ -170,7 +171,7 @@ function createServer() {
 	// Tool 3: Get institution details by slug
 	server.tool(
 		"get_institution",
-		"Get full details of a specific approved institution by its slug, including description, address, QR code, social media links, and coordinates.",
+		"Get full details of a specific approved institution by its slug, including description, address, QR code, social media links, coordinates, and verified bank accounts.",
 		{
 			slug: z
 				.string()
@@ -214,11 +215,38 @@ function createServer() {
 				};
 			}
 
+			const accounts = await db
+				.select({
+					id: bankAccounts.id,
+					bankId: bankAccounts.bankId,
+					accountNumber: bankAccounts.accountNumber,
+					accountHolder: bankAccounts.accountHolder,
+					purpose: bankAccounts.purpose,
+				})
+				.from(bankAccounts)
+				.where(
+					and(
+						eq(bankAccounts.institutionId, institution.id),
+						eq(bankAccounts.status, "approved"),
+					),
+				)
+				.orderBy(asc(bankAccounts.createdAt));
+
 			return {
 				content: [
 					{
 						type: "text" as const,
-						text: JSON.stringify(institution, null, 2),
+						text: JSON.stringify(
+							{
+								...institution,
+								bankAccounts: accounts.map((account) => ({
+									...account,
+									bankName: getBank(account.bankId)?.name ?? account.bankId,
+								})),
+							},
+							null,
+							2,
+						),
 					},
 				],
 			};

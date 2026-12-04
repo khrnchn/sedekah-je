@@ -13,7 +13,8 @@ import {
 } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
-import { institutions } from "@/db/schema";
+import { bankAccounts, institutions } from "@/db/schema";
+import { getBank } from "@/lib/banks";
 import { normalizeInstitutionCategory } from "@/lib/institution-categories";
 import type {
 	PublicInstitution,
@@ -24,7 +25,7 @@ import {
 	toPublicInstitutionDetails,
 } from "@/lib/queries/public-institution";
 
-const INSTITUTIONS_CACHE_VERSION = "v4";
+const INSTITUTIONS_CACHE_VERSION = "v5";
 const PUBLIC_INSTITUTIONS_CACHE_VERSION = "v3";
 
 type Category = PublicInstitution["category"];
@@ -282,6 +283,27 @@ const getInstitutionBySlugInternal = unstable_cache(
 			? toPublicInstitutionDetails({
 					...institution,
 					category: normalizeInstitutionCategory(institution.category),
+					bankAccounts: (
+						await db
+							.select({
+								id: bankAccounts.id,
+								bankId: bankAccounts.bankId,
+								accountNumber: bankAccounts.accountNumber,
+								accountHolder: bankAccounts.accountHolder,
+								purpose: bankAccounts.purpose,
+							})
+							.from(bankAccounts)
+							.where(
+								and(
+									eq(bankAccounts.institutionId, institution.id),
+									eq(bankAccounts.status, "approved"),
+								),
+							)
+							.orderBy(asc(bankAccounts.createdAt))
+					).map((account) => ({
+						...account,
+						bankName: getBank(account.bankId)?.name ?? account.bankId,
+					})),
 				})
 			: null;
 	},

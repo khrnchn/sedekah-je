@@ -89,7 +89,7 @@ export function InstitutionPageClient({ institution, children }: Props) {
 				<BankAccountSection
 					institutionId={institution.id}
 					institutionName={institution.name}
-					accounts={[]}
+					accounts={institution.bankAccounts}
 				/>
 
 				<section

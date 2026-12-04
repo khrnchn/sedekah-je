@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronsUpDown, Loader2, Plus } from "lucide-react";
+import { Check, ChevronsUpDown, Copy, Loader2, Plus } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -33,17 +33,26 @@ import {
 	type SubmitBankAccountState,
 	submitBankAccount,
 } from "@/lib/features/bank-account/actions";
+import type { PublicBankAccount } from "@/lib/queries/public-institution";
 import { cn } from "@/lib/utils";
 
 type Props = {
 	institutionId: number;
 	institutionName: string;
-	accounts: { id: number }[];
+	accounts: PublicBankAccount[];
 };
 
 const fieldErrorClass = "text-xs text-destructive";
 
-export function BankAccountSection({ institutionId, institutionName }: Props) {
+function formatAccountNumber(accountNumber: string) {
+	return accountNumber.replace(/(\d{4})(?=\d)/g, "$1 ");
+}
+
+export function BankAccountSection({
+	institutionId,
+	institutionName,
+	accounts,
+}: Props) {
 	const { isAuthenticated, isLoading } = useAuth();
 	const [open, setOpen] = useState(false);
 	const [bankOpen, setBankOpen] = useState(false);
@@ -112,6 +121,65 @@ export function BankAccountSection({ institutionId, institutionName }: Props) {
 					</Button>
 				)}
 			</div>
+
+			{accounts.length === 0 ? (
+				<p className="mt-4 text-sm text-muted-foreground">
+					Tiada akaun bank disahkan lagi.
+				</p>
+			) : (
+				<>
+					<ul className="mt-4 divide-y divide-border border-t border-border">
+						{accounts.map((account) => (
+							<li key={account.id} className="py-3">
+								<div className="flex flex-wrap items-start justify-between gap-2">
+									<div className="min-w-0">
+										<p className="text-sm font-medium text-foreground">
+											{account.bankName}
+										</p>
+										<p className="mt-1 select-all font-mono text-base tracking-wide text-foreground">
+											{formatAccountNumber(account.accountNumber)}
+										</p>
+										<p className="mt-1 text-sm text-muted-foreground">
+											{account.accountHolder}
+										</p>
+										{account.purpose && (
+											<p className="text-xs text-muted-foreground">
+												{account.purpose}
+											</p>
+										)}
+									</div>
+									<Button
+										type="button"
+										variant="outline"
+										size="sm"
+										className="gap-1.5"
+										aria-label={`Salin nombor akaun ${account.bankName}`}
+										onClick={async () => {
+											try {
+												await navigator.clipboard.writeText(
+													account.accountNumber,
+												);
+												toast.success("Nombor akaun disalin");
+											} catch {
+												toast.error(
+													"Nombor akaun tidak dapat disalin. Sila salin secara manual.",
+												);
+											}
+										}}
+									>
+										<Copy className="size-3.5" aria-hidden />
+										Salin
+									</Button>
+								</div>
+							</li>
+						))}
+					</ul>
+					<p className="mt-3 text-xs text-muted-foreground">
+						Sahkan nama penerima dalam aplikasi bank anda sebelum memindahkan
+						wang.
+					</p>
+				</>
+			)}
 
 			<Dialog open={open} onOpenChange={handleOpenChange}>
 				<DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">

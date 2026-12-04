@@ -22,6 +22,15 @@ export type PublicInstitution = {
 	coords: [number, number] | null;
 };
 
+export type PublicBankAccount = {
+	id: number;
+	bankId: string;
+	bankName: string;
+	accountNumber: string;
+	accountHolder: string;
+	purpose: string | null;
+};
+
 export type PublicInstitutionDetails = PublicInstitution & {
 	address: string | null;
 	socialMedia: {
@@ -30,6 +39,7 @@ export type PublicInstitutionDetails = PublicInstitution & {
 		website?: string;
 	} | null;
 	isVerified: boolean;
+	bankAccounts: PublicBankAccount[];
 };
 
 /** Keep anonymous responses on an explicit allowlist even if a query gains fields. */
@@ -60,5 +70,13 @@ export function toPublicInstitutionDetails<T extends PublicInstitutionDetails>(
 		address: institution.address,
 		socialMedia: institution.socialMedia,
 		isVerified: institution.isVerified,
+		bankAccounts: institution.bankAccounts.map((account) => ({
+			id: account.id,
+			bankId: account.bankId,
+			bankName: account.bankName,
+			accountNumber: account.accountNumber,
+			accountHolder: account.accountHolder,
+			purpose: account.purpose,
+		})),
 	};
 }
