@@ -90,17 +90,20 @@ export async function approveBankAccount(
 	}
 }
 
-export async function rejectBankAccount(formData: FormData): Promise<void> {
+export async function rejectBankAccount(
+	_prev: BankAccountReviewState,
+	formData: FormData,
+): Promise<BankAccountReviewState> {
 	try {
 		const { session } = await requireAdminSession();
 		const id = Number(formData.get("id"));
 		const adminNotes = formData.get("adminNotes");
 
 		if (!Number.isInteger(id) || id <= 0) {
-			return;
+			return { status: "error", message: "Rekod tidak sah." };
 		}
 
-		await db
+		const updated = await db
 			.update(bankAccounts)
 			.set({
 				status: "rejected",
@@ -117,10 +120,20 @@ export async function rejectBankAccount(formData: FormData): Promise<void> {
 					eq(bankAccounts.id, id),
 					inArray(bankAccounts.status, ["pending", "approved"]),
 				),
-			);
+			)
+			.returning({ id: bankAccounts.id });
+
+		if (!updated.length) {
+			return {
+				status: "error",
+				message: "Rekod ini sudah disemak oleh admin lain.",
+			};
+		}
 
 		revalidateBankAccounts();
+		return { status: "success" };
 	} catch (error) {
 		console.error("Error rejecting bank account:", error);
+		return { status: "error", message: "Gagal menolak akaun bank." };
 	}
 }

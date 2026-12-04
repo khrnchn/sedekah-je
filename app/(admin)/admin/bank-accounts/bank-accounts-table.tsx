@@ -1,11 +1,29 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { Check, Loader2, Pencil, X } from "lucide-react";
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
 import {
 	Table,
 	TableBody,
@@ -14,6 +32,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 import { banks } from "@/lib/banks";
 import { formatDateTime } from "@/lib/date-utils";
 import {
@@ -29,15 +48,57 @@ type Props = {
 	status: "pending" | "approved" | "rejected";
 };
 
-async function rejectWithToast(formData: FormData) {
-	await rejectBankAccount(formData);
-	toast.success("Akaun bank ditolak.");
+function bankName(bankId: string) {
+	return banks.find((bank) => bank.id === bankId)?.name ?? bankId;
+}
+
+function EvidencePreview({ src }: { src: string }) {
+	const [open, setOpen] = useState(false);
+
+	return (
+		<Dialog open={open} onOpenChange={setOpen}>
+			<DialogTrigger asChild>
+				<button type="button" className="w-fit cursor-zoom-in">
+					{/* oxlint-disable-next-line nextjs/no-img-element -- Uploaded evidence image; optimization adds nothing. */}
+					<img
+						src={src}
+						alt="Bukti gambar"
+						className="size-16 rounded object-cover"
+					/>
+				</button>
+			</DialogTrigger>
+			<DialogContent className="sm:max-w-3xl">
+				<DialogHeader>
+					<DialogTitle>Bukti gambar</DialogTitle>
+				</DialogHeader>
+				{/* oxlint-disable-next-line nextjs/no-img-element -- Uploaded evidence image; optimization adds nothing. */}
+				<img
+					src={src}
+					alt="Bukti gambar"
+					className="mx-auto max-h-[80vh] w-auto object-contain"
+				/>
+				<DialogFooter>
+					<Button asChild variant="outline">
+						<a href={src} target="_blank" rel="noopener noreferrer">
+							Buka dalam tab baru
+						</a>
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
 }
 
 function PendingRow({ row }: { row: BankAccountRow }) {
+	const [editing, setEditing] = useState(false);
+	const [bankId, setBankId] = useState(row.bankId);
+	const [accountNumber, setAccountNumber] = useState(row.accountNumber);
+	const [accountHolder, setAccountHolder] = useState(row.accountHolder);
+	const [purpose, setPurpose] = useState(row.purpose ?? "");
+
 	// Toast inside the action: on success the revalidated page drops this row,
 	// so an effect watching the returned state would never run.
-	const [, formAction, pending] = useActionState<
+	const [, approveAction, approvePending] = useActionState<
 		BankAccountReviewState,
 		FormData
 	>(
@@ -53,6 +114,24 @@ function PendingRow({ row }: { row: BankAccountRow }) {
 		{ status: "idle" },
 	);
 
+	const [, rejectAction, rejectPending] = useActionState<
+		BankAccountReviewState,
+		FormData
+	>(
+		async (prev, formData) => {
+			const result = await rejectBankAccount(prev, formData);
+			if (result.status === "success") {
+				toast.success("Akaun bank ditolak.");
+			} else if (result.status === "error") {
+				toast.error(result.message);
+			}
+			return result;
+		},
+		{ status: "idle" },
+	);
+
+	const pending = approvePending || rejectPending;
+
 	return (
 		<TableRow>
 			<TableCell className="whitespace-normal">
@@ -63,48 +142,116 @@ function PendingRow({ row }: { row: BankAccountRow }) {
 				>
 					{row.institutionName}
 				</Link>
+				{(row.approvedForInstitution > 0 || row.sameNumberElsewhere > 0) && (
+					<div className="mt-2 flex flex-wrap gap-1.5">
+						{row.approvedForInstitution > 0 && (
+							<Badge variant="secondary">
+								Sudah ada {row.approvedForInstitution} akaun diluluskan
+							</Badge>
+						)}
+						{row.sameNumberElsewhere > 0 && (
+							<Badge variant="destructive">
+								No. akaun ini digunakan di {row.sameNumberElsewhere} institusi
+								lain
+							</Badge>
+						)}
+					</div>
+				)}
 			</TableCell>
 			<TableCell>
-				<form action={formAction} className="grid min-w-[220px] gap-2">
+				<form action={approveAction} className="grid min-w-[260px] gap-3">
 					<input type="hidden" name="id" value={row.id} />
-					<select
-						name="bankId"
-						defaultValue={row.bankId}
-						className="h-9 rounded-md border border-input bg-card px-2 text-sm"
+					{editing ? (
+						<div className="grid gap-3">
+							<div className="grid gap-1.5">
+								<Label htmlFor={`bank-${row.id}`}>Bank</Label>
+								<Select name="bankId" value={bankId} onValueChange={setBankId}>
+									<SelectTrigger id={`bank-${row.id}`}>
+										<SelectValue placeholder="Pilih bank" />
+									</SelectTrigger>
+									<SelectContent>
+										{banks.map((bank) => (
+											<SelectItem key={bank.id} value={bank.id}>
+												{bank.name}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							</div>
+							<div className="grid gap-1.5">
+								<Label htmlFor={`account-number-${row.id}`}>Nombor akaun</Label>
+								<Input
+									id={`account-number-${row.id}`}
+									name="accountNumber"
+									value={accountNumber}
+									onChange={(event) => setAccountNumber(event.target.value)}
+									inputMode="numeric"
+									autoComplete="off"
+								/>
+							</div>
+							<div className="grid gap-1.5">
+								<Label htmlFor={`account-holder-${row.id}`}>
+									Nama pemegang akaun
+								</Label>
+								<Input
+									id={`account-holder-${row.id}`}
+									name="accountHolder"
+									value={accountHolder}
+									onChange={(event) => setAccountHolder(event.target.value)}
+									autoComplete="off"
+								/>
+							</div>
+							<div className="grid gap-1.5">
+								<Label htmlFor={`purpose-${row.id}`}>Tujuan</Label>
+								<Input
+									id={`purpose-${row.id}`}
+									name="purpose"
+									value={purpose}
+									onChange={(event) => setPurpose(event.target.value)}
+									autoComplete="off"
+									placeholder="Tujuan (pilihan)"
+								/>
+							</div>
+						</div>
+					) : (
+						<div className="space-y-1">
+							<p className="text-sm font-medium text-foreground">
+								{bankName(bankId)}
+							</p>
+							<p className="font-mono text-sm text-foreground">
+								{accountNumber}
+							</p>
+							<p className="text-sm text-muted-foreground">{accountHolder}</p>
+							{purpose && (
+								<p className="text-xs text-muted-foreground">{purpose}</p>
+							)}
+							<input type="hidden" name="bankId" value={bankId} />
+							<input type="hidden" name="accountNumber" value={accountNumber} />
+							<input type="hidden" name="accountHolder" value={accountHolder} />
+							<input type="hidden" name="purpose" value={purpose} />
+						</div>
+					)}
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						className="w-fit gap-1.5 px-2"
+						onClick={() => setEditing((value) => !value)}
+						aria-pressed={editing}
 					>
-						{banks.map((bank) => (
-							<option key={bank.id} value={bank.id}>
-								{bank.name}
-							</option>
-						))}
-					</select>
-					<Input
-						name="accountNumber"
-						defaultValue={row.accountNumber}
-						inputMode="numeric"
-						autoComplete="off"
-						aria-label="Nombor akaun"
-					/>
-					<Input
-						name="accountHolder"
-						defaultValue={row.accountHolder}
-						autoComplete="off"
-						aria-label="Nama pemegang akaun"
-					/>
-					<Input
-						name="purpose"
-						defaultValue={row.purpose ?? ""}
-						autoComplete="off"
-						placeholder="Tujuan (pilihan)"
-						aria-label="Tujuan"
-					/>
-					<Input
-						name="adminNotes"
-						defaultValue={row.adminNotes ?? ""}
-						autoComplete="off"
-						placeholder="Nota admin"
-						aria-label="Nota admin"
-					/>
+						<Pencil className="size-3.5" aria-hidden />
+						Edit
+					</Button>
+					<div className="grid gap-1.5">
+						<Label htmlFor={`admin-notes-${row.id}`}>Nota admin</Label>
+						<Input
+							id={`admin-notes-${row.id}`}
+							name="adminNotes"
+							defaultValue={row.adminNotes ?? ""}
+							autoComplete="off"
+							placeholder="Nota admin"
+						/>
+					</div>
 					<div className="flex flex-wrap gap-2">
 						<Button
 							type="submit"
@@ -112,7 +259,11 @@ function PendingRow({ row }: { row: BankAccountRow }) {
 							className="gap-1.5"
 							disabled={pending}
 						>
-							<Check className="size-3.5" aria-hidden />
+							{approvePending ? (
+								<Loader2 className="size-3.5 animate-spin" aria-hidden />
+							) : (
+								<Check className="size-3.5" aria-hidden />
+							)}
 							Luluskan
 						</Button>
 						<Button
@@ -120,9 +271,14 @@ function PendingRow({ row }: { row: BankAccountRow }) {
 							size="sm"
 							variant="outline"
 							className="gap-1.5"
-							formAction={rejectWithToast}
+							formAction={rejectAction}
+							disabled={pending}
 						>
-							<X className="size-3.5" aria-hidden />
+							{rejectPending ? (
+								<Loader2 className="size-3.5 animate-spin" aria-hidden />
+							) : (
+								<X className="size-3.5" aria-hidden />
+							)}
 							Tolak
 						</Button>
 					</div>
@@ -140,21 +296,7 @@ function PendingRow({ row }: { row: BankAccountRow }) {
 							Pautan bukti
 						</a>
 					)}
-					{row.evidenceImage && (
-						<a
-							href={row.evidenceImage}
-							target="_blank"
-							rel="noopener noreferrer"
-							className="inline-block"
-						>
-							{/* oxlint-disable-next-line nextjs/no-img-element -- Uploaded evidence thumbnail; optimization adds nothing. */}
-							<img
-								src={row.evidenceImage}
-								alt="Bukti gambar"
-								className="size-12 rounded object-cover"
-							/>
-						</a>
-					)}
+					{row.evidenceImage && <EvidencePreview src={row.evidenceImage} />}
 				</div>
 			</TableCell>
 			<TableCell className="text-sm text-muted-foreground">
@@ -164,6 +306,89 @@ function PendingRow({ row }: { row: BankAccountRow }) {
 				{formatDateTime(row.createdAt)}
 			</TableCell>
 		</TableRow>
+	);
+}
+
+function RejectApprovedDialog({ row }: { row: BankAccountRow }) {
+	const [open, setOpen] = useState(false);
+
+	// Toast inside the action: on success the revalidated page moves this row
+	// out of the approved tab, so an effect watching the state would never run.
+	const [, formAction, pending] = useActionState<
+		BankAccountReviewState,
+		FormData
+	>(
+		async (prev, formData) => {
+			const result = await rejectBankAccount(prev, formData);
+			if (result.status === "success") {
+				toast.success("Akaun bank ditolak.");
+				setOpen(false);
+			} else if (result.status === "error") {
+				toast.error(result.message);
+			}
+			return result;
+		},
+		{ status: "idle" },
+	);
+
+	return (
+		<Dialog open={open} onOpenChange={(value) => !pending && setOpen(value)}>
+			<DialogTrigger asChild>
+				<Button
+					type="button"
+					size="sm"
+					variant="outline"
+					className="mt-2 gap-1.5 text-destructive hover:text-destructive"
+				>
+					<X className="size-3.5" aria-hidden />
+					Tolak
+				</Button>
+			</DialogTrigger>
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>Tolak akaun bank</DialogTitle>
+					<DialogDescription>
+						Akaun {bankName(row.bankId)} {row.accountNumber} untuk{" "}
+						{row.institutionName} akan ditolak dan dikeluarkan daripada halaman
+						institusi awam.
+					</DialogDescription>
+				</DialogHeader>
+				<form action={formAction} className="grid gap-4">
+					<input type="hidden" name="id" value={row.id} />
+					<div className="grid gap-1.5">
+						<Label htmlFor={`reject-reason-${row.id}`}>Sebab menolak</Label>
+						<Textarea
+							id={`reject-reason-${row.id}`}
+							name="adminNotes"
+							defaultValue={row.adminNotes ?? ""}
+							placeholder="Sebab menolak"
+							required
+						/>
+					</div>
+					<DialogFooter>
+						<Button
+							type="button"
+							variant="outline"
+							onClick={() => setOpen(false)}
+							disabled={pending}
+						>
+							Batal
+						</Button>
+						<Button
+							type="submit"
+							variant="destructive"
+							className="gap-1.5"
+							disabled={pending}
+						>
+							{pending && (
+								<Loader2 className="size-3.5 animate-spin" aria-hidden />
+							)}
+							Tolak
+						</Button>
+					</DialogFooter>
+				</form>
+			</DialogContent>
+		</Dialog>
 	);
 }
 
@@ -211,8 +436,7 @@ export function BankAccountsTable({ accounts, status }: Props) {
 								</TableCell>
 								<TableCell className="whitespace-normal">
 									<p className="text-sm font-medium text-foreground">
-										{banks.find((bank) => bank.id === row.bankId)?.name ??
-											row.bankId}
+										{bankName(row.bankId)}
 									</p>
 									<p className="font-mono text-sm text-foreground">
 										{row.accountNumber}
@@ -225,31 +449,7 @@ export function BankAccountsTable({ accounts, status }: Props) {
 											{row.purpose}
 										</p>
 									)}
-									{status === "approved" && (
-										<form
-											action={rejectWithToast}
-											className="mt-2 flex flex-wrap items-end gap-2"
-										>
-											<input type="hidden" name="id" value={row.id} />
-											<Input
-												name="adminNotes"
-												defaultValue={row.adminNotes ?? ""}
-												autoComplete="off"
-												placeholder="Sebab menolak"
-												aria-label="Sebab menolak"
-												className="h-9 max-w-[180px]"
-											/>
-											<Button
-												type="submit"
-												size="sm"
-												variant="outline"
-												className="gap-1.5"
-											>
-												<X className="size-3.5" aria-hidden />
-												Tolak
-											</Button>
-										</form>
-									)}
+									{status === "approved" && <RejectApprovedDialog row={row} />}
 									{row.adminNotes && status === "rejected" && (
 										<p className="mt-1 text-xs text-muted-foreground">
 											Nota: {row.adminNotes}
@@ -269,19 +469,7 @@ export function BankAccountsTable({ accounts, status }: Props) {
 											</a>
 										)}
 										{row.evidenceImage && (
-											<a
-												href={row.evidenceImage}
-												target="_blank"
-												rel="noopener noreferrer"
-												className="inline-block"
-											>
-												{/* oxlint-disable-next-line nextjs/no-img-element -- Uploaded evidence thumbnail; optimization adds nothing. */}
-												<img
-													src={row.evidenceImage}
-													alt="Bukti gambar"
-													className="size-12 rounded object-cover"
-												/>
-											</a>
+											<EvidencePreview src={row.evidenceImage} />
 										)}
 									</div>
 								</TableCell>
@@ -289,7 +477,12 @@ export function BankAccountsTable({ accounts, status }: Props) {
 									{row.submitterName || row.submitterEmail || "-"}
 								</TableCell>
 								<TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-									{formatDateTime(row.createdAt)}
+									<div>{formatDateTime(row.createdAt)}</div>
+									{row.reviewedAt && (
+										<div className="text-xs">
+											Disemak {formatDateTime(row.reviewedAt)}
+										</div>
+									)}
 								</TableCell>
 							</TableRow>
 						),

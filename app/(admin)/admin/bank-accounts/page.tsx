@@ -4,7 +4,11 @@ import { AppSidebar } from "@/components/layout/app-sidebar";
 import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import type { BankAccountStatus } from "@/db/bank_accounts";
-import { BANK_ACCOUNTS_PAGE_SIZE, getBankAccounts } from "./_lib/queries";
+import {
+	BANK_ACCOUNTS_PAGE_SIZE,
+	getBankAccountStatusCounts,
+	getBankAccounts,
+} from "./_lib/queries";
 import { BankAccountsTable } from "./bank-accounts-table";
 
 const statusTabs: { value: BankAccountStatus; label: string }[] = [
@@ -32,7 +36,10 @@ export default async function BankAccountsPage(props: {
 	const searchParams = await props.searchParams;
 	const status = parseStatus(searchParams.status);
 	const before = parseBefore(searchParams.before);
-	const accounts = await getBankAccounts(status, before);
+	const [accounts, counts] = await Promise.all([
+		getBankAccounts(status, before),
+		getBankAccountStatusCounts(),
+	]);
 	const oldestId = accounts.at(-1)?.id;
 	const olderHref =
 		accounts.length === BANK_ACCOUNTS_PAGE_SIZE && oldestId
@@ -61,7 +68,7 @@ export default async function BankAccountsPage(props: {
 									variant={status === tab.value ? "default" : "outline"}
 								>
 									<Link href={`/admin/bank-accounts?status=${tab.value}`}>
-										{tab.label}
+										{tab.label} ({counts[tab.value]})
 									</Link>
 								</Button>
 							))}

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, lt } from "drizzle-orm";
+import { and, count, desc, eq, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import type { BankAccountStatus } from "@/db/bank_accounts";
 import { bankAccounts, institutions, users } from "@/db/schema";
@@ -42,6 +42,8 @@ export type BankAccountRow = {
 	evidenceUrl: string | null;
 	evidenceImage: string | null;
 	adminNotes: string | null;
+	approvedForInstitution: number;
+	sameNumberElsewhere: number;
 	createdAt: Date;
 	reviewedAt: Date | null;
 };
@@ -76,6 +78,18 @@ export async function getBankAccounts(
 			evidenceUrl: bankAccounts.evidenceUrl,
 			evidenceImage: bankAccounts.evidenceImage,
 			adminNotes: bankAccounts.adminNotes,
+			approvedForInstitution: sql<number>`(
+				select count(*) from ${bankAccounts} as approved
+				where approved.institution_id = ${bankAccounts.institutionId}
+				and approved.status = 'approved'
+				and approved.id <> ${bankAccounts.id}
+			)`.mapWith(Number),
+			sameNumberElsewhere: sql<number>`(
+				select count(*) from ${bankAccounts} as same_number
+				where same_number.account_number = ${bankAccounts.accountNumber}
+				and same_number.institution_id <> ${bankAccounts.institutionId}
+				and same_number.status <> 'rejected'
+			)`.mapWith(Number),
 			createdAt: bankAccounts.createdAt,
 			reviewedAt: bankAccounts.reviewedAt,
 		})
@@ -85,4 +99,27 @@ export async function getBankAccounts(
 		.where(and(...conditions))
 		.orderBy(desc(bankAccounts.id))
 		.limit(BANK_ACCOUNTS_PAGE_SIZE);
+}
+
+export async function getBankAccountStatusCounts(): Promise<
+	Record<BankAccountStatus, number>
+> {
+	await requireAdminSession();
+
+	const rows = await db
+		.select({ status: bankAccounts.status, count: count() })
+		.from(bankAccounts)
+		.groupBy(bankAccounts.status);
+
+	const counts: Record<BankAccountStatus, number> = {
+		pending: 0,
+		approved: 0,
+		rejected: 0,
+	};
+
+	for (const row of rows) {
+		counts[row.status] = row.count;
+	}
+
+	return counts;
 }
