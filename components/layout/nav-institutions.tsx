@@ -4,6 +4,7 @@ import {
 	CheckCircle,
 	Clock,
 	Flag,
+	Landmark,
 	type LucideIcon,
 	MapPin,
 	User,
@@ -27,6 +28,7 @@ const iconMap: Record<string, LucideIcon> = {
 	User,
 	MapPin,
 	Flag,
+	Landmark,
 };
 
 function isPathActive(pathname: string, url: string) {

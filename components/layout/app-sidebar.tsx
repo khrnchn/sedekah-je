@@ -19,6 +19,7 @@ import { NavMain } from "./nav-main";
 import { NavUser } from "./nav-user";
 import {
 	AsyncApprovedBadge,
+	AsyncBankAccountsBadge,
 	AsyncClaimsBadge,
 	AsyncPendingBadge,
 	AsyncRejectedBadge,
@@ -118,6 +119,11 @@ const data = {
 			icon: "Flag",
 		},
 		{
+			name: "Akaun Bank",
+			url: "/admin/bank-accounts",
+			icon: "Landmark",
+		},
+		{
 			name: "Quest attempts",
 			url: "/admin/quest",
 			icon: "MapPin",
@@ -152,6 +158,8 @@ export async function AppSidebar({
 			badgeComponent = <AsyncClaimsBadge />;
 		} else if (item.name === "Laporan QR") {
 			badgeComponent = <AsyncReportsBadge />;
+		} else if (item.name === "Akaun Bank") {
+			badgeComponent = <AsyncBankAccountsBadge />;
 		}
 
 		return {

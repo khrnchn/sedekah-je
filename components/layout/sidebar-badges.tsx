@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { getPendingBankAccountsCount } from "@/app/(admin)/admin/bank-accounts/_lib/queries";
 import { getPendingClaimRequestsCount } from "@/app/(admin)/admin/claim-requests/_lib/queries";
 import {
 	getApprovedInstitutionsCount,
@@ -60,6 +61,16 @@ async function ReportsBadge() {
 	}
 }
 
+async function BankAccountsBadge() {
+	try {
+		const count = await getPendingBankAccountsCount();
+		if (count === 0) return <></>;
+		return <Badge variant="destructive">{count}</Badge>;
+	} catch {
+		return <></>;
+	}
+}
+
 async function UsersBadge() {
 	try {
 		const count = await getTotalUsersCount();
@@ -112,6 +123,14 @@ export function AsyncReportsBadge() {
 	return (
 		<Suspense fallback={<BadgePlaceholder />}>
 			<ReportsBadge />
+		</Suspense>
+	);
+}
+
+export function AsyncBankAccountsBadge() {
+	return (
+		<Suspense fallback={<BadgePlaceholder />}>
+			<BankAccountsBadge />
 		</Suspense>
 	);
 }

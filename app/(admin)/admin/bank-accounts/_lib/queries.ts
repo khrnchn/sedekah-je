@@ -1,0 +1,88 @@
+import { and, count, desc, eq, lt } from "drizzle-orm";
+import { db } from "@/db";
+import type { BankAccountStatus } from "@/db/bank_accounts";
+import { bankAccounts, institutions, users } from "@/db/schema";
+import { requireAdminSession } from "@/lib/auth-helpers";
+import { unstable_cache } from "@/lib/unstable-cache";
+
+const getPendingBankAccountsCountInternal = unstable_cache(
+	async () => {
+		const result = await db
+			.select({ count: count() })
+			.from(bankAccounts)
+			.where(eq(bankAccounts.status, "pending"));
+
+		return result[0]?.count || 0;
+	},
+	["pending-bank-accounts-count"],
+	{
+		revalidate: 60,
+		tags: ["bank-accounts"],
+	},
+);
+
+export async function getPendingBankAccountsCount() {
+	await requireAdminSession();
+	return getPendingBankAccountsCountInternal();
+}
+
+export type BankAccountRow = {
+	id: number;
+	institutionId: number;
+	institutionName: string;
+	institutionSlug: string;
+	institutionCategory: string;
+	bankId: string;
+	accountNumber: string;
+	accountHolder: string;
+	purpose: string | null;
+	status: BankAccountStatus;
+	submitterName: string | null;
+	submitterEmail: string | null;
+	evidenceUrl: string | null;
+	evidenceImage: string | null;
+	adminNotes: string | null;
+	createdAt: Date;
+	reviewedAt: Date | null;
+};
+
+export const BANK_ACCOUNTS_PAGE_SIZE = 50;
+
+export async function getBankAccounts(
+	status: BankAccountStatus,
+	beforeId?: number,
+) {
+	await requireAdminSession();
+
+	const conditions = [eq(bankAccounts.status, status)];
+	if (beforeId) {
+		conditions.push(lt(bankAccounts.id, beforeId));
+	}
+
+	return db
+		.select({
+			id: bankAccounts.id,
+			institutionId: bankAccounts.institutionId,
+			institutionName: institutions.name,
+			institutionSlug: institutions.slug,
+			institutionCategory: institutions.category,
+			bankId: bankAccounts.bankId,
+			accountNumber: bankAccounts.accountNumber,
+			accountHolder: bankAccounts.accountHolder,
+			purpose: bankAccounts.purpose,
+			status: bankAccounts.status,
+			submitterName: users.name,
+			submitterEmail: users.email,
+			evidenceUrl: bankAccounts.evidenceUrl,
+			evidenceImage: bankAccounts.evidenceImage,
+			adminNotes: bankAccounts.adminNotes,
+			createdAt: bankAccounts.createdAt,
+			reviewedAt: bankAccounts.reviewedAt,
+		})
+		.from(bankAccounts)
+		.innerJoin(institutions, eq(bankAccounts.institutionId, institutions.id))
+		.leftJoin(users, eq(bankAccounts.submittedBy, users.id))
+		.where(and(...conditions))
+		.orderBy(desc(bankAccounts.id))
+		.limit(BANK_ACCOUNTS_PAGE_SIZE);
+}
