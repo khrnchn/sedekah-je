@@ -222,6 +222,7 @@ function createServer() {
 					accountNumber: bankAccounts.accountNumber,
 					accountHolder: bankAccounts.accountHolder,
 					purpose: bankAccounts.purpose,
+					sourceUrl: bankAccounts.evidenceUrl,
 				})
 				.from(bankAccounts)
 				.where(

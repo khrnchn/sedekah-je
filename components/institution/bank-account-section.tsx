@@ -1,6 +1,13 @@
 "use client";
 
-import { Check, ChevronsUpDown, Copy, Loader2, Plus } from "lucide-react";
+import {
+	Check,
+	ChevronsUpDown,
+	Copy,
+	ExternalLink,
+	Loader2,
+	Plus,
+} from "lucide-react";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -147,6 +154,19 @@ export function BankAccountSection({
 											<p className="text-xs text-muted-foreground">
 												{account.purpose}
 											</p>
+										)}
+										{account.sourceUrl && (
+											<a
+												href={account.sourceUrl}
+												target="_blank"
+												rel="noopener noreferrer nofollow"
+												className="mt-1 inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+											>
+												<span className="truncate">
+													Sumber: {new URL(account.sourceUrl).hostname}
+												</span>
+												<ExternalLink className="size-3 shrink-0" aria-hidden />
+											</a>
 										)}
 									</div>
 									<div className="flex flex-wrap items-center gap-1">

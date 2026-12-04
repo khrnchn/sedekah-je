@@ -25,7 +25,7 @@ import {
 	toPublicInstitutionDetails,
 } from "@/lib/queries/public-institution";
 
-const INSTITUTIONS_CACHE_VERSION = "v5";
+const INSTITUTIONS_CACHE_VERSION = "v6";
 const PUBLIC_INSTITUTIONS_CACHE_VERSION = "v3";
 
 type Category = PublicInstitution["category"];
@@ -290,6 +290,7 @@ async function queryApprovedInstitutionBySlug(slug: string) {
 							accountNumber: bankAccounts.accountNumber,
 							accountHolder: bankAccounts.accountHolder,
 							purpose: bankAccounts.purpose,
+							sourceUrl: bankAccounts.evidenceUrl,
 						})
 						.from(bankAccounts)
 						.where(

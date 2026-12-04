@@ -29,6 +29,7 @@ export type PublicBankAccount = {
 	accountNumber: string;
 	accountHolder: string;
 	purpose: string | null;
+	sourceUrl: string | null;
 };
 
 export type PublicInstitutionDetails = PublicInstitution & {
@@ -77,6 +78,12 @@ export function toPublicInstitutionDetails<T extends PublicInstitutionDetails>(
 			accountNumber: account.accountNumber,
 			accountHolder: account.accountHolder,
 			purpose: account.purpose,
+			// Only web links are rendered as clickable sources.
+			sourceUrl:
+				URL.canParse(account.sourceUrl ?? "") &&
+				/^https?:\/\//i.test(account.sourceUrl ?? "")
+					? account.sourceUrl
+					: null,
 		})),
 	};
 }
