@@ -115,7 +115,7 @@ export function ReportQrButton({
 					variant="ghost"
 					size="icon"
 					onClick={() => setOpen(true)}
-					className="size-8 shrink-0 text-muted-foreground"
+					className="-my-1 -mr-2 size-8 shrink-0 text-muted-foreground"
 					aria-label={`Laporkan akaun ${bankAccount.label}`}
 					title="Laporkan akaun"
 				>

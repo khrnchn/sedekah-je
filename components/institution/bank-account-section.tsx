@@ -147,7 +147,7 @@ export function BankAccountSection({
 						{accounts.map((account) => {
 							const isCopied = copiedId === account.id;
 							return (
-								<li key={account.id} className="py-4 first:pt-2 last:pb-2">
+								<li key={account.id} className="py-3 first:pt-1 last:pb-1">
 									<div className="flex items-start justify-between gap-2">
 										<div className="min-w-0">
 											<p className="text-sm font-semibold text-foreground">
@@ -168,7 +168,7 @@ export function BankAccountSection({
 											}}
 										/>
 									</div>
-									<div className="mt-2 flex items-center justify-between gap-3">
+									<div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
 										<p className="min-w-0 select-all font-mono text-lg font-semibold tabular-nums tracking-wide text-foreground">
 											{formatAccountNumber(account.accountNumber)}
 										</p>
@@ -208,7 +208,7 @@ export function BankAccountSection({
 											</span>
 										</Button>
 									</div>
-									<p className="mt-1 text-sm text-muted-foreground">
+									<p className="mt-1 text-sm font-medium text-foreground/80">
 										{account.accountHolder}
 									</p>
 									{account.sourceUrl && (
@@ -216,7 +216,7 @@ export function BankAccountSection({
 											href={account.sourceUrl}
 											target="_blank"
 											rel="noopener noreferrer nofollow"
-											className="mt-1 inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+											className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
 										>
 											<span className="truncate">
 												Sumber: {new URL(account.sourceUrl).hostname}
