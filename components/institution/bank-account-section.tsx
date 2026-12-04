@@ -9,6 +9,7 @@ import {
 	Loader2,
 	Plus,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -36,7 +37,7 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/popover";
 import { useAuth } from "@/hooks/use-auth";
-import { type Bank, selectableBanks } from "@/lib/banks";
+import { type Bank, getBank, selectableBanks } from "@/lib/banks";
 import {
 	type SubmitBankAccountState,
 	submitBankAccount,
@@ -146,84 +147,106 @@ export function BankAccountSection({
 					<ul className="mt-3 divide-y divide-border">
 						{accounts.map((account) => {
 							const isCopied = copiedId === account.id;
+							const logo = getBank(account.bankId)?.logo;
 							return (
 								<li key={account.id} className="py-3 first:pt-1 last:pb-1">
-									<div className="flex items-start justify-between gap-2">
-										<div className="min-w-0">
-											<p className="text-sm font-semibold text-foreground">
-												{account.purpose ?? account.bankName}
-											</p>
-											{account.purpose && (
-												<p className="text-xs text-muted-foreground">
+									{account.purpose && (
+										<p className="mb-1.5 text-sm font-semibold text-foreground">
+											{account.purpose}
+										</p>
+									)}
+									<div className="flex items-start gap-3">
+										{logo && (
+											<Image
+												src={logo}
+												alt=""
+												width={40}
+												height={40}
+												unoptimized
+												className="mt-0.5 size-10 shrink-0 rounded-lg ring-1 ring-border"
+											/>
+										)}
+										<div className="min-w-0 flex-1">
+											<div className="flex items-start justify-between gap-2">
+												<p
+													className={
+														account.purpose
+															? "text-xs text-muted-foreground"
+															: "text-sm font-semibold text-foreground"
+													}
+												>
 													{account.bankName}
 												</p>
+												<ReportQrButton
+													institutionId={institutionId}
+													institutionName={institutionName}
+													bankAccount={{
+														id: account.id,
+														label: `${account.bankName} ${account.accountNumber}`,
+													}}
+												/>
+											</div>
+											<div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+												<p className="min-w-0 select-all font-mono text-base font-semibold tabular-nums tracking-wide text-foreground sm:text-lg">
+													{formatAccountNumber(account.accountNumber)}
+												</p>
+												<Button
+													type="button"
+													variant={isCopied ? "secondary" : "outline"}
+													size="sm"
+													className="shrink-0 gap-1.5"
+													aria-label={`Salin nombor akaun ${account.bankName}`}
+													onClick={async () => {
+														try {
+															await navigator.clipboard.writeText(
+																account.accountNumber,
+															);
+															setCopiedId(account.id);
+															setTimeout(
+																() =>
+																	setCopiedId((current) =>
+																		current === account.id ? null : current,
+																	),
+																2000,
+															);
+														} catch {
+															toast.error(
+																"Nombor akaun tidak dapat disalin. Sila salin secara manual.",
+															);
+														}
+													}}
+												>
+													{isCopied ? (
+														<Check className="size-3.5" aria-hidden />
+													) : (
+														<Copy className="size-3.5" aria-hidden />
+													)}
+													<span aria-live="polite">
+														{isCopied ? "Disalin" : "Salin"}
+													</span>
+												</Button>
+											</div>
+											<p className="mt-1 text-sm font-medium text-foreground/80">
+												{account.accountHolder}
+											</p>
+											{account.sourceUrl && (
+												<a
+													href={account.sourceUrl}
+													target="_blank"
+													rel="noopener noreferrer nofollow"
+													className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+												>
+													<span className="truncate">
+														Sumber: {new URL(account.sourceUrl).hostname}
+													</span>
+													<ExternalLink
+														className="size-3 shrink-0"
+														aria-hidden
+													/>
+												</a>
 											)}
 										</div>
-										<ReportQrButton
-											institutionId={institutionId}
-											institutionName={institutionName}
-											bankAccount={{
-												id: account.id,
-												label: `${account.bankName} ${account.accountNumber}`,
-											}}
-										/>
 									</div>
-									<div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-										<p className="min-w-0 select-all font-mono text-lg font-semibold tabular-nums tracking-wide text-foreground">
-											{formatAccountNumber(account.accountNumber)}
-										</p>
-										<Button
-											type="button"
-											variant={isCopied ? "secondary" : "outline"}
-											size="sm"
-											className="shrink-0 gap-1.5"
-											aria-label={`Salin nombor akaun ${account.bankName}`}
-											onClick={async () => {
-												try {
-													await navigator.clipboard.writeText(
-														account.accountNumber,
-													);
-													setCopiedId(account.id);
-													setTimeout(
-														() =>
-															setCopiedId((current) =>
-																current === account.id ? null : current,
-															),
-														2000,
-													);
-												} catch {
-													toast.error(
-														"Nombor akaun tidak dapat disalin. Sila salin secara manual.",
-													);
-												}
-											}}
-										>
-											{isCopied ? (
-												<Check className="size-3.5" aria-hidden />
-											) : (
-												<Copy className="size-3.5" aria-hidden />
-											)}
-											<span aria-live="polite">
-												{isCopied ? "Disalin" : "Salin"}
-											</span>
-										</Button>
-									</div>
-									<p className="mt-1 text-sm font-medium text-foreground/80">
-										{account.accountHolder}
-									</p>
-									{account.sourceUrl && (
-										<a
-											href={account.sourceUrl}
-											target="_blank"
-											rel="noopener noreferrer nofollow"
-											className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
-										>
-											<span className="truncate">
-												Sumber: {new URL(account.sourceUrl).hostname}
-											</span>
-											<ExternalLink className="size-3 shrink-0" aria-hidden />
-										</a>
-									)}
 								</li>
 							);
 						})}
@@ -269,7 +292,21 @@ export function BankAccountSection({
 										aria-haspopup="listbox"
 										className="w-full justify-between font-normal"
 									>
-										{selectedBank?.name ?? "Pilih bank"}
+										<span className="flex min-w-0 items-center gap-2">
+											{selectedBank?.logo && (
+												<Image
+													src={selectedBank.logo}
+													alt=""
+													width={20}
+													height={20}
+													unoptimized
+													className="size-5 shrink-0 rounded"
+												/>
+											)}
+											<span className="truncate">
+												{selectedBank?.name ?? "Pilih bank"}
+											</span>
+										</span>
 										<ChevronsUpDown
 											className="size-4 shrink-0 opacity-50"
 											aria-hidden
@@ -304,6 +341,21 @@ export function BankAccountSection({
 															)}
 															aria-hidden
 														/>
+														{bank.logo ? (
+															<Image
+																src={bank.logo}
+																alt=""
+																width={20}
+																height={20}
+																unoptimized
+																className="mr-2 size-5 shrink-0 rounded"
+															/>
+														) : (
+															<span
+																className="mr-2 size-5 shrink-0"
+																aria-hidden
+															/>
+														)}
 														{bank.name}
 													</CommandItem>
 												))}

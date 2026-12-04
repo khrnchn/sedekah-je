@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { describe, test } from "node:test";
 import { banks, commonMosqueBankIds, getBank, selectableBanks } from "./banks";
 
@@ -33,6 +34,18 @@ describe("bank catalogue", () => {
 			selectableBanks.some((bank) => bank.id === "smbc"),
 			false,
 		);
+	});
+
+	test("every bank logo exists in public/banks", () => {
+		const missing = banks.flatMap((bank) =>
+			"logo" in bank &&
+			!existsSync(new URL(`../public${bank.logo}`, import.meta.url))
+				? [bank.id]
+				: [],
+		);
+
+		assert.deepEqual(missing, []);
+		assert.equal(getBank("maybank-islamic")?.logo, "/banks/maybank.svg");
 	});
 
 	test("sorts the remaining banks by name", () => {

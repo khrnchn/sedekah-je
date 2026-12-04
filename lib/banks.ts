@@ -13,6 +13,11 @@ export type Bank = {
 	category: BankCategory;
 	aliases: readonly string[];
 	active: boolean;
+	/**
+	 * Served from public/banks, taken from the V1_SQU set of
+	 * github.com/SnorSnor9998/Payment-Icon. Islamic arms reuse their parent's mark.
+	 */
+	logo?: string;
 };
 
 // Inactive means "confirm operational status before enabling". These are
@@ -25,6 +30,7 @@ export const banks = [
 		category: "commercial",
 		aliases: [],
 		active: true,
+		logo: "/banks/affin-bank.svg",
 	},
 	{
 		id: "alliance-bank",
@@ -32,6 +38,7 @@ export const banks = [
 		category: "commercial",
 		aliases: [],
 		active: true,
+		logo: "/banks/alliance-bank.svg",
 	},
 	{
 		id: "ambank",
@@ -39,6 +46,7 @@ export const banks = [
 		category: "commercial",
 		aliases: [],
 		active: true,
+		logo: "/banks/ambank.svg",
 	},
 	{
 		id: "bangkok-bank",
@@ -60,6 +68,7 @@ export const banks = [
 		category: "commercial",
 		aliases: [],
 		active: true,
+		logo: "/banks/bank-of-china.svg",
 	},
 	{
 		id: "bnp-paribas",
@@ -67,6 +76,7 @@ export const banks = [
 		category: "commercial",
 		aliases: [],
 		active: false,
+		logo: "/banks/bnp-paribas.svg",
 	},
 	{
 		id: "china-construction-bank",
@@ -81,6 +91,7 @@ export const banks = [
 		category: "commercial",
 		aliases: [],
 		active: true,
+		logo: "/banks/cimb-bank.svg",
 	},
 	{
 		id: "citibank",
@@ -88,6 +99,7 @@ export const banks = [
 		category: "commercial",
 		aliases: [],
 		active: true,
+		logo: "/banks/citibank.svg",
 	},
 	{
 		id: "deutsche-bank",
@@ -95,6 +107,7 @@ export const banks = [
 		category: "commercial",
 		aliases: [],
 		active: false,
+		logo: "/banks/deutsche-bank.svg",
 	},
 	{
 		id: "hong-leong-bank",
@@ -102,6 +115,7 @@ export const banks = [
 		category: "commercial",
 		aliases: ["HLB"],
 		active: true,
+		logo: "/banks/hong-leong-bank.svg",
 	},
 	{
 		id: "hsbc-bank",
@@ -109,6 +123,7 @@ export const banks = [
 		category: "commercial",
 		aliases: [],
 		active: true,
+		logo: "/banks/hsbc-bank.svg",
 	},
 	{
 		id: "icbc",
@@ -130,6 +145,7 @@ export const banks = [
 		category: "commercial",
 		aliases: ["Malayan Banking", "MBB"],
 		active: true,
+		logo: "/banks/maybank.svg",
 	},
 	{
 		id: "mizuho-bank",
@@ -151,6 +167,7 @@ export const banks = [
 		category: "commercial",
 		aliases: [],
 		active: true,
+		logo: "/banks/ocbc-bank.svg",
 	},
 	{
 		id: "public-bank",
@@ -158,6 +175,7 @@ export const banks = [
 		category: "commercial",
 		aliases: ["PBB"],
 		active: true,
+		logo: "/banks/public-bank.svg",
 	},
 	{
 		id: "rhb-bank",
@@ -165,6 +183,7 @@ export const banks = [
 		category: "commercial",
 		aliases: [],
 		active: true,
+		logo: "/banks/rhb-bank.svg",
 	},
 	{
 		id: "standard-chartered",
@@ -172,6 +191,7 @@ export const banks = [
 		category: "commercial",
 		aliases: [],
 		active: true,
+		logo: "/banks/standard-chartered.svg",
 	},
 	{
 		id: "smbc",
@@ -186,6 +206,7 @@ export const banks = [
 		category: "commercial",
 		aliases: [],
 		active: true,
+		logo: "/banks/uob.svg",
 	},
 	{
 		id: "affin-islamic",
@@ -193,6 +214,7 @@ export const banks = [
 		category: "islamic",
 		aliases: [],
 		active: true,
+		logo: "/banks/affin-bank.svg",
 	},
 	{
 		id: "alliance-islamic",
@@ -200,6 +222,7 @@ export const banks = [
 		category: "islamic",
 		aliases: [],
 		active: true,
+		logo: "/banks/alliance-bank.svg",
 	},
 	{
 		id: "al-rajhi-bank",
@@ -214,6 +237,7 @@ export const banks = [
 		category: "islamic",
 		aliases: [],
 		active: true,
+		logo: "/banks/ambank.svg",
 	},
 	{
 		id: "bank-islam",
@@ -221,6 +245,7 @@ export const banks = [
 		category: "islamic",
 		aliases: [],
 		active: true,
+		logo: "/banks/bank-islam.svg",
 	},
 	{
 		id: "bank-muamalat",
@@ -228,6 +253,7 @@ export const banks = [
 		category: "islamic",
 		aliases: [],
 		active: true,
+		logo: "/banks/bank-muamalat.svg",
 	},
 	{
 		id: "cimb-islamic",
@@ -235,6 +261,7 @@ export const banks = [
 		category: "islamic",
 		aliases: [],
 		active: true,
+		logo: "/banks/cimb-bank.svg",
 	},
 	{
 		id: "hong-leong-islamic",
@@ -242,6 +269,7 @@ export const banks = [
 		category: "islamic",
 		aliases: [],
 		active: true,
+		logo: "/banks/hong-leong-bank.svg",
 	},
 	{
 		id: "hsbc-amanah",
@@ -249,6 +277,7 @@ export const banks = [
 		category: "islamic",
 		aliases: [],
 		active: true,
+		logo: "/banks/hsbc-bank.svg",
 	},
 	{
 		id: "maybank-islamic",
@@ -256,6 +285,7 @@ export const banks = [
 		category: "islamic",
 		aliases: ["Malayan Banking", "MBB"],
 		active: true,
+		logo: "/banks/maybank.svg",
 	},
 	{
 		id: "mbsb-bank",
@@ -263,6 +293,7 @@ export const banks = [
 		category: "islamic",
 		aliases: [],
 		active: true,
+		logo: "/banks/mbsb-bank.svg",
 	},
 	{
 		id: "kuwait-finance-house",
@@ -270,6 +301,7 @@ export const banks = [
 		category: "islamic",
 		aliases: [],
 		active: false,
+		logo: "/banks/kuwait-finance-house.svg",
 	},
 	{
 		id: "ocbc-al-amin",
@@ -277,6 +309,7 @@ export const banks = [
 		category: "islamic",
 		aliases: [],
 		active: true,
+		logo: "/banks/ocbc-bank.svg",
 	},
 	{
 		id: "public-islamic-bank",
@@ -284,6 +317,7 @@ export const banks = [
 		category: "islamic",
 		aliases: [],
 		active: true,
+		logo: "/banks/public-bank.svg",
 	},
 	{
 		id: "rhb-islamic",
@@ -291,6 +325,7 @@ export const banks = [
 		category: "islamic",
 		aliases: [],
 		active: true,
+		logo: "/banks/rhb-bank.svg",
 	},
 	{
 		id: "standard-chartered-saadiq",
@@ -298,6 +333,7 @@ export const banks = [
 		category: "islamic",
 		aliases: [],
 		active: true,
+		logo: "/banks/standard-chartered.svg",
 	},
 	{
 		id: "aeon-bank",
@@ -305,6 +341,7 @@ export const banks = [
 		category: "digital",
 		aliases: [],
 		active: true,
+		logo: "/banks/aeon-bank.svg",
 	},
 	{
 		id: "boost-bank",
@@ -312,6 +349,7 @@ export const banks = [
 		category: "digital",
 		aliases: [],
 		active: true,
+		logo: "/banks/boost-bank.svg",
 	},
 	{
 		id: "gxbank",
@@ -319,6 +357,7 @@ export const banks = [
 		category: "digital",
 		aliases: [],
 		active: true,
+		logo: "/banks/gxbank.svg",
 	},
 	{
 		id: "kaf-digital-bank",
@@ -333,6 +372,7 @@ export const banks = [
 		category: "digital",
 		aliases: [],
 		active: true,
+		logo: "/banks/ryt-bank.svg",
 	},
 	{
 		id: "agrobank",
@@ -340,6 +380,7 @@ export const banks = [
 		category: "development",
 		aliases: ["Bank Pertanian"],
 		active: true,
+		logo: "/banks/agrobank.svg",
 	},
 	{
 		id: "bank-rakyat",
@@ -347,6 +388,7 @@ export const banks = [
 		category: "development",
 		aliases: ["Bank Kerjasama Rakyat"],
 		active: true,
+		logo: "/banks/bank-rakyat.svg",
 	},
 	{
 		id: "bsn",
@@ -354,6 +396,7 @@ export const banks = [
 		category: "development",
 		aliases: ["BSN", "Bank Simpanan Nasional"],
 		active: true,
+		logo: "/banks/bsn.svg",
 	},
 ] as const satisfies readonly Bank[];
 
