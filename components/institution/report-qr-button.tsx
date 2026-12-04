@@ -14,18 +14,27 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import {
+	bankAccountReportReasons,
+	institutionReportReasons,
 	type QrReportReason,
 	qrReportReasonLabels,
-	qrReportReasons,
 } from "@/lib/features/qr-report/reasons";
 import { qrReportNoteMaxLength } from "@/lib/features/qr-report/validations";
 
 type Props = {
 	institutionId: number;
 	institutionName: string;
+	bankAccount?: { id: number; label: string };
 };
 
-export function ReportQrButton({ institutionId, institutionName }: Props) {
+export function ReportQrButton({
+	institutionId,
+	institutionName,
+	bankAccount,
+}: Props) {
+	const reasons = bankAccount
+		? bankAccountReportReasons
+		: institutionReportReasons;
 	const [open, setOpen] = useState(false);
 	const [reason, setReason] = useState<QrReportReason | null>(null);
 	const [note, setNote] = useState("");
@@ -65,6 +74,7 @@ export function ReportQrButton({ institutionId, institutionName }: Props) {
 				body: JSON.stringify({
 					institutionId,
 					reason,
+					bankAccountId: bankAccount?.id,
 					note,
 					website: honeypot,
 				}),
@@ -107,7 +117,7 @@ export function ReportQrButton({ institutionId, institutionName }: Props) {
 				className="gap-1.5 text-xs text-muted-foreground"
 			>
 				<Flag className="size-3.5" aria-hidden />
-				Laporkan masalah QR
+				{bankAccount ? "Laporkan akaun" : "Laporkan masalah QR"}
 			</Button>
 
 			<Dialog open={open} onOpenChange={handleOpenChange}>
@@ -134,9 +144,15 @@ export function ReportQrButton({ institutionId, institutionName }: Props) {
 					) : (
 						<form onSubmit={handleSubmit}>
 							<DialogHeader>
-								<DialogTitle>Laporkan masalah kod QR</DialogTitle>
+								<DialogTitle>
+									{bankAccount
+										? "Laporkan akaun bank"
+										: "Laporkan masalah kod QR"}
+								</DialogTitle>
 								<DialogDescription>
-									Bantu kami pastikan kod QR {institutionName} sah dan tepat.
+									{bankAccount
+										? `Bantu kami pastikan maklumat akaun bank ${bankAccount.label} tepat.`
+										: `Bantu kami pastikan kod QR ${institutionName} sah dan tepat.`}
 								</DialogDescription>
 							</DialogHeader>
 
@@ -145,7 +161,7 @@ export function ReportQrButton({ institutionId, institutionName }: Props) {
 									<legend className="text-sm font-medium text-foreground">
 										Apakah masalahnya?
 									</legend>
-									{qrReportReasons.map((value) => (
+									{reasons.map((value) => (
 										<label
 											key={value}
 											className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border p-3 text-sm transition-colors hover:bg-muted/60 has-[:checked]:border-primary has-[:checked]:bg-primary/5"

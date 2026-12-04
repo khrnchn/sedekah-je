@@ -74,6 +74,14 @@ export function ReportsTable({ reports, status }: Props) {
 								</Badge>
 							</TableCell>
 							<TableCell className="max-w-[280px]">
+								{report.bankAccountLabel && (
+									<Link
+										href="/admin/bank-accounts?status=approved"
+										className="mb-1 block text-sm font-medium text-foreground underline-offset-4 hover:underline"
+									>
+										Akaun: {report.bankAccountLabel}
+									</Link>
+								)}
 								{report.note ? (
 									<p className="whitespace-pre-wrap text-sm text-muted-foreground">
 										{report.note}

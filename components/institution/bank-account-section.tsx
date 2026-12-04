@@ -35,6 +35,7 @@ import {
 } from "@/lib/features/bank-account/actions";
 import type { PublicBankAccount } from "@/lib/queries/public-institution";
 import { cn } from "@/lib/utils";
+import { ReportQrButton } from "./report-qr-button";
 
 type Props = {
 	institutionId: number;
@@ -148,28 +149,38 @@ export function BankAccountSection({
 											</p>
 										)}
 									</div>
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										className="gap-1.5"
-										aria-label={`Salin nombor akaun ${account.bankName}`}
-										onClick={async () => {
-											try {
-												await navigator.clipboard.writeText(
-													account.accountNumber,
-												);
-												toast.success("Nombor akaun disalin");
-											} catch {
-												toast.error(
-													"Nombor akaun tidak dapat disalin. Sila salin secara manual.",
-												);
-											}
-										}}
-									>
-										<Copy className="size-3.5" aria-hidden />
-										Salin
-									</Button>
+									<div className="flex flex-wrap items-center gap-1">
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											className="gap-1.5"
+											aria-label={`Salin nombor akaun ${account.bankName}`}
+											onClick={async () => {
+												try {
+													await navigator.clipboard.writeText(
+														account.accountNumber,
+													);
+													toast.success("Nombor akaun disalin");
+												} catch {
+													toast.error(
+														"Nombor akaun tidak dapat disalin. Sila salin secara manual.",
+													);
+												}
+											}}
+										>
+											<Copy className="size-3.5" aria-hidden />
+											Salin
+										</Button>
+										<ReportQrButton
+											institutionId={institutionId}
+											institutionName={institutionName}
+											bankAccount={{
+												id: account.id,
+												label: `${account.bankName} ${account.accountNumber}`,
+											}}
+										/>
+									</div>
 								</div>
 							</li>
 						))}

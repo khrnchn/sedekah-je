@@ -40,4 +40,24 @@ describe("qrReportSchema", () => {
 
 		assert.equal(result.success, false);
 	});
+
+	test("accepts a bank account report", () => {
+		const result = qrReportSchema.safeParse({
+			institutionId: 1,
+			reason: "akaun_bank_salah",
+			bankAccountId: 3,
+		});
+
+		assert.equal(result.success, true);
+	});
+
+	test("rejects a non-positive bank account id", () => {
+		const result = qrReportSchema.safeParse({
+			institutionId: 1,
+			reason: "akaun_bank_salah",
+			bankAccountId: 0,
+		});
+
+		assert.equal(result.success, false);
+	});
 });
