@@ -9,7 +9,6 @@ import { sendTrackedApprovalEmail } from "@/lib/email/approval-delivery";
 import { reviewPendingInstitution } from "@/lib/features/institution-review/review";
 import { assertActiveAdminReviewer } from "@/lib/features/institution-review/review-core";
 import { submissionVersion } from "@/lib/features/institution-review/submission-version";
-import { STALE_SUBMISSION_MESSAGE } from "@/lib/features/institution-review/submission-version-messages";
 import { syncQuestForInstitutions } from "@/lib/features/quest/sync";
 import { normalizeInstitutionCategory } from "@/lib/institution-categories";
 import { reverseGeocodeInstitution } from "@/lib/integrations/geocode";
@@ -121,7 +120,7 @@ export async function updateInstitutionByAdmin(
 			| "slug"
 		>
 	>,
-	expectedVersion?: string,
+	expectedVersion: string,
 ) {
 	await requireAdminSession();
 
@@ -145,8 +144,8 @@ export async function updateInstitutionByAdmin(
 			.limit(1);
 
 		if (!current) throw new Error("Institution not found");
-		if (expectedVersion && submissionVersion(current) !== expectedVersion) {
-			throw new Error(STALE_SUBMISSION_MESSAGE);
+		if (submissionVersion(current) !== expectedVersion) {
+			return null;
 		}
 
 		const [row] = await tx
@@ -156,6 +155,8 @@ export async function updateInstitutionByAdmin(
 			.returning();
 		return row;
 	});
+
+	if (!result) return { status: "stale" } as const;
 
 	// Revalidate relevant pages to update the UI
 	revalidatePath("/admin/institutions/pending", "page");
@@ -173,7 +174,7 @@ export async function updateInstitutionByAdmin(
 	revalidateTag("recent-activities", "max");
 	revalidateTag("user-contributions", "max");
 
-	return [{ ...result, version: submissionVersion(result) }];
+	return { status: "saved", version: submissionVersion(result) } as const;
 }
 
 /**

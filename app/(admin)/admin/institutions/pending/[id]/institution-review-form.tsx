@@ -15,7 +15,6 @@ import {
 import { useRouter } from "next/navigation";
 import {
 	forwardRef,
-	useEffect,
 	useImperativeHandle,
 	useRef,
 	useState,
@@ -146,9 +145,6 @@ const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
 	function InstitutionReviewForm({ institution, version }, ref) {
 		const router = useRouter();
 		const versionRef = useRef(version);
-		useEffect(() => {
-			versionRef.current = version;
-		}, [version]);
 
 		const [_isPending, startTransition] = useTransition();
 		const [isRecalibrating, setIsRecalibrating] = useState(false);
@@ -291,23 +287,23 @@ const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
 		async function saveChanges(data: LocalFormData) {
 			startTransition(async () => {
 				try {
-					const [updated] = await updateInstitutionByAdmin(
+					const result = await updateInstitutionByAdmin(
 						institution.id,
 						buildPayload(data),
 						versionRef.current,
 					);
-					if (updated?.version) versionRef.current = updated.version;
-					toast.success("Changes saved");
-					router.refresh();
-				} catch (e) {
-					console.error(e);
-					if (e instanceof Error && e.message === STALE_SUBMISSION_MESSAGE) {
+					if (result.status === "stale") {
 						toast.error("Submission changed", {
 							description: STALE_SUBMISSION_MESSAGE,
 						});
 						router.refresh();
 						return;
 					}
+					versionRef.current = result.version;
+					toast.success("Changes saved");
+					router.refresh();
+				} catch (e) {
+					console.error(e);
 					toast.error("Failed to save changes");
 				}
 			});
@@ -323,22 +319,22 @@ const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
 				}
 				const values = getValues();
 				try {
-					const [updated] = await updateInstitutionByAdmin(
+					const result = await updateInstitutionByAdmin(
 						institution.id,
 						buildPayload(values),
 						versionRef.current,
 					);
-					if (updated?.version) versionRef.current = updated.version;
-					return true;
-				} catch (e) {
-					console.error(e);
-					if (e instanceof Error && e.message === STALE_SUBMISSION_MESSAGE) {
+					if (result.status === "stale") {
 						toast.error("Submission changed", {
 							description: STALE_SUBMISSION_MESSAGE,
 						});
 						router.refresh();
 						return false;
 					}
+					versionRef.current = result.version;
+					return true;
+				} catch (e) {
+					console.error(e);
 					toast.error("Failed to save changes");
 					return false;
 				}
