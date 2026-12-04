@@ -86,12 +86,108 @@ export async function renderQrCanvas({
 	const brand = payment ? paymentBrands[payment] : undefined;
 	const canvas = document.createElement("canvas");
 	const size = 600;
-	const qrCardSize = 350;
-	const qrSize = 250;
 	const ctx = canvas.getContext("2d");
 	canvas.width = size;
 	canvas.height = size;
 	if (!ctx) throw new Error("Canvas context unavailable");
+
+	if (payment === "duitnow") {
+		const pink = brand?.color ?? "#ED2C67";
+		const cardW = 420;
+		const cardH = 490;
+		const cardX = (size - cardW) / 2;
+		const cardY = 85;
+		const outerR = 24;
+		const innerPad = 18;
+		const bannerH = 60;
+		const innerW = cardW - innerPad * 2;
+		const innerH = cardH - innerPad - bannerH;
+		const innerR = 16;
+
+		ctx.fillStyle = "#ffffff";
+		ctx.fillRect(0, 0, size, size);
+
+		ctx.fillStyle = "#111827";
+		ctx.font = "700 18px sans-serif";
+		ctx.textAlign = "center";
+		ctx.fillText("SedekahJe", size / 2, 52);
+
+		// Outer DuitNow pink card: rounded 3 corners, sharp 90deg bottom-left
+		ctx.fillStyle = pink;
+		ctx.beginPath();
+		ctx.roundRect(cardX, cardY, cardW, cardH, [outerR, outerR, outerR, 0]);
+		ctx.fill();
+
+		// Inner white card: rounded 3 corners, sharp 90deg bottom-left
+		ctx.fillStyle = "#ffffff";
+		ctx.beginPath();
+		ctx.roundRect(
+			cardX + innerPad,
+			cardY + innerPad,
+			innerW,
+			innerH,
+			[innerR, innerR, innerR, 0],
+		);
+		ctx.fill();
+
+		// Official DuitNow QR lockup at top center
+		try {
+			const logo = await loadImage("/icons/duitnow-qr-logo.png");
+			drawContainedImage(ctx, logo, size / 2 - 44, cardY + innerPad + 14, 88, 72);
+		} catch (error) {
+			console.error("DuitNow QR logo render error:", error);
+		}
+
+		const qrSize = 236;
+		const qrClone = svg.cloneNode(true) as SVGElement;
+		qrClone.setAttribute("width", String(qrSize));
+		qrClone.setAttribute("height", String(qrSize));
+		for (const element of Array.from(qrClone.querySelectorAll("*"))) {
+			const fill = element.getAttribute("fill");
+			if (fill && fill !== "none" && fill.toLowerCase() !== "#ffffff") {
+				element.setAttribute("fill", pink);
+			}
+		}
+
+		const svgUrl = URL.createObjectURL(
+			new Blob([new XMLSerializer().serializeToString(qrClone)], {
+				type: "image/svg+xml;charset=utf-8",
+			}),
+		);
+		try {
+			const qrImageEl = await loadImage(svgUrl);
+			ctx.drawImage(
+				qrImageEl,
+				(size - qrSize) / 2,
+				cardY + innerPad + 98,
+				qrSize,
+				qrSize,
+			);
+		} finally {
+			URL.revokeObjectURL(svgUrl);
+		}
+
+		// Institution name inside white box below QR
+		ctx.fillStyle = "#475569";
+		ctx.font = "600 15px sans-serif";
+		ctx.textAlign = "center";
+		let displayName = name.toUpperCase();
+		while (ctx.measureText(displayName).width > innerW - 28 && displayName.length > 12) {
+			displayName = `${displayName.slice(0, -2)}...`;
+		}
+		ctx.fillText(displayName, size / 2, cardY + innerPad + 368);
+
+		// Bottom "Malaysia National QR" banner
+		ctx.fillStyle = "#ffffff";
+		ctx.font = "700 22px sans-serif";
+		ctx.textAlign = "center";
+		ctx.fillText("Malaysia National QR", size / 2, cardY + cardH - 22);
+
+		return canvas;
+	}
+
+	const qrCardSize = 350;
+	const qrSize = 250;
 
 	ctx.fillStyle = "#ffffff";
 	ctx.fillRect(0, 0, size, size);

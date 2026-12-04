@@ -242,9 +242,10 @@ export function InstitutionQrPanel({
 					<QrCodeDisplay
 						decorative
 						fluid
+						name={displayName}
 						qrContent={qrContent}
 						supportedPayment={supportedPayment}
-						className="rounded-xl shadow-[0_8px_24px_-12px_rgb(0_0_0/0.35)]"
+						className="rounded-xl rounded-bl-none shadow-[0_8px_24px_-12px_rgb(0_0_0/0.35)]"
 					/>
 				) : (
 					<Image
