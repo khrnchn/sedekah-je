@@ -182,6 +182,36 @@ export async function logInstitutionClaim(claim: {
 	});
 }
 
+export async function logBankAccountSubmission(entry: {
+	institutionName: string;
+	bankName: string;
+	accountNumber: string;
+	accountHolder: string;
+	purpose?: string;
+	submitterName: string;
+	submitterEmail: string;
+	evidenceUrl?: string;
+	evidenceImage?: string;
+}): Promise<void> {
+	await logToTelegram({
+		level: "warning",
+		title: "Bank Account Submission",
+		description: "User submitted bank account details for review... 🏦",
+		emoji: "🏦",
+		data: {
+			institution: entry.institutionName,
+			bank: entry.bankName,
+			accountNumber: entry.accountNumber,
+			accountHolder: entry.accountHolder,
+			purpose: entry.purpose || "Not provided",
+			submitter: entry.submitterName,
+			email: entry.submitterEmail,
+			evidenceUrl: entry.evidenceUrl || "Not provided",
+			evidenceImage: entry.evidenceImage || "Not provided",
+		},
+	});
+}
+
 export async function logRejectedInstitutionUpdate(update: {
 	institutionId: string;
 	institutionName: string;

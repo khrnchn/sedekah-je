@@ -17,13 +17,17 @@ const accountNumberSchema = z
 const optionalText = (maxLength: number) =>
 	z.preprocess(
 		(value) =>
-			typeof value === "string" && value.trim() === "" ? undefined : value,
+			value == null || (typeof value === "string" && value.trim() === "")
+				? undefined
+				: value,
 		z.string().trim().max(maxLength).optional(),
 	);
 
 const evidenceUrlSchema = z.preprocess(
 	(value) =>
-		typeof value === "string" && value.trim() === "" ? undefined : value,
+		value == null || (typeof value === "string" && value.trim() === "")
+			? undefined
+			: value,
 	z.string().trim().url("URL tidak sah").optional(),
 );
 
