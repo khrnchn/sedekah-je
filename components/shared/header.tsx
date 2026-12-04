@@ -284,7 +284,11 @@ export const Header = ({ fluid = false }: HeaderProps = {}) => {
 					<Button
 						asChild
 						variant="outline"
-						className="size-10 p-0 lg:w-auto lg:gap-2 lg:px-3"
+						className={cn(
+							"size-10 p-0 lg:w-auto lg:gap-2 lg:px-3",
+							// The homepage has a floating Rawak pill on mobile.
+							pathname === "/" && "hidden md:inline-flex",
+						)}
 					>
 						<Link href="/rawak" aria-label="Sedekah Rawak">
 							<Shuffle className="size-4" />

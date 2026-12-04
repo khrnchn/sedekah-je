@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -54,8 +55,13 @@ export function DisclaimerModal() {
 					</p>
 				</div>
 				<DialogFooter>
-					<Button onClick={() => handleOpenChange(false)}>
-						Faham, Terima Kasih!
+					<Button variant="outline" onClick={() => handleOpenChange(false)}>
+						Nanti dulu
+					</Button>
+					<Button asChild>
+						<Link href="/contribute" onClick={() => handleOpenChange(false)}>
+							Hantar QR
+						</Link>
 					</Button>
 				</DialogFooter>
 			</DialogContent>

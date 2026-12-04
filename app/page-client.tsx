@@ -3,7 +3,14 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { findNearest, getDistance } from "geolib";
 import type { GeolibInputCoordinates } from "geolib/es/types";
-import { Info, LocateFixed, MapIcon, RotateCcw, Shuffle } from "lucide-react";
+import {
+	Info,
+	LocateFixed,
+	MapIcon,
+	Plus,
+	RotateCcw,
+	Shuffle,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -774,17 +781,29 @@ export function PageClient({
 
 			<ScrollToTopButton />
 
-			{/* Rawak is a signature feature; on phones it stays one thumb-tap away. */}
-			<Link
-				href="/rawak"
+			{/* Rawak is the signature action; Hantar QR sits beside it so new users see they can contribute. */}
+			<div
 				className={cn(
-					"fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-40 inline-flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95 md:hidden",
+					"fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-12 -translate-x-1/2 items-stretch overflow-hidden rounded-full bg-primary text-sm font-bold text-primary-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] transition-opacity duration-200 md:hidden",
 					isSheetOpen && "pointer-events-none opacity-0",
 				)}
 			>
-				<Shuffle className="size-5" />
-				Sedekah Rawak
-			</Link>
+				<Link
+					href="/rawak"
+					className="inline-flex items-center gap-2 whitespace-nowrap pl-4 pr-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-foreground active:bg-black/10"
+				>
+					<Shuffle className="size-5" />
+					Sedekah Rawak
+				</Link>
+				<span aria-hidden className="my-3 w-px bg-primary-foreground/30" />
+				<Link
+					href="/contribute"
+					className="inline-flex items-center gap-1.5 whitespace-nowrap pl-3.5 pr-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-foreground active:bg-black/10"
+				>
+					<Plus className="size-5" />
+					Hantar QR
+				</Link>
+			</div>
 		</div>
 	);
 }
