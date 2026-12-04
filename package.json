@@ -16,6 +16,7 @@
 		"db:seed": "bun db/main.ts",
 		"db:truncate": "bun db/truncate.ts",
 		"db:seed-quest": "bun scripts/seed-quest-mosques.ts",
+		"db:seed-pilot-bank-accounts": "bun scripts/seed-pilot-bank-accounts.ts",
 		"db:geocode-quest": "bun scripts/geocode-quest-mosques.ts",
 		"db:backfill-institutions-location": "bun scripts/backfill-institutions-location.ts",
 		"import:walter-qrs": "bun scripts/import-walter-qrs.ts",
