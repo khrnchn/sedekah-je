@@ -2,8 +2,7 @@
 
 import { Check, X } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,21 +29,29 @@ type Props = {
 	status: "pending" | "approved" | "rejected";
 };
 
+async function rejectWithToast(formData: FormData) {
+	await rejectBankAccount(formData);
+	toast.success("Akaun bank ditolak.");
+}
+
 function PendingRow({ row }: { row: BankAccountRow }) {
-	const router = useRouter();
-	const [state, formAction, pending] = useActionState<
+	// Toast inside the action: on success the revalidated page drops this row,
+	// so an effect watching the returned state would never run.
+	const [, formAction, pending] = useActionState<
 		BankAccountReviewState,
 		FormData
-	>(approveBankAccount, { status: "idle" });
-
-	useEffect(() => {
-		if (state.status === "success") {
-			toast.success("Akaun bank diluluskan.");
-			router.refresh();
-		} else if (state.status === "error") {
-			toast.error(state.message);
-		}
-	}, [state, router]);
+	>(
+		async (prev, formData) => {
+			const result = await approveBankAccount(prev, formData);
+			if (result.status === "success") {
+				toast.success("Akaun bank diluluskan.");
+			} else if (result.status === "error") {
+				toast.error(result.message);
+			}
+			return result;
+		},
+		{ status: "idle" },
+	);
 
 	return (
 		<TableRow>
@@ -113,7 +120,7 @@ function PendingRow({ row }: { row: BankAccountRow }) {
 							size="sm"
 							variant="outline"
 							className="gap-1.5"
-							formAction={rejectBankAccount}
+							formAction={rejectWithToast}
 						>
 							<X className="size-3.5" aria-hidden />
 							Tolak
@@ -220,7 +227,7 @@ export function BankAccountsTable({ accounts, status }: Props) {
 									)}
 									{status === "approved" && (
 										<form
-											action={rejectBankAccount}
+											action={rejectWithToast}
 											className="mt-2 flex flex-wrap items-end gap-2"
 										>
 											<input type="hidden" name="id" value={row.id} />
