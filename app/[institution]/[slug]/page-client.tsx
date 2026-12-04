@@ -3,6 +3,7 @@
 import { ExternalLink, Globe, MapIcon, Navigation } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Institution } from "@/app/types/institutions";
+import { BankAccountSection } from "@/components/institution/bank-account-section";
 import { InstitutionQrPanel } from "@/components/institution/institution-qr-panel";
 import CollapsibleCustomMap from "@/components/map/custom-map";
 import { Button } from "@/components/ui/button";
@@ -85,6 +86,12 @@ export function InstitutionPageClient({ institution, children }: Props) {
 			</div>
 
 			<div className="flex min-w-0 flex-col gap-6">
+				<BankAccountSection
+					institutionId={institution.id}
+					institutionName={institution.name}
+					accounts={[]}
+				/>
+
 				<section
 					aria-labelledby="institution-about"
 					className="rounded-xl border border-border bg-card p-5 sm:p-6"

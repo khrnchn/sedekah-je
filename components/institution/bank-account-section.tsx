@@ -1,0 +1,345 @@
+"use client";
+
+import { Check, ChevronsUpDown, Loader2, Plus } from "lucide-react";
+import Link from "next/link";
+import { useActionState, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+	Command,
+	CommandEmpty,
+	CommandGroup,
+	CommandInput,
+	CommandItem,
+	CommandList,
+} from "@/components/ui/command";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
+import { useAuth } from "@/hooks/use-auth";
+import { type Bank, selectableBanks } from "@/lib/banks";
+import {
+	type SubmitBankAccountState,
+	submitBankAccount,
+} from "@/lib/features/bank-account/actions";
+import { cn } from "@/lib/utils";
+
+type Props = {
+	institutionId: number;
+	institutionName: string;
+	accounts: { id: number }[];
+};
+
+const fieldErrorClass = "text-xs text-destructive";
+
+export function BankAccountSection({ institutionId, institutionName }: Props) {
+	const { isAuthenticated, isLoading } = useAuth();
+	const [open, setOpen] = useState(false);
+	const [bankOpen, setBankOpen] = useState(false);
+	const [selectedBank, setSelectedBank] = useState<Bank | null>(null);
+	const [formKey, setFormKey] = useState(0);
+	const [state, formAction, pending] = useActionState<
+		SubmitBankAccountState,
+		FormData
+	>(submitBankAccount, { status: "idle" });
+
+	useEffect(() => {
+		if (state.status === "success") {
+			toast.success(state.message);
+			setOpen(false);
+			setSelectedBank(null);
+			setFormKey((key) => key + 1);
+		} else if (state.status === "error" && !state.fieldErrors) {
+			toast.error(state.message);
+		}
+	}, [state]);
+
+	const fieldErrors = state.status === "error" ? state.fieldErrors : undefined;
+
+	const handleOpenChange = (next: boolean) => {
+		setOpen(next);
+		if (!next) {
+			setSelectedBank(null);
+			setFormKey((key) => key + 1);
+		}
+	};
+
+	return (
+		<section
+			aria-labelledby="institution-bank-accounts"
+			className="rounded-xl border border-border bg-card p-5 sm:p-6"
+		>
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<h2
+					id="institution-bank-accounts"
+					className="text-base font-bold tracking-[-0.01em] text-foreground"
+				>
+					Akaun bank
+				</h2>
+				{isLoading ? (
+					<Button type="button" variant="outline" size="sm" disabled>
+						<Loader2 className="size-4 animate-spin" aria-hidden />
+						Memuatkan
+					</Button>
+				) : isAuthenticated ? (
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						className="gap-1.5"
+						onClick={() => setOpen(true)}
+					>
+						<Plus className="size-4" aria-hidden />
+						Hantar maklumat akaun bank
+					</Button>
+				) : (
+					<Button asChild variant="outline" size="sm" className="gap-1.5">
+						<Link href="/auth">
+							<Plus className="size-4" aria-hidden />
+							Hantar maklumat akaun bank
+						</Link>
+					</Button>
+				)}
+			</div>
+
+			<Dialog open={open} onOpenChange={handleOpenChange}>
+				<DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
+					<form key={formKey} action={formAction} className="grid gap-4">
+						<DialogHeader>
+							<DialogTitle>Hantar maklumat akaun bank</DialogTitle>
+							<DialogDescription>
+								Maklumat akan disemak oleh admin sebelum dipaparkan untuk{" "}
+								{institutionName}.
+							</DialogDescription>
+						</DialogHeader>
+
+						<input type="hidden" name="institutionId" value={institutionId} />
+						<input type="hidden" name="bankId" value={selectedBank?.id ?? ""} />
+
+						<div className="grid gap-2">
+							<label
+								htmlFor="bank-account-bank"
+								className="text-sm font-medium text-foreground"
+							>
+								Bank
+							</label>
+							<Popover open={bankOpen} onOpenChange={setBankOpen}>
+								<PopoverTrigger asChild>
+									<Button
+										id="bank-account-bank"
+										type="button"
+										variant="outline"
+										role="combobox"
+										aria-expanded={bankOpen}
+										className="w-full justify-between font-normal"
+									>
+										{selectedBank?.name ?? "Pilih bank"}
+										<ChevronsUpDown
+											className="size-4 shrink-0 opacity-50"
+											aria-hidden
+										/>
+									</Button>
+								</PopoverTrigger>
+								<PopoverContent
+									align="start"
+									className="w-[var(--radix-popover-trigger-width)] p-0"
+								>
+									<Command>
+										<CommandInput placeholder="Cari bank..." />
+										<CommandList>
+											<CommandEmpty>Bank tidak dijumpai.</CommandEmpty>
+											<CommandGroup>
+												{selectableBanks.map((bank) => (
+													<CommandItem
+														key={bank.id}
+														value={bank.name}
+														keywords={[...bank.aliases]}
+														onSelect={() => {
+															setSelectedBank(bank);
+															setBankOpen(false);
+														}}
+													>
+														<Check
+															className={cn(
+																"mr-2 size-4",
+																selectedBank?.id === bank.id
+																	? "opacity-100"
+																	: "opacity-0",
+															)}
+															aria-hidden
+														/>
+														{bank.name}
+													</CommandItem>
+												))}
+											</CommandGroup>
+										</CommandList>
+									</Command>
+								</PopoverContent>
+							</Popover>
+							{fieldErrors?.bankId?.map((message) => (
+								<p key={message} className={fieldErrorClass}>
+									{message}
+								</p>
+							))}
+						</div>
+
+						<div className="grid gap-2">
+							<label
+								htmlFor="bank-account-number"
+								className="text-sm font-medium text-foreground"
+							>
+								Nombor akaun
+							</label>
+							<Input
+								id="bank-account-number"
+								name="accountNumber"
+								inputMode="numeric"
+								autoComplete="off"
+								placeholder="cth. 12047010001542"
+								required
+							/>
+							{fieldErrors?.accountNumber?.map((message) => (
+								<p key={message} className={fieldErrorClass}>
+									{message}
+								</p>
+							))}
+						</div>
+
+						<div className="grid gap-2">
+							<label
+								htmlFor="bank-account-holder"
+								className="text-sm font-medium text-foreground"
+							>
+								Nama pemegang akaun
+							</label>
+							<Input
+								id="bank-account-holder"
+								name="accountHolder"
+								autoComplete="off"
+								placeholder="cth. Masjid Contoh"
+								required
+							/>
+							{fieldErrors?.accountHolder?.map((message) => (
+								<p key={message} className={fieldErrorClass}>
+									{message}
+								</p>
+							))}
+						</div>
+
+						<div className="grid gap-2">
+							<label
+								htmlFor="bank-account-purpose"
+								className="text-sm font-medium text-foreground"
+							>
+								Tujuan{" "}
+								<span className="font-normal text-muted-foreground">
+									(pilihan)
+								</span>
+							</label>
+							<Input
+								id="bank-account-purpose"
+								name="purpose"
+								autoComplete="off"
+								placeholder="cth. Tabung pembangunan"
+							/>
+							{fieldErrors?.purpose?.map((message) => (
+								<p key={message} className={fieldErrorClass}>
+									{message}
+								</p>
+							))}
+						</div>
+
+						<div className="grid gap-2">
+							<label
+								htmlFor="bank-account-evidence-url"
+								className="text-sm font-medium text-foreground"
+							>
+								Pautan bukti
+							</label>
+							<Input
+								id="bank-account-evidence-url"
+								name="evidenceUrl"
+								type="url"
+								autoComplete="off"
+								placeholder="https://"
+							/>
+							<p className="text-xs text-muted-foreground">
+								Pautan ke laman web atau media sosial rasmi institusi, atau
+								gambar papan derma rasmi.
+							</p>
+							{fieldErrors?.evidenceUrl?.map((message) => (
+								<p key={message} className={fieldErrorClass}>
+									{message}
+								</p>
+							))}
+						</div>
+
+						<div className="grid gap-2">
+							<label
+								htmlFor="bank-account-evidence-image"
+								className="text-sm font-medium text-foreground"
+							>
+								Gambar bukti{" "}
+								<span className="font-normal text-muted-foreground">
+									(pilihan)
+								</span>
+							</label>
+							<Input
+								id="bank-account-evidence-image"
+								name="evidenceImage"
+								type="file"
+								accept="image/*"
+								className="cursor-pointer"
+							/>
+							{fieldErrors?.evidenceImage?.map((message) => (
+								<p key={message} className={fieldErrorClass}>
+									{message}
+								</p>
+							))}
+						</div>
+
+						<input
+							type="text"
+							name="website"
+							tabIndex={-1}
+							autoComplete="off"
+							aria-hidden
+							className="hidden"
+						/>
+
+						{state.status === "error" && !fieldErrors && (
+							<p className="text-sm text-destructive">{state.message}</p>
+						)}
+
+						<DialogFooter>
+							<Button
+								type="button"
+								variant="outline"
+								onClick={() => handleOpenChange(false)}
+							>
+								Batal
+							</Button>
+							<Button type="submit" disabled={pending || !selectedBank}>
+								{pending && (
+									<Loader2 className="size-4 animate-spin" aria-hidden />
+								)}
+								Hantar
+							</Button>
+						</DialogFooter>
+					</form>
+				</DialogContent>
+			</Dialog>
+		</section>
+	);
+}
