@@ -722,7 +722,7 @@ export function PageClient({
 
 				<aside
 					aria-label="Kod QR dipilih"
-					className="sticky top-[132px] hidden rounded-xl border border-border bg-card p-6 lg:block"
+					className="sticky top-[132px] hidden max-h-[calc(100dvh-132px-1rem)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-6 lg:block"
 				>
 					{paneInstitution ? (
 						<InstitutionQrPanel

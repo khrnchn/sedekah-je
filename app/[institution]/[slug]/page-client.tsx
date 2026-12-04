@@ -70,7 +70,7 @@ export function InstitutionPageClient({ institution, children }: Props) {
 
 	return (
 		<div className="grid gap-6 lg:grid-cols-[400px_minmax(0,1fr)] lg:items-start lg:gap-10">
-			<div className="rounded-xl border border-border bg-card p-5 sm:p-6 lg:sticky lg:top-6">
+			<div className="rounded-xl border border-border bg-card p-5 sm:p-6 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:overscroll-contain">
 				<InstitutionQrPanel
 					institution={panelInstitution}
 					titleAs="h1"
