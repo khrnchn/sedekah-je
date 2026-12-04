@@ -5,6 +5,7 @@ import {
 	ChevronsUpDown,
 	Copy,
 	ExternalLink,
+	Info,
 	Loader2,
 	Plus,
 } from "lucide-react";
@@ -66,6 +67,7 @@ export function BankAccountSection({
 	const [bankOpen, setBankOpen] = useState(false);
 	const [selectedBank, setSelectedBank] = useState<Bank | null>(null);
 	const [formKey, setFormKey] = useState(0);
+	const [copiedId, setCopiedId] = useState<number | null>(null);
 	const [state, formAction, pending] = useActionState<
 		SubmitBankAccountState,
 		FormData
@@ -103,6 +105,11 @@ export function BankAccountSection({
 					className="text-base font-bold tracking-[-0.01em] text-foreground"
 				>
 					Akaun bank
+					{accounts.length > 0 && (
+						<span className="ml-1.5 font-normal text-muted-foreground">
+							({accounts.length})
+						</span>
+					)}
 				</h2>
 				{isLoading ? (
 					<Button type="button" variant="outline" size="sm" disabled>
@@ -118,13 +125,13 @@ export function BankAccountSection({
 						onClick={() => setOpen(true)}
 					>
 						<Plus className="size-4" aria-hidden />
-						Hantar maklumat akaun bank
+						Tambah akaun
 					</Button>
 				) : (
 					<Button asChild variant="outline" size="sm" className="gap-1.5">
 						<Link href="/auth">
 							<Plus className="size-4" aria-hidden />
-							Hantar maklumat akaun bank
+							Tambah akaun
 						</Link>
 					</Button>
 				)}
@@ -132,66 +139,26 @@ export function BankAccountSection({
 
 			{accounts.length === 0 ? (
 				<p className="mt-4 text-sm text-muted-foreground">
-					Tiada akaun bank disahkan lagi.
+					Tiada akaun bank lagi.
 				</p>
 			) : (
 				<>
-					<ul className="mt-4 divide-y divide-border border-t border-border">
-						{accounts.map((account) => (
-							<li key={account.id} className="py-3">
-								<div className="flex flex-wrap items-start justify-between gap-2">
-									<div className="min-w-0">
-										<p className="text-sm font-medium text-foreground">
-											{account.bankName}
-										</p>
-										<p className="mt-1 select-all font-mono text-base tracking-wide text-foreground">
-											{formatAccountNumber(account.accountNumber)}
-										</p>
-										<p className="mt-1 text-sm text-muted-foreground">
-											{account.accountHolder}
-										</p>
-										{account.purpose && (
-											<p className="text-xs text-muted-foreground">
-												{account.purpose}
+					<ul className="mt-3 divide-y divide-border">
+						{accounts.map((account) => {
+							const isCopied = copiedId === account.id;
+							return (
+								<li key={account.id} className="py-4 first:pt-2 last:pb-2">
+									<div className="flex items-start justify-between gap-2">
+										<div className="min-w-0">
+											<p className="text-sm font-semibold text-foreground">
+												{account.purpose ?? account.bankName}
 											</p>
-										)}
-										{account.sourceUrl && (
-											<a
-												href={account.sourceUrl}
-												target="_blank"
-												rel="noopener noreferrer nofollow"
-												className="mt-1 inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
-											>
-												<span className="truncate">
-													Sumber: {new URL(account.sourceUrl).hostname}
-												</span>
-												<ExternalLink className="size-3 shrink-0" aria-hidden />
-											</a>
-										)}
-									</div>
-									<div className="flex flex-wrap items-center gap-1">
-										<Button
-											type="button"
-											variant="outline"
-											size="sm"
-											className="gap-1.5"
-											aria-label={`Salin nombor akaun ${account.bankName}`}
-											onClick={async () => {
-												try {
-													await navigator.clipboard.writeText(
-														account.accountNumber,
-													);
-													toast.success("Nombor akaun disalin");
-												} catch {
-													toast.error(
-														"Nombor akaun tidak dapat disalin. Sila salin secara manual.",
-													);
-												}
-											}}
-										>
-											<Copy className="size-3.5" aria-hidden />
-											Salin
-										</Button>
+											{account.purpose && (
+												<p className="text-xs text-muted-foreground">
+													{account.bankName}
+												</p>
+											)}
+										</div>
 										<ReportQrButton
 											institutionId={institutionId}
 											institutionName={institutionName}
@@ -201,11 +168,68 @@ export function BankAccountSection({
 											}}
 										/>
 									</div>
-								</div>
-							</li>
-						))}
+									<div className="mt-2 flex items-center justify-between gap-3">
+										<p className="min-w-0 select-all font-mono text-lg font-semibold tabular-nums tracking-wide text-foreground">
+											{formatAccountNumber(account.accountNumber)}
+										</p>
+										<Button
+											type="button"
+											variant={isCopied ? "secondary" : "outline"}
+											size="sm"
+											className="shrink-0 gap-1.5"
+											aria-label={`Salin nombor akaun ${account.bankName}`}
+											onClick={async () => {
+												try {
+													await navigator.clipboard.writeText(
+														account.accountNumber,
+													);
+													setCopiedId(account.id);
+													setTimeout(
+														() =>
+															setCopiedId((current) =>
+																current === account.id ? null : current,
+															),
+														2000,
+													);
+												} catch {
+													toast.error(
+														"Nombor akaun tidak dapat disalin. Sila salin secara manual.",
+													);
+												}
+											}}
+										>
+											{isCopied ? (
+												<Check className="size-3.5" aria-hidden />
+											) : (
+												<Copy className="size-3.5" aria-hidden />
+											)}
+											<span aria-live="polite">
+												{isCopied ? "Disalin" : "Salin"}
+											</span>
+										</Button>
+									</div>
+									<p className="mt-1 text-sm text-muted-foreground">
+										{account.accountHolder}
+									</p>
+									{account.sourceUrl && (
+										<a
+											href={account.sourceUrl}
+											target="_blank"
+											rel="noopener noreferrer nofollow"
+											className="mt-1 inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+										>
+											<span className="truncate">
+												Sumber: {new URL(account.sourceUrl).hostname}
+											</span>
+											<ExternalLink className="size-3 shrink-0" aria-hidden />
+										</a>
+									)}
+								</li>
+							);
+						})}
 					</ul>
-					<p className="mt-3 text-xs text-muted-foreground">
+					<p className="mt-2 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+						<Info className="mt-px size-3.5 shrink-0" aria-hidden />
 						Sahkan nama penerima dalam aplikasi bank anda sebelum memindahkan
 						wang.
 					</p>

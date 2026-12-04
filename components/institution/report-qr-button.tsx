@@ -109,16 +109,30 @@ export function ReportQrButton({
 
 	return (
 		<>
-			<Button
-				type="button"
-				variant="ghost"
-				size="sm"
-				onClick={() => setOpen(true)}
-				className="gap-1.5 text-xs text-muted-foreground"
-			>
-				<Flag className="size-3.5" aria-hidden />
-				{bankAccount ? "Laporkan akaun" : "Laporkan masalah QR"}
-			</Button>
+			{bankAccount ? (
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon"
+					onClick={() => setOpen(true)}
+					className="size-8 shrink-0 text-muted-foreground"
+					aria-label={`Laporkan akaun ${bankAccount.label}`}
+					title="Laporkan akaun"
+				>
+					<Flag className="size-3.5" aria-hidden />
+				</Button>
+			) : (
+				<Button
+					type="button"
+					variant="ghost"
+					size="sm"
+					onClick={() => setOpen(true)}
+					className="gap-1.5 text-xs text-muted-foreground"
+				>
+					<Flag className="size-3.5" aria-hidden />
+					Laporkan masalah QR
+				</Button>
+			)}
 
 			<Dialog open={open} onOpenChange={handleOpenChange}>
 				<DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-md">
