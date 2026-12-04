@@ -292,7 +292,7 @@ const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
 						buildPayload(data),
 						versionRef.current,
 					);
-					if (e instanceof Error && e.message === STALE_SUBMISSION_MESSAGE) {
+					if (result.status === "stale") {
 						toast.error("Submission changed", {
 							description: STALE_SUBMISSION_MESSAGE,
 						});
@@ -324,7 +324,7 @@ const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
 						buildPayload(values),
 						versionRef.current,
 					);
-					if (e instanceof Error && e.message === STALE_SUBMISSION_MESSAGE) {
+					if (result.status === "stale") {
 						toast.error("Submission changed", {
 							description: STALE_SUBMISSION_MESSAGE,
 						});
