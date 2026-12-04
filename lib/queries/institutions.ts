@@ -26,7 +26,7 @@ import {
 } from "@/lib/queries/public-institution";
 
 const INSTITUTIONS_CACHE_VERSION = "v6";
-const PUBLIC_INSTITUTIONS_CACHE_VERSION = "v3";
+const PUBLIC_INSTITUTIONS_CACHE_VERSION = "v4";
 
 type Category = PublicInstitution["category"];
 type State = PublicInstitution["state"];
@@ -35,6 +35,8 @@ export type PublicInstitutionsParams = {
 	search?: string;
 	category?: string;
 	state?: string;
+	/** "1" keeps only institutions with an approved bank account. */
+	bank?: string;
 	page?: number;
 	limit?: number;
 };
@@ -55,6 +57,7 @@ function normalizePublicInstitutionParams(params: PublicInstitutionsParams) {
 		search: params.search?.trim() ?? "",
 		category: params.category ?? "",
 		state: params.state ?? "",
+		withBankAccount: params.bank === "1",
 		page: Math.max(page, 1),
 		limit: Math.min(Math.max(limit, 1), 100),
 	};
@@ -64,6 +67,7 @@ function buildPublicInstitutionConditions(params: {
 	search: string;
 	category: string;
 	state: string;
+	withBankAccount: boolean;
 }) {
 	const conditions = [eq(institutions.status, "approved")];
 
@@ -91,17 +95,25 @@ function buildPublicInstitutionConditions(params: {
 		conditions.push(eq(institutions.state, params.state as State));
 	}
 
+	if (params.withBankAccount) {
+		conditions.push(
+			sql`exists (select 1 from ${bankAccounts} where ${bankAccounts.institutionId} = ${institutions.id} and ${bankAccounts.status} = 'approved')`,
+		);
+	}
+
 	return conditions;
 }
 
 function buildPublicInstitutionFacetConditions(params: {
 	search: string;
 	state: string;
+	withBankAccount: boolean;
 }) {
 	return buildPublicInstitutionConditions({
 		search: params.search,
 		category: "",
 		state: params.state,
+		withBankAccount: params.withBankAccount,
 	});
 }
 

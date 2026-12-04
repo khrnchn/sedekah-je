@@ -10,6 +10,7 @@ export async function GET(request: NextRequest) {
 	const search = searchParams.get("search") || "";
 	const category = searchParams.get("category") || "";
 	const state = searchParams.get("state") || "";
+	const bank = searchParams.get("bank") || "";
 	const mode = searchParams.get("mode") || "page";
 	const page = Number.parseInt(searchParams.get("page") || "1", 10);
 	const limit = Number.parseInt(searchParams.get("limit") || "15", 10);
@@ -17,11 +18,12 @@ export async function GET(request: NextRequest) {
 	try {
 		const result =
 			mode === "markers"
-				? await getPublicInstitutionMarkers({ search, category, state })
+				? await getPublicInstitutionMarkers({ search, category, state, bank })
 				: await getPublicInstitutionsPage({
 						search,
 						category,
 						state,
+						bank,
 						page,
 						limit,
 					});

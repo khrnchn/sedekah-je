@@ -5,6 +5,7 @@ import { findNearest, getDistance } from "geolib";
 import type { GeolibInputCoordinates } from "geolib/es/types";
 import {
 	Info,
+	Landmark,
 	LocateFixed,
 	MapIcon,
 	Plus,
@@ -110,12 +111,14 @@ export function PageClient({
 		changeSearch: handleSearch,
 		changeState: handleStateChange,
 		changeCategories: handleCategoryChange,
+		changeBankAccount: handleBankAccountChange,
 		clearFilters,
 	} = useDirectoryFilters(initialSearchParams, resetClosestInstitution);
 	const {
 		query: committedQuery,
 		categories: selectedCategories,
 		state: selectedState,
+		withBankAccount,
 	} = filters;
 
 	const [isMapVisible, setIsMapVisible] = useState(false);
@@ -217,8 +220,9 @@ export function PageClient({
 		() =>
 			committedQuery !== "" ||
 			selectedCategories.length > 0 ||
-			selectedState !== "",
-		[committedQuery, selectedCategories, selectedState],
+			selectedState !== "" ||
+			withBankAccount,
+		[committedQuery, selectedCategories, selectedState, withBankAccount],
 	);
 	const filteredInstitutionsContainsClosest = useMemo(
 		() =>
@@ -374,7 +378,8 @@ export function PageClient({
 		const noFilters =
 			committedQuery === "" &&
 			selectedCategories.length === 0 &&
-			selectedState === "";
+			selectedState === "" &&
+			!withBankAccount;
 
 		if (!noFilters) {
 			autoLocateEligibleRef.current = false;
@@ -393,7 +398,13 @@ export function PageClient({
 		// Let the browser reuse its saved permission or prompt when needed.
 		// Start synchronously so a query re-render cannot cancel the lookup.
 		getLocation({ fromAuto: true });
-	}, [committedQuery, selectedCategories, selectedState, getLocation]);
+	}, [
+		committedQuery,
+		selectedCategories,
+		selectedState,
+		withBankAccount,
+		getLocation,
+	]);
 
 	useEffect(() => {
 		if (!isMapVisible || markersQuery.isFetching || markersQuery.data) return;
@@ -562,7 +573,7 @@ export function PageClient({
 					</Button>
 				</div>
 				<fieldset
-					aria-label="Tapis negeri dan kategori"
+					aria-label="Tapis negeri, akaun bank dan kategori"
 					className="-mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
 				>
 					<FilterState
@@ -571,6 +582,15 @@ export function PageClient({
 						className="w-auto shrink-0"
 						triggerClassName="h-9 w-auto gap-2 rounded-full bg-card px-3.5 text-[13.5px] font-medium shadow-none [&>span]:line-clamp-none"
 					/>
+					<button
+						type="button"
+						aria-pressed={withBankAccount}
+						onClick={() => handleBankAccountChange(!withBankAccount)}
+						className={chipClassName}
+					>
+						<Landmark aria-hidden className="size-3.5" />
+						Akaun bank
+					</button>
 					<button
 						type="button"
 						aria-pressed={selectedCategories.length === 0}

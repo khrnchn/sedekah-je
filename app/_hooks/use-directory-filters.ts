@@ -11,18 +11,21 @@ export type DirectoryFilterParams = {
 	search?: string;
 	category?: string;
 	state?: string;
+	bank?: string;
 };
 
 type DirectoryFilters = {
 	query: string;
 	categories: CanonicalInstitutionCategory[];
 	state: string;
+	withBankAccount: boolean;
 };
 
 function parseFilters({
 	search,
 	category,
 	state,
+	bank,
 }: DirectoryFilterParams): DirectoryFilters {
 	return {
 		query: search ?? "",
@@ -30,14 +33,21 @@ function parseFilters({
 			category?.split(",").filter(Boolean).map(normalizeInstitutionCategory) ??
 			[],
 		state: state ?? "",
+		withBankAccount: bank === "1",
 	};
 }
 
-function filterParams({ query, categories, state }: DirectoryFilters) {
+function filterParams({
+	query,
+	categories,
+	state,
+	withBankAccount,
+}: DirectoryFilters) {
 	const params = new URLSearchParams();
 	if (query) params.set("search", query);
 	if (categories.length) params.set("category", categories.join(","));
 	if (state) params.set("state", state);
+	if (withBankAccount) params.set("bank", "1");
 	return params;
 }
 
@@ -53,12 +63,12 @@ export function directoryRequestUrl(
 }
 
 export function useDirectoryFilters(
-	{ search, category, state }: DirectoryFilterParams,
+	{ search, category, state, bank }: DirectoryFilterParams,
 	onFiltersChanged: () => void,
 ) {
 	const initialFilters = useMemo(
-		() => parseFilters({ search, category, state }),
-		[search, category, state],
+		() => parseFilters({ search, category, state, bank }),
+		[search, category, state, bank],
 	);
 	const [filters, setFilters] = useState(initialFilters);
 	const [searchResetKey, setSearchResetKey] = useState(0);
@@ -85,6 +95,7 @@ export function useDirectoryFilters(
 				search: params.get("search") ?? undefined,
 				category: params.get("category") ?? undefined,
 				state: params.get("state") ?? undefined,
+				bank: params.get("bank") ?? undefined,
 			});
 			debouncedCommit.cancel();
 			draftQuery.current = restored.query;
@@ -129,15 +140,28 @@ export function useDirectoryFilters(
 		[applyFilters, filters],
 	);
 
+	const changeBankAccount = useCallback(
+		(withBankAccount: boolean) => {
+			applyFilters({ ...filters, withBankAccount, query: draftQuery.current });
+		},
+		[applyFilters, filters],
+	);
+
 	const clearFilters = useCallback(() => {
 		draftQuery.current = "";
 		setSearchResetKey((key) => key + 1);
-		applyFilters({ query: "", categories: [], state: "" });
+		applyFilters({
+			query: "",
+			categories: [],
+			state: "",
+			withBankAccount: false,
+		});
 	}, [applyFilters]);
 
 	const matchesInitialFilters =
 		filters.query === initialFilters.query &&
 		filters.state === initialFilters.state &&
+		filters.withBankAccount === initialFilters.withBankAccount &&
 		filters.categories.length === initialFilters.categories.length &&
 		filters.categories.every(
 			(value, index) => value === initialFilters.categories[index],
@@ -150,6 +174,7 @@ export function useDirectoryFilters(
 		changeSearch,
 		changeState,
 		changeCategories,
+		changeBankAccount,
 		clearFilters,
 	};
 }

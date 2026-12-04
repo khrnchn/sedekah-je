@@ -12,6 +12,7 @@ type SearchParams = {
 	search?: string;
 	category?: string;
 	state?: string;
+	bank?: string;
 	page?: string;
 };
 
@@ -25,6 +26,7 @@ export default async function Home(props: Props) {
 		search: searchParams.search,
 		category: searchParams.category,
 		state: searchParams.state,
+		bank: searchParams.bank,
 		page: 1,
 		limit: 50,
 	});
