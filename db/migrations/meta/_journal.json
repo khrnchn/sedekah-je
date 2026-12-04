@@ -113,6 +113,13 @@
 			"when": 1796195257283,
 			"tag": "0015_qr_reports",
 			"breakpoints": true
+		},
+		{
+			"idx": 16,
+			"version": "7",
+			"when": 1796355259780,
+			"tag": "0016_bank_accounts",
+			"breakpoints": true
 		}
 	]
 }

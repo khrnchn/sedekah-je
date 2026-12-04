@@ -11,6 +11,7 @@ import type {
 	QrReportReason,
 	QrReportStatus,
 } from "@/lib/features/qr-report/reasons";
+import { bankAccounts } from "./bank_accounts";
 import { timestamps } from "./helpers";
 import { institutions } from "./institutions";
 import { users } from "./users";
@@ -21,6 +22,9 @@ export const qrReports = pgTable("qr_reports", {
 		.notNull()
 		.references(() => institutions.id, { onDelete: "cascade" }),
 	reason: varchar("reason", { length: 32 }).notNull().$type<QrReportReason>(),
+	bankAccountId: integer("bank_account_id").references(() => bankAccounts.id, {
+		onDelete: "set null",
+	}),
 	note: text("note"),
 	// Optional: anonymous reports are allowed.
 	reporterId: text("reporter_id").references(() => users.id),
@@ -37,6 +41,10 @@ export const qrReportsRelations = relations(qrReports, ({ one }) => ({
 	institution: one(institutions, {
 		fields: [qrReports.institutionId],
 		references: [institutions.id],
+	}),
+	bankAccount: one(bankAccounts, {
+		fields: [qrReports.bankAccountId],
+		references: [bankAccounts.id],
 	}),
 	reporter: one(users, {
 		fields: [qrReports.reporterId],

@@ -3,6 +3,7 @@
 export * from "./api_keys";
 export * from "./approval_emails";
 export * from "./auth";
+export * from "./bank_accounts";
 export * from "./blog";
 export * from "./claim_requests";
 export * from "./friday_campaigns";
