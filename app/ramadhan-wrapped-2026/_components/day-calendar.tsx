@@ -53,7 +53,7 @@ export function DayCalendar({ featuredDays, className }: DayCalendarProps) {
 					const card = (
 						<Link
 							href={`/${featured.institutionCategory}/${featured.institutionSlug}`}
-							className="group flex items-start gap-3 rounded-xl border border-border/60 bg-card p-3.5 shadow-sm transition-all hover:border-primary/30 hover:shadow-md sm:p-4 dark:border-border/80 dark:shadow-none"
+							className="group flex items-start gap-3 rounded-xl border border-border/60 bg-card p-3.5 shadow-sm transition-all hover:border-primary/30 hover:shadow-md dark:border-border/80 dark:shadow-none sm:p-4"
 						>
 							<span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold tabular-nums text-primary-foreground sm:size-11">
 								{featured.dayNumber}

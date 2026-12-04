@@ -95,9 +95,8 @@ mock.module("@/lib/queries/users", () => ({
 mock.module("@/lib/integrations/telegram", () => ({
 	logInstitutionSubmissionFailure: effect("failure-notification"),
 }));
-const { submitInstitution, checkQrDuplicate } = await import(
-	"../submit-institution.ts"
-);
+const { submitInstitution, checkQrDuplicate } =
+	await import("../submit-institution.ts");
 
 const row = (overrides = {}) => ({
 	id: 50,

@@ -13,7 +13,6 @@ export function useNavigationLoading() {
 	const router = useRouter();
 	const [isNavigating, setIsNavigating] = useState(false);
 	const [shouldShowOverlay, setShouldShowOverlay] = useState(true);
-	const [isLoading, setIsLoading] = useState(false);
 
 	const handleNavigation = useCallback(
 		async (
@@ -63,7 +62,7 @@ export function useNavigationLoading() {
 		if (!isNavigating || !shouldShowOverlay) return null;
 
 		return (
-			<div className="fixed inset-0 bg-gray-500/50 flex items-center justify-center z-50">
+			<div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-500/50">
 				<Spinner size="medium" />
 			</div>
 		);

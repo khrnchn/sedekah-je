@@ -78,6 +78,22 @@ describe("toggleSavedInstitution", () => {
 		assert.equal(next[0]?.savedAt, 42);
 	});
 
+	test("new bookmarks keep no payment code or image", () => {
+		const [bookmark] = toggleSavedInstitution(
+			[],
+			{ ...masjidNegara, qrImage: "/fixture-qr.png" },
+			42,
+		);
+
+		assert.equal(bookmark?.slug, masjidNegara.slug);
+		assert.equal(bookmark?.qrContent, null);
+		assert.equal(bookmark?.qrImage, null);
+		assert.equal(bookmark?.supportedPayment, null);
+		assert.deepEqual(parseSavedInstitutions(JSON.stringify([bookmark])), [
+			bookmark,
+		]);
+	});
+
 	test("removes an institution that is already saved", () => {
 		const next = toggleSavedInstitution(
 			[saved("masjid-a", 1), saved("masjid-negara", 2)],

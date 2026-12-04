@@ -35,7 +35,7 @@ export function StatsCards({ stats }: StatsCardsProps) {
 
 	return (
 		<div data-tour="mycontrib-stats">
-			<div className="md:hidden rounded-lg border bg-card px-3 py-3">
+			<div className="rounded-lg border bg-card px-3 py-3 md:hidden">
 				<div className="flex items-center gap-3">
 					<div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
 						<ListChecks className="size-5" aria-hidden="true" />
@@ -44,7 +44,7 @@ export function StatsCards({ stats }: StatsCardsProps) {
 						<p className="text-xs font-medium text-muted-foreground">
 							Jumlah submission
 						</p>
-						<p className="text-2xl font-semibold leading-none tabular-nums">
+						<p className="text-2xl font-semibold tabular-nums leading-none">
 							{stats.totalContributions}
 						</p>
 					</div>

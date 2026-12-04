@@ -35,6 +35,7 @@ function composeRefs<T>(...refs: PossibleRef<T>[]) {
  * Accepts callback refs and RefObject(s)
  */
 function useComposedRefs<T>(...refs: PossibleRef<T>[]) {
+	// oxlint-disable-next-line react/exhaustive-deps -- The refs themselves are the dependencies.
 	return React.useCallback(composeRefs(...refs), [...refs]);
 }
 

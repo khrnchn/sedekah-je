@@ -72,8 +72,13 @@ export function toggleSavedInstitution(
 		return list.filter((saved) => saved.slug !== institution.slug);
 	}
 
-	return [{ ...institution, savedAt: now }, ...list].slice(
-		0,
-		MAX_SAVED_INSTITUTIONS,
-	);
+	// Keep the existing storage format for older clients, but do not save QR copies.
+	const bookmark: SavedInstitution = {
+		...institution,
+		qrContent: null,
+		qrImage: null,
+		supportedPayment: null,
+		savedAt: now,
+	};
+	return [bookmark, ...list].slice(0, MAX_SAVED_INSTITUTIONS);
 }

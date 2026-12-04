@@ -32,6 +32,7 @@ yarn.lock
 
 # Browser tooling
 .playwright-mcp/
+.impeccable/hook.cache.json
 
 # misc
 .DS_Store

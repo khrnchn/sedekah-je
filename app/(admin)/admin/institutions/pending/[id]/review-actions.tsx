@@ -281,9 +281,9 @@ export default function ReviewActions({
 
 	return (
 		<TooltipProvider>
-			<div className="flex items-center gap-2 flex-wrap">
-				<div className="flex items-center gap-1 mr-2">
-					<span className="text-sm text-muted-foreground tabular-nums">
+			<div className="flex flex-wrap items-center gap-2">
+				<div className="mr-2 flex items-center gap-1">
+					<span className="text-sm tabular-nums text-muted-foreground">
 						{position} of {total}
 					</span>
 					{prevId != null ? (
@@ -533,7 +533,7 @@ export default function ReviewActions({
 										{institutionName}.
 									</DialogDescription>
 								</DialogHeader>
-								<div className="py-4 space-y-3">
+								<div className="space-y-3 py-4">
 									{dialog === "reject" && (
 										<div className="flex flex-wrap gap-2">
 											{REJECTION_TEMPLATES.map((template) => (

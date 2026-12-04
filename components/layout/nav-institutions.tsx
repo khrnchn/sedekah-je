@@ -77,7 +77,7 @@ export function NavInstitutions({
 												}
 												className={
 													item.badgeVariant === "success"
-														? "bg-primary text-primary-foreground hover:bg-primary/90 duration-200 ease-linear"
+														? "bg-primary text-primary-foreground duration-200 ease-linear hover:bg-primary/90"
 														: ""
 												}
 											>

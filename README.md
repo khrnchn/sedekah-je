@@ -21,6 +21,56 @@ use the [contribution form](https://sedekah.je/contribute). click on "log masuk"
 
 everyone is welcomed to contribute! fork the repo and start cooking. you may also propose an idea by creating an issue.
 
+### Local setup
+
+Use Bun and Node.js 20.9 or newer. Fork and clone the repo, then run:
+
+```sh
+bun install --frozen-lockfile
+cp .env.example .env.local
+```
+
+Point `DATABASE_URL` at an empty local PostgreSQL database and leave
+`DIRECT_URL` unset. Set a local `BETTER_AUTH_SECRET`. The R2 placeholders in
+`.env.example` are enough for checks that never upload images. To exercise
+sign-in or uploads, configure your own Google OAuth client and a development R2
+bucket.
+
+Apply the schema to the empty local database and start the app:
+
+```sh
+bun run drizzle-kit push
+bun run dev
+```
+
+Open http://localhost:3000. The directory starts empty.
+
+### Checks before opening a pull request
+
+The [PR checks workflow](.github/workflows/pr-checks.yml) runs Oxfmt, Oxlint,
+type checking, and the full test suite on GitHub with a disposable PostgreSQL
+database. To run the standard checks locally:
+
+```sh
+bun run check
+bun run type-check
+bun test
+```
+
+To run the database-backed tests, use a separate disposable PostgreSQL database
+on localhost with the schema applied. The tests delete and replace rows.
+In the test environment, leave `TELEGRAM_BOT_TOKEN` unset and set
+`TELEGRAM_AI_PROVIDER=gemini`. Give `R2_PUBLIC_URL` an HTTPS placeholder so
+the review tests can intercept image requests. The command below enables AI
+for those tests with a fake key and mocked responses.
+
+```sh
+TELEGRAM_AI_ENABLED=true GEMINI_API_KEY=local-review-test \
+MAILERSEND_WEBHOOK_SECRET=disposable-local-webhook-secret \
+QUEST_LOCAL_TESTS=true TELEGRAM_REVIEW_LOCAL_TESTS=true \
+APPROVAL_EMAIL_LOCAL_TESTS=true bun test
+```
+
 ## sponsor
 
 1. thank you [altaf](https://x.com/danielminho_?s=21&t=uaExBAqkDxtuY8KYLJBCLQ) for sponsoring 3 domains: `sedekah.je`, `sedekahje.com`, and `sedekah-je.com`.

@@ -1,5 +1,6 @@
 const STATIC_CACHE = "sedekah-je-static-v1";
-const PAGE_CACHE = "sedekah-je-pages-v1";
+// Retire page snapshots that may still render the old saved QR list.
+const PAGE_CACHE = "sedekah-je-pages-v2";
 const OFFLINE_URL = "/offline";
 const STATIC_PATH_PREFIXES = ["/_next/static/", "/icons/", "/images/"];
 const STATIC_FILES = new Set([
@@ -62,6 +63,12 @@ self.addEventListener("fetch", (event) => {
 	}
 
 	if (request.mode === "navigate") {
+		// Saved bookmarks must never open an offline copy of a donation QR.
+		if (url.searchParams.get("from") === "simpan") {
+			event.respondWith(fetch(request, { cache: "no-store" }));
+			return;
+		}
+
 		if (isBlockedNavigation(url.pathname)) {
 			return;
 		}
@@ -81,7 +88,7 @@ async function handleNavigationRequest(request) {
 
 		if (response?.ok) {
 			const cache = await caches.open(PAGE_CACHE);
-			cache.put(request, response.clone());
+			void cache.put(request, response.clone());
 		}
 
 		return response;
@@ -112,7 +119,7 @@ async function handleStaticAssetRequest(request) {
 	}
 
 	const cache = await caches.open(STATIC_CACHE);
-	cache.put(request, response.clone());
+	void cache.put(request, response.clone());
 	return response;
 }
 

@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { type MouseEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Institution } from "@/app/types/institutions";
 import Share, { shareToPlatform } from "@/components/share";
@@ -68,7 +68,7 @@ type Props = {
 	/** Hide the "Butiran" action when already on the institution page. */
 	hideDetailsLink?: boolean;
 	/** Render the full-screen QR above this panel (for example, over a mobile sheet). */
-	onRequestFullscreen?: () => void;
+	onRequestFullscreen?: (opener: HTMLButtonElement) => void;
 	/**
 	 * Shared layout id between this panel's QR and the full-screen QR. Set it
 	 * when the dialog lives outside this panel (the mobile sheet), otherwise the
@@ -90,6 +90,7 @@ export function InstitutionQrPanel({
 		institution;
 	const supportedPayment = institution.supportedPayment ?? [];
 	const qrRef = useRef<HTMLDivElement>(null);
+	const fullscreenOpenerRef = useRef<HTMLButtonElement>(null);
 	const [isDownloading, setIsDownloading] = useState(false);
 	const [isCheckingClaim, setIsCheckingClaim] = useState(false);
 	const [showClaimModal, setShowClaimModal] = useState(false);
@@ -170,9 +171,13 @@ export function InstitutionQrPanel({
 		}
 	};
 
-	const handleFullscreenOpen = () => {
-		if (onRequestFullscreen) onRequestFullscreen();
-		else setShowFullscreenQr(true);
+	const handleFullscreenOpen = (event: MouseEvent<HTMLButtonElement>) => {
+		if (onRequestFullscreen) {
+			onRequestFullscreen(event.currentTarget);
+		} else {
+			fullscreenOpenerRef.current = event.currentTarget;
+			setShowFullscreenQr(true);
+		}
 	};
 
 	const handleClaimClick = async () => {
@@ -431,6 +436,7 @@ export function InstitutionQrPanel({
 				<FullscreenQrDialog
 					open={showFullscreenQr}
 					onOpenChange={setShowFullscreenQr}
+					openerRef={fullscreenOpenerRef}
 					name={name}
 					slug={resolvedSlug}
 					category={category}

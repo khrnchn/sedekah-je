@@ -509,7 +509,7 @@ const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
 															Searching...
 														</p>
 													) : hasSearchedExisting &&
-														checkExistingResults.length === 0 ? (
+													  checkExistingResults.length === 0 ? (
 														<p className="rounded-md border border-dashed py-4 text-center text-sm text-muted-foreground">
 															No matches found
 														</p>

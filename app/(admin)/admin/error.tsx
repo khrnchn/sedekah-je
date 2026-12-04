@@ -26,13 +26,13 @@ export default function AdminError({
 
 				<div className="space-y-2">
 					<h2 className="text-2xl font-semibold">Something went wrong!</h2>
-					<p className="text-muted-foreground max-w-md">
+					<p className="max-w-md text-muted-foreground">
 						We encountered an error while loading the admin dashboard. This
 						could be a temporary issue.
 					</p>
 				</div>
 
-				<div className="flex flex-col space-y-2 sm:flex-row sm:space-y-0 sm:space-x-2">
+				<div className="flex flex-col space-y-2 sm:flex-row sm:space-x-2 sm:space-y-0">
 					<Button
 						onClick={() => reset()}
 						variant="default"
@@ -51,7 +51,7 @@ export default function AdminError({
 						<summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
 							Error Details (Development)
 						</summary>
-						<pre className="mt-2 rounded-md bg-muted p-4 text-xs overflow-auto">
+						<pre className="mt-2 overflow-auto rounded-md bg-muted p-4 text-xs">
 							{error.message}
 							{error.stack && `\n\nStack trace:\n${error.stack}`}
 						</pre>

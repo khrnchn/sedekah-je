@@ -12,12 +12,6 @@ import { DashboardCharts } from "./dashboard-charts";
 import { DashboardMap } from "./dashboard-map";
 import { DashboardStats } from "./dashboard-stats";
 import { InstitutionTable } from "./institution-table";
-import {
-	ChartSkeleton,
-	MapSkeleton,
-	StatsSkeleton,
-	TableSkeleton,
-} from "./loading-skeletons";
 import { TopContributors } from "./top-contributors";
 
 export async function AsyncDashboardStats() {

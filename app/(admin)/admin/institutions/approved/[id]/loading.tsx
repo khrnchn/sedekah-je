@@ -20,7 +20,7 @@ export default function ApprovedInstitutionDetailLoading() {
 				>
 					<div className="space-y-6">
 						{/* Sticky Action Bar */}
-						<div className="sticky top-0 z-10 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b py-4">
+						<div className="sticky top-0 z-10 border-b bg-background/95 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
 							<div className="flex items-center justify-between">
 								<div className="flex items-center gap-2">
 									<Skeleton className="h-4 w-20" />
@@ -32,8 +32,8 @@ export default function ApprovedInstitutionDetailLoading() {
 							</div>
 						</div>
 
-						<div className="grid lg:grid-cols-3 gap-6">
-							<div className="lg:col-span-2 space-y-6">
+						<div className="grid gap-6 lg:grid-cols-3">
+							<div className="space-y-6 lg:col-span-2">
 								{/* Institution Info Card */}
 								<div className="rounded-lg border p-4 shadow-sm">
 									<div className="space-y-4">
@@ -50,7 +50,7 @@ export default function ApprovedInstitutionDetailLoading() {
 												<Skeleton className="h-4 w-20" />
 												<Skeleton className="h-10 w-full" />
 											</div>
-											<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+											<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 												<div className="space-y-2">
 													<Skeleton className="h-4 w-12" />
 													<Skeleton className="h-10 w-full" />
@@ -94,14 +94,14 @@ export default function ApprovedInstitutionDetailLoading() {
 								</div>
 
 								{/* Contributor Info Card */}
-								<div className="rounded-lg border p-4 shadow-sm bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800">
+								<div className="rounded-lg border border-blue-200 bg-blue-50 p-4 shadow-sm dark:border-blue-800 dark:bg-blue-950/30">
 									<div className="space-y-4">
 										<div className="flex items-center gap-2">
 											<Skeleton className="h-6 w-6" />
 											<Skeleton className="h-6 w-44" />
 										</div>
 										<div className="space-y-4">
-											<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+											<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 												<div className="space-y-2">
 													<Skeleton className="h-4 w-24" />
 													<Skeleton className="h-16 w-full" />
@@ -124,14 +124,14 @@ export default function ApprovedInstitutionDetailLoading() {
 								</div>
 
 								{/* Review Info Card */}
-								<div className="rounded-lg border p-4 shadow-sm bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800">
+								<div className="rounded-lg border border-green-200 bg-green-50 p-4 shadow-sm dark:border-green-800 dark:bg-green-950/30">
 									<div className="space-y-4">
 										<div className="flex items-center gap-2">
 											<Skeleton className="h-6 w-6" />
 											<Skeleton className="h-6 w-36" />
 										</div>
 										<div className="space-y-4">
-											<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+											<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 												<div className="space-y-2">
 													<Skeleton className="h-4 w-12" />
 													<Skeleton className="h-12 w-full" />
@@ -152,7 +152,7 @@ export default function ApprovedInstitutionDetailLoading() {
 
 							<div className="lg:col-span-1">
 								{/* QR Code Card */}
-								<div className="rounded-lg border p-4 shadow-sm sticky top-4">
+								<div className="sticky top-4 rounded-lg border p-4 shadow-sm">
 									<div className="space-y-4">
 										<div className="flex items-center gap-2">
 											<Skeleton className="h-6 w-6" />

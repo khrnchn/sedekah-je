@@ -27,8 +27,8 @@ export function RamadhanTodayCard({
 
 	return (
 		<Card className="relative overflow-hidden border-primary/15 bg-primary/5">
-			<div className="absolute inset-0 opacity-12 ramadhan-bg" />
-			<CardContent className="relative p-6 flex flex-col sm:flex-row gap-6">
+			<div className="opacity-12 ramadhan-bg absolute inset-0" />
+			<CardContent className="relative flex flex-col gap-6 p-6 sm:flex-row">
 				<div className="flex-1 space-y-4">
 					<div>
 						<p className="text-sm font-medium text-primary">
@@ -40,7 +40,7 @@ export function RamadhanTodayCard({
 						<p className="text-sm text-muted-foreground">
 							{featured.institutionCity}, {featured.institutionState}
 						</p>
-						<div className="flex items-center gap-2 mt-2">
+						<div className="mt-2 flex items-center gap-2">
 							<Image
 								src={getCategoryIconPath(featured.institutionCategory)}
 								alt=""
@@ -62,7 +62,7 @@ export function RamadhanTodayCard({
 						customMessage={customMessage}
 					/>
 				</div>
-				<div className="flex-shrink-0 flex justify-center">
+				<div className="flex flex-shrink-0 justify-center">
 					<RamadhanQrMedia
 						day={featured}
 						size={200}

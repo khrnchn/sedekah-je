@@ -98,7 +98,7 @@ export async function decodeQrFromImageBlob(
 					return r?.getText()?.trim() ?? null;
 				},
 				async () => {
-					const r = await reader.decodeFromCanvas(
+					const r = reader.decodeFromCanvas(
 						scaledCanvas(image, image.width, image.height),
 					);
 					return r?.getText()?.trim() ?? null;
@@ -117,7 +117,7 @@ export async function decodeQrFromImageBlob(
 									ZXING_NORMALIZE_TARGET / width,
 									ZXING_NORMALIZE_TARGET / height,
 								);
-					const r = await reader.decodeFromCanvas(
+					const r = reader.decodeFromCanvas(
 						scaledCanvas(
 							image,
 							Math.round(width * scale),

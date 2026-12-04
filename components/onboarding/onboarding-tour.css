@@ -186,7 +186,8 @@
 }
 
 /* Disabled state */
-.driver-popover.sedekah-tour .driver-popover-footer
+.driver-popover.sedekah-tour
+	.driver-popover-footer
 	.driver-popover-btn-disabled {
 	opacity: 0.4;
 	pointer-events: none;

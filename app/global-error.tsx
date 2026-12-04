@@ -1,7 +1,7 @@
 "use client";
 
-import "./globals.css";
 import { useEffect } from "react";
+import "./globals.css";
 
 export default function GlobalError({
 	error,
@@ -36,7 +36,7 @@ export default function GlobalError({
 						>
 							Cuba lagi
 						</button>
-						{/* Full reload: the root layout itself failed, so client navigation may not recover. */}
+						{/* oxlint-disable-next-line nextjs/no-html-link-for-pages -- Full reload: the root layout itself failed, so client navigation may not recover. */}
 						<a
 							href="/"
 							className="rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground"

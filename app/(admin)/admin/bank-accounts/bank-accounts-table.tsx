@@ -140,6 +140,7 @@ function PendingRow({ row }: { row: BankAccountRow }) {
 							rel="noopener noreferrer"
 							className="inline-block"
 						>
+							{/* oxlint-disable-next-line nextjs/no-img-element -- Uploaded evidence thumbnail; optimization adds nothing. */}
 							<img
 								src={row.evidenceImage}
 								alt="Bukti gambar"
@@ -267,6 +268,7 @@ export function BankAccountsTable({ accounts, status }: Props) {
 												rel="noopener noreferrer"
 												className="inline-block"
 											>
+												{/* oxlint-disable-next-line nextjs/no-img-element -- Uploaded evidence thumbnail; optimization adds nothing. */}
 												<img
 													src={row.evidenceImage}
 													alt="Bukti gambar"

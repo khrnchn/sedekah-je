@@ -39,14 +39,13 @@ export async function UmamiSections({
 
 	const topMosquePages = stats.rankings?.topMosquePages ?? [];
 	const topMosqueSlugs = topMosquePages.slice(0, 5).map((p) => p.slug);
-	const [institutionsByName] = await Promise.all([
+	const institutionsByName =
 		topMosqueSlugs.length > 0
-			? db
+			? await db
 					.select({ slug: institutions.slug, name: institutions.name })
 					.from(institutions)
 					.where(inArray(institutions.slug, topMosqueSlugs))
-			: [],
-	]);
+			: [];
 	const slugToName = new Map(
 		institutionsByName.map((inst) => [inst.slug, inst.name]),
 	);
@@ -85,7 +84,7 @@ export async function UmamiSections({
 			</div>
 
 			<div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4">
-				<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm sm:rounded-2xl sm:p-5 dark:border-border/80 dark:shadow-none">
+				<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl sm:p-5">
 					<p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
 						Mobile traffic
 					</p>
@@ -96,7 +95,7 @@ export async function UmamiSections({
 						Visitors on mobile devices
 					</p>
 				</div>
-				<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm sm:rounded-2xl sm:p-5 dark:border-border/80 dark:shadow-none">
+				<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl sm:p-5">
 					<p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
 						Peak hour
 					</p>
@@ -129,7 +128,7 @@ export async function UmamiSections({
 				<p className="text-xs text-muted-foreground">
 					Pageview volume by hour (MYT)
 				</p>
-				<div className="mt-4 overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm sm:rounded-2xl dark:border-border/80 dark:shadow-none">
+				<div className="mt-4 overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl">
 					<div className="p-4 pt-5 sm:p-5 sm:pt-6">
 						<HourlyChart
 							data={stats.hourlyPageviews}
@@ -142,7 +141,7 @@ export async function UmamiSections({
 			</div>
 
 			<div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4">
-				<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm sm:rounded-2xl sm:p-5 dark:border-border/80 dark:shadow-none">
+				<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl sm:p-5">
 					<p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
 						Busiest weekday
 					</p>
@@ -153,7 +152,7 @@ export async function UmamiSections({
 						{formatNumber(busiestWeekday?.views ?? 0)} pageviews
 					</p>
 				</div>
-				<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm sm:rounded-2xl sm:p-5 dark:border-border/80 dark:shadow-none">
+				<div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl sm:p-5">
 					<p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
 						Peak hour
 					</p>
@@ -171,7 +170,7 @@ export async function UmamiSections({
 				<h3 className="font-heading text-base font-semibold tracking-tight text-foreground sm:text-lg">
 					Daily pageviews
 				</h3>
-				<div className="mt-3 overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm sm:rounded-2xl dark:border-border/80 dark:shadow-none">
+				<div className="mt-3 overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl">
 					<div className="p-4 pt-5 sm:p-5 sm:pt-6">
 						<DailyPageviewsChart
 							data={stats.dailyPageviews.map((d) => ({

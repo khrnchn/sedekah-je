@@ -122,7 +122,7 @@ export const EmbedCard = ({
 									alt={`Kod QR untuk ${name}`}
 									width={Math.round(tile * 0.78)}
 									height={Math.round(tile * 0.78)}
-									className="h-auto w-auto max-h-full max-w-full object-contain"
+									className="h-auto max-h-full w-auto max-w-full object-contain"
 								/>
 							)
 						)}

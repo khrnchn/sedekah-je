@@ -39,11 +39,13 @@
 ### Task 1: `quest_attempts` table, migration and backfill
 
 **Files:**
+
 - Create: `db/quest_attempts.ts`
 - Modify: `db/schema.ts` (export), `db/quest_mosques.ts` (relation `attempts: many(questAttempts)`)
 - Create: `db/migrations/0012_quest_attempts.sql` (generated, then hand-append backfill)
 
 **Interfaces:**
+
 - Produces:
   - `questAttemptKinds = ["new", "existing"] as const`, `QuestAttemptKind`
   - `questAttemptStatuses = ["pending", "approved", "rejected"] as const`, `QuestAttemptStatus`
@@ -69,10 +71,12 @@ ON CONFLICT DO NOTHING;
 ### Task 2: Pure quest rules
 
 **Files:**
+
 - Create: `lib/features/quest/rules.ts`
 - Test: `lib/features/quest/rules.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `type QuestStatus = "missing" | "in_review" | "has_qr"`
   - `deriveQuestStatus(input: { linkedInstitutionStatus: "approved" | "pending" | "rejected" | null; pendingAttempts: number }): QuestStatus`
@@ -84,25 +88,76 @@ ON CONFLICT DO NOTHING;
 
 ```ts
 test("has_qr only when linked listing is approved", () => {
-  expect(deriveQuestStatus({ linkedInstitutionStatus: "approved", pendingAttempts: 3 })).toBe("has_qr");
-  expect(deriveQuestStatus({ linkedInstitutionStatus: "rejected", pendingAttempts: 0 })).toBe("missing");
-  expect(deriveQuestStatus({ linkedInstitutionStatus: null, pendingAttempts: 2 })).toBe("in_review");
+	expect(
+		deriveQuestStatus({
+			linkedInstitutionStatus: "approved",
+			pendingAttempts: 3,
+		}),
+	).toBe("has_qr");
+	expect(
+		deriveQuestStatus({
+			linkedInstitutionStatus: "rejected",
+			pendingAttempts: 0,
+		}),
+	).toBe("missing");
+	expect(
+		deriveQuestStatus({ linkedInstitutionStatus: null, pendingAttempts: 2 }),
+	).toBe("in_review");
 });
 test("keeps current link while it is still valid", () => {
-  expect(resolveQuestLink(10, [c(5, "approved", "approved", t1), c(10, "approved", "approved", t2)])).toBe(10);
+	expect(
+		resolveQuestLink(10, [
+			c(5, "approved", "approved", t1),
+			c(10, "approved", "approved", t2),
+		]),
+	).toBe(10);
 });
 test("relinks to earliest valid attempt when current is invalid", () => {
-  expect(resolveQuestLink(10, [c(10, "rejected", "rejected", t1), c(7, "approved", "approved", t3), c(6, "approved", "approved", t2)])).toBe(6);
+	expect(
+		resolveQuestLink(10, [
+			c(10, "rejected", "rejected", t1),
+			c(7, "approved", "approved", t3),
+			c(6, "approved", "approved", t2),
+		]),
+	).toBe(6);
 });
 test("unlinks when nothing valid", () => {
-  expect(resolveQuestLink(10, [c(10, "approved", "rejected", t1), c(8, "pending", "pending", t2)])).toBeNull();
+	expect(
+		resolveQuestLink(10, [
+			c(10, "approved", "rejected", t1),
+			c(8, "pending", "pending", t2),
+		]),
+	).toBeNull();
 });
 test("classifies QR", () => {
-  expect(classifyQuestQr({ duplicate: null, linkedToQuestMosqueId: null })).toEqual({ kind: "new" });
-  expect(classifyQuestQr({ duplicate: { existingInstitution: { id: 4, status: "approved", name: "x", url: "u" } }, linkedToQuestMosqueId: null })).toEqual({ kind: "existing", institutionId: 4 });
-  expect(classifyQuestQr({ duplicate: { existingInstitution: { id: 4, status: "approved", name: "x", url: "u" } }, linkedToQuestMosqueId: 9 })).toEqual({ kind: "blocked" });
-  expect(classifyQuestQr({ duplicate: { existingInstitution: { id: 4, status: "pending" } }, linkedToQuestMosqueId: null })).toEqual({ kind: "blocked" });
-  expect(classifyQuestQr({ duplicate: {}, linkedToQuestMosqueId: null })).toEqual({ kind: "blocked" });
+	expect(
+		classifyQuestQr({ duplicate: null, linkedToQuestMosqueId: null }),
+	).toEqual({ kind: "new" });
+	expect(
+		classifyQuestQr({
+			duplicate: {
+				existingInstitution: { id: 4, status: "approved", name: "x", url: "u" },
+			},
+			linkedToQuestMosqueId: null,
+		}),
+	).toEqual({ kind: "existing", institutionId: 4 });
+	expect(
+		classifyQuestQr({
+			duplicate: {
+				existingInstitution: { id: 4, status: "approved", name: "x", url: "u" },
+			},
+			linkedToQuestMosqueId: 9,
+		}),
+	).toEqual({ kind: "blocked" });
+	expect(
+		classifyQuestQr({
+			duplicate: { existingInstitution: { id: 4, status: "pending" } },
+			linkedToQuestMosqueId: null,
+		}),
+	).toEqual({ kind: "blocked" });
+	expect(
+		classifyQuestQr({ duplicate: {}, linkedToQuestMosqueId: null }),
+	).toEqual({ kind: "blocked" });
 });
 ```
 
@@ -116,11 +171,13 @@ test("classifies QR", () => {
 ### Task 3: Link sync wired into every review path
 
 **Files:**
+
 - Create: `lib/features/quest/sync.ts`
 - Modify: `lib/features/institution-review/review.ts` (store approve/reject ~L243-251, `undoInstitutionReview` ~L96, `undoInstitutionApprovals` ~L345-378), `app/(admin)/admin/institutions/_lib/actions.ts` (`undoApproval` L212-257)
 - Test: `lib/features/quest/sync.test.ts` (opt-in DB)
 
 **Interfaces:**
+
 - Consumes: `resolveQuestLink`, `LinkCandidate` (Task 2), `questAttempts` (Task 1)
 - Produces:
   - `type DbOrTx = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]`
@@ -141,9 +198,11 @@ test("classifies QR", () => {
 ### Task 4: Quest queries
 
 **Files:**
+
 - Modify: `app/quest/_lib/queries.ts`, `app/quest/_lib/types.ts`
 
 **Interfaces:**
+
 - Consumes: `deriveQuestStatus`, `QuestStatus` (Task 2)
 - Produces:
 
@@ -170,11 +229,13 @@ getQuestLeaderboard(): Promise<QuestLeaderboardEntry[]>
 ### Task 5: Quest submit action
 
 **Files:**
+
 - Create: `app/quest/_lib/schema.ts`
 - Rewrite: `app/quest/_lib/actions.ts`
 - Test: `app/quest/_lib/schema.test.ts`, `app/quest/_lib/actions.test.ts` (opt-in DB, only the transactional core)
 
 **Interfaces:**
+
 - Consumes: `findDuplicateQr`, `checkSubmissionRateLimit`, `decodeQrFromBuffer`, `classifyQuestQr` (Task 2), `DbOrTx` (Task 3)
 - Produces:
 
@@ -204,11 +265,13 @@ export async function insertQuestAttempt(tx: DbOrTx, input: { questMosqueId: num
 ### Task 6: Review "existing" attempts, and quest context on review cards
 
 **Files:**
+
 - Create: `app/(admin)/admin/quest/page.tsx`, `app/(admin)/admin/quest/_lib/actions.ts`, `app/(admin)/admin/quest/_lib/queries.ts`
 - Modify: `lib/integrations/telegram/review-bot.ts` (add `notifyQuestAttempt`), `lib/integrations/telegram/review-ui.ts` (`TelegramReviewCandidate.quest`, `buildReviewCard`), `lib/integrations/telegram/review-repository.ts` (fill `quest`), admin nav where `claim-requests` is linked
 - Test: `lib/integrations/telegram/review-ui.test.ts` (add case)
 
 **Interfaces:**
+
 - Consumes: `syncQuestMosques` (Task 3)
 - Produces:
   - `reviewQuestAttempt(attemptId: number, decision: "approved" | "rejected"): Promise<void>` server action: `requireAdminSession`, only `kind = 'existing'` and `status = 'pending'`, sets status/reviewedBy/reviewedAt, `syncQuestMosques(tx, [mosqueId])`, revalidates `quest-mosques` and the admin page.
@@ -224,12 +287,14 @@ export async function insertQuestAttempt(tx: DbOrTx, input: { questMosqueId: num
 ### Task 7: Page shell, URL state and mosque card
 
 **Files:**
+
 - Rewrite: `app/quest/page.tsx`, `app/quest/_components/quest-page-client.tsx`, `app/quest/_components/quest-header.tsx`, `app/quest/_components/quest-leaderboard.tsx` (restyle, sheet from header)
 - Create: `app/quest/_components/quest-card.tsx`, `app/quest/_lib/url-state.ts`
 - Delete: `quest-sidebar.tsx`, `quest-bottom-sheet.tsx`, `quest-mosque-detail.tsx`, `quest-mosque-list-item.tsx`
 - Test: `app/quest/_lib/url-state.test.ts`
 
 **Interfaces:**
+
 - Consumes: `QuestMosqueView`, `QuestStats`, `QuestLeaderboardEntry` (Task 4)
 - Produces:
   - `type QuestView = "map" | "board" | "grid"`
@@ -249,10 +314,12 @@ export async function insertQuestAttempt(tx: DbOrTx, input: { questMosqueId: num
 ### Task 8: Board and Grid views
 
 **Files:**
+
 - Create: `app/quest/_components/quest-board.tsx`, `app/quest/_components/quest-grid.tsx`, `app/quest/_lib/board.ts`
 - Test: `app/quest/_lib/board.test.ts`
 
 **Interfaces:**
+
 - Produces: `filterAndSortMosques(mosques: QuestMosqueView[], opts: { query: string; status: QuestStatus | "all" | "unmapped"; sort: "az" | "nearest"; origin: [number, number] | null }): QuestMosqueView[]`
 
 - [ ] **Step 1: Failing tests:** default order is missing → in_review → has_qr, then name; query matches name or address case-insensitively; `status: "unmapped"` returns only `coords === null`; `sort: "nearest"` with origin orders by haversine distance and puts unmapped last; `sort: "nearest"` with `origin: null` falls back to A to Z order (Review Focus 4).
@@ -265,9 +332,11 @@ export async function insertQuestAttempt(tx: DbOrTx, input: { questMosqueId: num
 ### Task 9: Map view restyle
 
 **Files:**
+
 - Rewrite: `app/quest/_components/quest-map-leaflet.tsx`; keep `quest-map.tsx` as the dynamic wrapper
 
 **Interfaces:**
+
 - Consumes: `{ mosques; selectedId; onSelect; statusFilter; onStatusFilterChange; onShowUnmapped }`
 
 - [ ] **Step 1:** On mount fit bounds to `data/petaling-boundary.json`, boundary drawn as thin 1px line with near-transparent fill. Light, quiet tiles (CARTO Positron light / Dark Matter for dark theme, keep attribution).
@@ -280,9 +349,11 @@ export async function insertQuestAttempt(tx: DbOrTx, input: { questMosqueId: num
 ### Task 10: Contribute form
 
 **Files:**
+
 - Modify: `app/quest/_components/quest-contribute-form.tsx`
 
 **Interfaces:**
+
 - Consumes: `submitQuestAttempt`, `QuestSubmitState` (Task 5)
 
 - [ ] **Step 1:** Switch to `useActionState(submitQuestAttempt, { status: "idle" })`. Keep browser decode as a fallback field `qrContent`.
@@ -294,6 +365,7 @@ export async function insertQuestAttempt(tx: DbOrTx, input: { questMosqueId: num
 ### Task 11: Loading, error, seed guard, ignore
 
 **Files:**
+
 - Modify: `app/quest/loading.tsx` (mobile: header + segmented control + map placeholder skeleton), `app/quest/error.tsx` (English copy), `scripts/seed-quest-mosques.ts`, `.gitignore`
 
 - [ ] **Step 1:** Seed: skip JAIS ids `433, 443, 444, 445` (removed duplicates) with a one-line comment explaining they duplicate other rows.

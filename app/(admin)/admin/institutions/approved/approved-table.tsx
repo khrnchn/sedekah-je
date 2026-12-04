@@ -276,6 +276,7 @@ export default function ApprovedInstitutionsTable({
 	const bulkButtons = (
 		<>
 			<Button variant="outline" size="sm" className="h-8 gap-2" asChild>
+				{/* oxlint-disable-next-line nextjs/no-html-link-for-pages -- File download from an API route, not a page. */}
 				<a href="/api/admin/institutions/export?format=json">
 					<DownloadIcon className="h-4 w-4" />
 					Export JSON
@@ -297,7 +298,7 @@ export default function ApprovedInstitutionsTable({
 	return (
 		<>
 			<div
-				className={`min-w-0 w-full overflow-x-auto ${isPending ? "opacity-50 pointer-events-none transition-opacity" : ""}`}
+				className={`w-full min-w-0 overflow-x-auto ${isPending ? "pointer-events-none opacity-50 transition-opacity" : ""}`}
 			>
 				<ReusableDataTable
 					columns={columns}
@@ -330,7 +331,7 @@ export default function ApprovedInstitutionsTable({
 							directory. This is typically used for duplicate entries.
 						</DialogDescription>
 					</DialogHeader>
-					<div className="py-4 space-y-3">
+					<div className="space-y-3 py-4">
 						<div className="flex flex-wrap gap-2">
 							{REJECTION_TEMPLATES.map((template) => (
 								<Button

@@ -1,11 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
-import type { Doa, PaginatedDoaResponse } from "./types";
+import type { PaginatedDoaResponse } from "./types";
 
 const GETDOA_API_BASE = "https://getdoa.com/api";
 
 export async function GET(request: NextRequest) {
 	const { pathname } = new URL(request.url);
-	const url = new URL(request.url);
 
 	if (pathname.endsWith("/api/getdoa")) {
 		return handleDoaList(request);

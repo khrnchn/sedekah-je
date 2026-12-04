@@ -26,7 +26,7 @@ export async function RamadhanBanner() {
 					label={`QR Hari Ini, hari ke-${featured.dayNumber}/30`}
 					title={featured.institutionName}
 					action="Lihat QR"
-					leading={<span className="absolute inset-0 opacity-20 ramadhan-bg" />}
+					leading={<span className="ramadhan-bg absolute inset-0 opacity-20" />}
 				/>
 			);
 		}

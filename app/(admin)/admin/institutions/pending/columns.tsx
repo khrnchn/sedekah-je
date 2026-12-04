@@ -261,7 +261,7 @@ export const columns: ColumnDef<PendingInstitutionRow>[] = [
 						<DropdownMenuLabel>Actions</DropdownMenuLabel>
 						<DropdownMenuItem
 							onClick={() => {
-								navigator.clipboard.writeText(institution.id.toString());
+								void navigator.clipboard.writeText(institution.id.toString());
 								toast.success("Institution ID copied to clipboard", {
 									description: "You can now paste it to the admin",
 								});

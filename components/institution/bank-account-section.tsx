@@ -219,8 +219,10 @@ export function BankAccountSection({
 										id="bank-account-bank"
 										type="button"
 										variant="outline"
+										// oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- Radix PopoverTrigger sets aria-controls.
 										role="combobox"
 										aria-expanded={bankOpen}
+										aria-haspopup="listbox"
 										className="w-full justify-between font-normal"
 									>
 										{selectedBank?.name ?? "Pilih bank"}

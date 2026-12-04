@@ -46,6 +46,7 @@ async function QRSlug(props: { params: Promise<{ slug: string }> }) {
 						className={`relative flex h-full w-full items-center justify-center rounded-2xl ${map[type].bgColor}`}
 					>
 						<div className="absolute top-0 mt-2 rounded-full bg-white p-2">
+							{/* oxlint-disable-next-line nextjs/no-img-element -- Tiny static wallet logo; image optimization adds nothing. */}
 							<img
 								src={map[type].logo}
 								className={`size-10 rounded-full object-contain p-1 ${map[type].bgColor}`}
@@ -62,6 +63,7 @@ async function QRSlug(props: { params: Promise<{ slug: string }> }) {
 					</div>
 				</div>
 			) : (
+				// oxlint-disable-next-line nextjs/no-img-element -- Uploaded QR shown unoptimized so it stays scannable.
 				<img
 					src={selected.qrImage ?? undefined}
 					alt={`Kod QR ${selected.name}`}

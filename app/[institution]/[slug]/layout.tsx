@@ -1,5 +1,4 @@
 import type { Metadata, ResolvingMetadata } from "next";
-import { permanentRedirect } from "next/navigation";
 import { getInstitutionBySlug } from "@/lib/queries/institutions";
 
 type LayoutProps = {
@@ -65,17 +64,12 @@ export default async function InstitutionLayout(
 
 	const institution = await getInstitutionBySlug(params.slug);
 
-	if (institution && params.institution !== institution.category) {
-		permanentRedirect(`/${institution.category}/${institution.slug}`);
-	}
-
 	return (
 		<>
 			{institution && (
 				<script
 					id="institution-jsonld"
 					type="application/ld+json"
-					// biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD structured data is safe
 					dangerouslySetInnerHTML={{
 						__html: JSON.stringify({
 							"@context": "https://schema.org",

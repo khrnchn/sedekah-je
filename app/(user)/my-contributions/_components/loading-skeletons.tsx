@@ -11,7 +11,7 @@ export function ContributionListSkeleton() {
 			{[...Array(5)].map((_, i) => (
 				<div
 					key={i}
-					className="flex items-center justify-between p-4 border rounded-lg"
+					className="flex items-center justify-between rounded-lg border p-4"
 				>
 					<div className="space-y-2">
 						<Skeleton className="h-4 w-48" />

@@ -21,7 +21,7 @@ export default function InstitutionsError({
 				<h2 className="text-xl font-semibold text-destructive">
 					Failed to load institutions
 				</h2>
-				<p className="text-sm text-muted-foreground mt-2">
+				<p className="mt-2 text-sm text-muted-foreground">
 					There was an error loading the institutions data. Please try again.
 				</p>
 				{process.env.NODE_ENV === "development" && (
@@ -29,7 +29,7 @@ export default function InstitutionsError({
 						<summary className="cursor-pointer text-sm text-muted-foreground">
 							Error details (development only)
 						</summary>
-						<pre className="mt-2 text-xs bg-muted p-2 rounded overflow-auto max-w-md">
+						<pre className="mt-2 max-w-md overflow-auto rounded bg-muted p-2 text-xs">
 							{error.message}
 						</pre>
 					</details>

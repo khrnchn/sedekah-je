@@ -91,15 +91,15 @@ export function UserNav() {
 				</Button>
 			</SheetTrigger>
 			<SheetContent side="left" className="w-[280px] p-0">
-				<div className="flex flex-col h-full">
+				<div className="flex h-full flex-col">
 					{/* Header */}
-					<div className="p-6 border-b">
+					<div className="border-b p-6">
 						<div className="flex items-center gap-3">
 							<div className="flex h-10 w-10 items-center justify-center rounded-md border bg-primary/10">
 								<User className="h-5 w-5 text-primary" />
 							</div>
 							<div>
-								<div className="font-semibold text-sm">
+								<div className="text-sm font-semibold">
 									{user?.name || "User"}
 								</div>
 								<div className="text-xs text-muted-foreground">
@@ -111,7 +111,7 @@ export function UserNav() {
 
 					{/* Navigation */}
 					<div className="flex-1 overflow-y-auto">
-						<nav className="p-4 space-y-2">
+						<nav className="space-y-2 p-4">
 							{userNavItems.map((item) => {
 								const Icon = item.icon;
 								const isActive = pathname === item.href;
@@ -121,7 +121,7 @@ export function UserNav() {
 										<div
 											className={cn(
 												"flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted hover:text-foreground",
-												isActive && "bg-primary/10 text-primary font-medium",
+												isActive && "bg-primary/10 font-medium text-primary",
 											)}
 										>
 											<Icon className="h-4 w-4" />
@@ -146,7 +146,7 @@ export function UserNav() {
 										className={cn(
 											"flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted hover:text-foreground",
 											pathname === "/admin/dashboard" &&
-												"bg-primary/10 text-primary font-medium",
+												"bg-primary/10 font-medium text-primary",
 										)}
 									>
 										<Settings className="h-4 w-4" />
@@ -163,7 +163,7 @@ export function UserNav() {
 
 						<Separator className="mx-4" />
 
-						<nav className="p-4 space-y-2">
+						<nav className="space-y-2 p-4">
 							{secondaryNavItems.map((item) => {
 								const Icon = item.icon;
 								const isActive = pathname === item.href;
@@ -173,7 +173,7 @@ export function UserNav() {
 										<div
 											className={cn(
 												"flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted hover:text-foreground",
-												isActive && "bg-primary/10 text-primary font-medium",
+												isActive && "bg-primary/10 font-medium text-primary",
 											)}
 										>
 											<Icon className="h-4 w-4" />
@@ -191,13 +191,13 @@ export function UserNav() {
 					</div>
 
 					{/* Footer */}
-					<div className="p-4 border-t">
+					<div className="border-t p-4">
 						<Button
 							variant="ghost"
-							className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50"
+							className="w-full justify-start text-red-600 hover:bg-red-50 hover:text-red-700"
 							onClick={handleSignOut}
 						>
-							<LogOut className="h-4 w-4 mr-2" />
+							<LogOut className="mr-2 h-4 w-4" />
 							Log Keluar
 						</Button>
 					</div>

@@ -40,7 +40,7 @@ function QRUploadFallback() {
 				accept="image/*"
 				disabled
 			/>
-			<div className="p-3 bg-muted border border-border rounded-md">
+			<div className="rounded-md border border-border bg-muted p-3">
 				<p className="text-sm text-muted-foreground">Memuatkan ciri QR...</p>
 			</div>
 		</div>
@@ -289,7 +289,7 @@ export default function QRExtractionFeature({
 			{initialImageUrl && (
 				<div className="space-y-2">
 					<p className="text-xs text-muted-foreground">Gambar semasa</p>
-					<div className="relative aspect-square w-full max-w-[200px] rounded-lg border overflow-hidden bg-muted">
+					<div className="relative aspect-square w-full max-w-[200px] overflow-hidden rounded-lg border bg-muted">
 						<Image
 							unoptimized
 							src={initialImageUrl}
@@ -331,7 +331,7 @@ export default function QRExtractionFeature({
 						disabled={isSubmitting || qrStatus.qrExtracting}
 						className="hidden"
 					/>
-					<div className="flex flex-col sm:flex-row gap-2">
+					<div className="flex flex-col gap-2 sm:flex-row">
 						{/* `capture` is ignored without a touch camera, so on desktop this
 						    only duplicates the gallery picker. */}
 						<Button
@@ -393,8 +393,8 @@ export default function QRExtractionFeature({
 									/>
 								</div>
 							)}
-							<div className="flex flex-col min-w-0">
-								<span className="truncate max-w-xs">{selectedFile.name}</span>
+							<div className="flex min-w-0 flex-col">
+								<span className="max-w-xs truncate">{selectedFile.name}</span>
 								<span className="text-xs text-muted-foreground">
 									{formatFileSize(selectedFile.size)}
 								</span>

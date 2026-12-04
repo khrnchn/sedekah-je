@@ -36,7 +36,7 @@ export function RamadhanDayDetailPanel({
 							<p className="text-sm font-medium text-muted-foreground">
 								Hari {dayNumber}/30 · {formatDateBM(day.featuredDate)}
 							</p>
-							<h3 className="text-lg font-bold mt-1">{day.institutionName}</h3>
+							<h3 className="mt-1 text-lg font-bold">{day.institutionName}</h3>
 							<p className="text-sm text-muted-foreground">
 								{day.institutionCity}, {day.institutionState}
 							</p>
@@ -46,8 +46,8 @@ export function RamadhanDayDetailPanel({
 							size={110}
 							imageClassName="rounded object-contain"
 							wrapperClassName={cn(
-								"flex-shrink-0 flex items-center justify-center",
-								"w-[120px] h-[120px] rounded-lg border border-border bg-background p-1",
+								"flex flex-shrink-0 items-center justify-center",
+								"h-[120px] w-[120px] rounded-lg border border-border bg-background p-1",
 							)}
 						/>
 					</div>

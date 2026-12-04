@@ -332,7 +332,7 @@ export function buildReviewCard(
 		currentAnalysis?.state === "complete" && currentAnalysis.result
 			? assessmentCardSummary(currentAnalysis.result, candidate.qrContent)
 			: currentAnalysis?.state === "queued" ||
-					currentAnalysis?.state === "processing"
+				  currentAnalysis?.state === "processing"
 				? "AI: Checking image…"
 				: currentAnalysis?.state === "unavailable"
 					? `AI: ${providerStatus ? `Provider unavailable (${providerStatus})` : "Photo check unavailable"}. Review manually or retry later.`
@@ -348,7 +348,7 @@ export function buildReviewCard(
 			? ["⚠️ Recipient not decoded. Check the QR."]
 			: compareRecipient(candidate.name, qr.recipient).startsWith(
 						"name matches",
-					)
+				  )
 				? []
 				: ["⚠️ Name differs or is incomplete. Verify ownership."]),
 		...(!candidate.qrContent
@@ -507,7 +507,9 @@ export function buildUndoKeyboard(
 	scope: TelegramReviewScope,
 ): TelegramInlineKeyboard {
 	return {
-		inline_keyboard: [[callbackButton("↩️ Undo", "undo", scope, institutionId)]],
+		inline_keyboard: [
+			[callbackButton("↩️ Undo", "undo", scope, institutionId)],
+		],
 	};
 }
 

@@ -186,7 +186,7 @@ export default async function RootLayout({
 			</head>
 			<body
 				className={cn(
-					"bg-background transition-colors duration-200 ease-in-out overscroll-y-none",
+					"overscroll-y-none bg-background transition-colors duration-200 ease-in-out",
 					jakarta.className,
 				)}
 			>

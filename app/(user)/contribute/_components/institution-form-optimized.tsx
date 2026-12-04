@@ -658,7 +658,7 @@ function InstitutionForm({
 						name="name"
 						render={({ field, fieldState }) => (
 							<Field className="space-y-2">
-								<FieldLabel htmlFor="name" className="font-medium text-base">
+								<FieldLabel htmlFor="name" className="text-base font-medium">
 									Nama institusi <RequiredMark />
 								</FieldLabel>
 								<Input
@@ -691,7 +691,7 @@ function InstitutionForm({
 						control={control}
 						render={({ field, fieldState }) => (
 							<Field className="space-y-2">
-								<FieldLabel className="font-medium text-base">
+								<FieldLabel className="text-base font-medium">
 									Kategori <RequiredMark />
 								</FieldLabel>
 								<Select
@@ -701,7 +701,7 @@ function InstitutionForm({
 									<SelectTrigger
 										ref={field.ref}
 										id="category"
-										className={cn("w-full h-12 text-base")}
+										className={cn("h-12 w-full text-base")}
 										aria-invalid={fieldState.invalid}
 									>
 										<SelectValue placeholder="Pilih kategori" />
@@ -736,7 +736,7 @@ function InstitutionForm({
 							control={control}
 							render={({ field, fieldState }) => (
 								<Field className="space-y-2">
-									<FieldLabel htmlFor="state" className="font-medium text-base">
+									<FieldLabel htmlFor="state" className="text-base font-medium">
 										Negeri <RequiredMark />
 									</FieldLabel>
 									<Select
@@ -746,7 +746,7 @@ function InstitutionForm({
 										<SelectTrigger
 											ref={field.ref}
 											id="state"
-											className={cn("w-full h-12 text-base")}
+											className={cn("h-12 w-full text-base")}
 											aria-invalid={fieldState.invalid}
 										>
 											<SelectValue placeholder="Pilih negeri" />
@@ -779,7 +779,7 @@ function InstitutionForm({
 							control={control}
 							render={({ field, fieldState }) => (
 								<Field className="space-y-2">
-									<FieldLabel htmlFor="city" className="font-medium text-base">
+									<FieldLabel htmlFor="city" className="text-base font-medium">
 										Bandar <RequiredMark />
 									</FieldLabel>
 									<Input
@@ -811,9 +811,9 @@ function InstitutionForm({
 					>
 						<span>Maklumat Tambahan (Opsional)</span>
 						{additionalInfoExpanded ? (
-							<ChevronUp className="w-4 h-4" />
+							<ChevronUp className="h-4 w-4" />
 						) : (
-							<ChevronDown className="w-4 h-4" />
+							<ChevronDown className="h-4 w-4" />
 						)}
 					</Button>
 					{additionalInfoExpanded && (
@@ -825,7 +825,7 @@ function InstitutionForm({
 									<Field className="space-y-2">
 										<FieldLabel
 											htmlFor="contributorRemarks"
-											className="font-medium text-base"
+											className="text-base font-medium"
 										>
 											Info tambahan
 										</FieldLabel>
@@ -834,7 +834,7 @@ function InstitutionForm({
 											{...field}
 											placeholder="Info tambahan berkenaan institusi ini"
 											className={cn(
-												"w-full min-h-[100px] px-3 py-2 text-base border rounded-md bg-background resize-vertical",
+												"resize-vertical min-h-[100px] w-full rounded-md border bg-background px-3 py-2 text-base",
 												fieldState.invalid && "border-destructive",
 											)}
 										/>
@@ -859,11 +859,11 @@ function InstitutionForm({
 												onBlur={field.onBlur}
 												name={field.name}
 												ref={field.ref}
-												className="rounded w-4 h-4"
+												className="h-4 w-4 rounded"
 											/>
 											<FieldLabel
 												htmlFor="fromSocialMedia"
-												className="font-medium text-base"
+												className="text-base font-medium"
 											>
 												Saya dapat maklumat QR ini dari media sosial
 											</FieldLabel>
@@ -878,7 +878,7 @@ function InstitutionForm({
 											<Field className="space-y-2 pl-6">
 												<FieldLabel
 													htmlFor="sourceUrl"
-													className="font-medium text-sm"
+													className="text-sm font-medium"
 												>
 													Alamat web
 												</FieldLabel>
@@ -910,7 +910,7 @@ function InstitutionForm({
 										<Field className="space-y-2">
 											<FieldLabel
 												htmlFor="facebook"
-												className="font-medium text-sm"
+												className="text-sm font-medium"
 											>
 												Facebook
 											</FieldLabel>
@@ -937,7 +937,7 @@ function InstitutionForm({
 										<Field className="space-y-2">
 											<FieldLabel
 												htmlFor="instagram"
-												className="font-medium text-sm"
+												className="text-sm font-medium"
 											>
 												Instagram
 											</FieldLabel>
@@ -964,7 +964,7 @@ function InstitutionForm({
 										<Field className="space-y-2">
 											<FieldLabel
 												htmlFor="website"
-												className="font-medium text-sm"
+												className="text-sm font-medium"
 											>
 												Website
 											</FieldLabel>

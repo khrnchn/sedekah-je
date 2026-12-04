@@ -94,7 +94,7 @@ const FilterState = ({
 								className="flex items-center"
 							>
 								{state.flag ? (
-									<div className="flex items-center space-x-3 w-full">
+									<div className="flex w-full items-center space-x-3">
 										<div className="relative overflow-hidden border border-border">
 											<Image
 												loading="lazy"
