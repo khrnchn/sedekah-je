@@ -12,7 +12,7 @@ export function RamadhanDayDetailPlaceholder() {
 						className="h-12 w-12 text-muted-foreground"
 						aria-hidden
 					/>
-					<p className="text-sm text-muted-foreground max-w-[260px]">
+					<p className="max-w-[260px] text-sm text-muted-foreground">
 						Pilih hari dari kalendar di atas untuk lihat QR kod dan butiran
 						institusi.
 					</p>

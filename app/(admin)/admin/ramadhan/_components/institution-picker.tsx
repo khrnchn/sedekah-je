@@ -65,6 +65,7 @@ export function InstitutionPicker({
 			<PopoverTrigger asChild>
 				<Button
 					variant="outline"
+					// oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- Radix PopoverTrigger sets aria-controls.
 					role="combobox"
 					aria-expanded={open}
 					aria-haspopup="listbox"

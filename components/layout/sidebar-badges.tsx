@@ -72,7 +72,7 @@ async function UsersBadge() {
 
 // Placeholder badge for loading state
 function BadgePlaceholder() {
-	return <div className="h-5 w-6 bg-muted rounded animate-pulse" />;
+	return <div className="h-5 w-6 animate-pulse rounded bg-muted" />;
 }
 
 // Exported components with Suspense boundaries

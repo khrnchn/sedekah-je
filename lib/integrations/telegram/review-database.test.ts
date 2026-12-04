@@ -50,7 +50,7 @@ async function seed() {
 			isActive: true,
 		})
 		.onConflictDoNothing();
-	const { id, ...row } = makeRecord({
+	const { id: _id, ...row } = makeRecord({
 		slug: `test-${Date.now()}`,
 		qrImage: `${env.R2_PUBLIC_URL}/uploads/test.png`,
 	});
@@ -178,7 +178,7 @@ localTest(
 		const verified = await current(row.id);
 		assert.equal(verified.reviewMetadata?.evidence, undefined);
 		const approval = await operation(verified, "approve");
-		const { id, ...other } = makeRecord({
+		const { id: _id, ...other } = makeRecord({
 			slug: "exact-duplicate",
 			qrContent: verified.qrContent,
 		});
@@ -234,7 +234,7 @@ localTest(
 	"Postgres: UPM different QR, 300m suggestions and explicit different institution",
 	async () => {
 		const row = await seed();
-		const { id, ...other } = makeRecord({
+		const { id: _id, ...other } = makeRecord({
 			name: "Masjid Amanah",
 			slug: "upm-alternate",
 			status: "approved",

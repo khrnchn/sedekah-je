@@ -99,7 +99,7 @@ export function AdminLayout({
 									</h1>
 								)}
 								{description && (
-									<p className="text-muted-foreground mt-1">{description}</p>
+									<p className="mt-1 text-muted-foreground">{description}</p>
 								)}
 							</div>
 						)}

@@ -98,7 +98,7 @@ export default function ClientSection({
 	const content = (
 		<>
 			{/* Sticky Action Bar */}
-			<div className="sticky top-0 z-10 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b py-4 mb-6">
+			<div className="sticky top-0 z-10 mb-6 border-b bg-background/95 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
 				<ReviewActions
 					institutionId={institution.id}
 					institutionName={institution.name}
@@ -114,7 +114,7 @@ export default function ClientSection({
 				/>
 			</div>
 
-			<div className="grid lg:grid-cols-3 gap-6">
+			<div className="grid gap-6 lg:grid-cols-3">
 				<div className="lg:col-span-2">
 					<InstitutionReviewForm
 						institution={{

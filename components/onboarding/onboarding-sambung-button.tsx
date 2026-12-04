@@ -47,7 +47,7 @@ export function OnboardingSambungButton({
 
 	useEffect(() => {
 		if (isLoading || !isAuthenticated) return;
-		fetchSnapshot().then(setSnapshot);
+		void fetchSnapshot().then(setSnapshot);
 	}, [isLoading, isAuthenticated]);
 
 	if (
@@ -81,7 +81,7 @@ export function OnboardingSambungButton({
 			onClick={handleResume}
 			disabled={isResuming}
 		>
-			<Compass className="h-4 w-4 mr-2" />
+			<Compass className="mr-2 h-4 w-4" />
 			Sambung Tour
 		</Button>
 	);

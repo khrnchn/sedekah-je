@@ -230,7 +230,7 @@ export function ClaimRequestsTable({ data }: { data: PaginatedData }) {
 		<>
 			<div
 				className={
-					isPending ? "opacity-50 pointer-events-none transition-opacity" : ""
+					isPending ? "pointer-events-none opacity-50 transition-opacity" : ""
 				}
 			>
 				<ReusableDataTable
@@ -270,7 +270,7 @@ export function ClaimRequestsTable({ data }: { data: PaginatedData }) {
 									: "Sebab Penolakan"}
 							</Label>
 							{actionType === "reject" && (
-								<div className="flex flex-wrap gap-2 mb-2">
+								<div className="mb-2 flex flex-wrap gap-2">
 									{CLAIM_REJECTION_TEMPLATES.map((template) => (
 										<Button
 											key={template.label}

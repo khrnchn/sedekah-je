@@ -108,7 +108,7 @@ const SYSTEM_PROMPT =
 	"A 'contains' fuzzy hit is often a false positive when geography differs. " +
 	"Respond with JSON only.";
 
-async function callOpenAiJson(userText: string): Promise<unknown | null> {
+async function callOpenAiJson(userText: string): Promise<unknown> {
 	const apiKey = env.OPENAI_API_KEY;
 	if (!apiKey) {
 		console.error("OPENAI_API_KEY is not set.");

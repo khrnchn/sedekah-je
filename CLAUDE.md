@@ -58,7 +58,9 @@ Handlers for public APIs or integration protocols.
 ## Code Quality
 
 - Keep TypeScript strict; do not introduce `any`.
-- Use Biome for formatting and linting.
+- Use Oxfmt for formatting and Oxlint for linting (`bun run check`). Oxlint
+  runs type-aware rules, so fix its findings rather than suppressing them; a
+  suppression needs a `--` reason.
 - Use absolute `@/` imports.
 - Prefer named exports for shared symbols.
 - Use object or tuple constants instead of PostgreSQL enums.

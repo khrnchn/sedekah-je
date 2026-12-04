@@ -149,7 +149,7 @@ function createDateRange(startDate: string, endDate: string): string[] {
 	const end = new Date(`${endDate}T00:00:00.000Z`);
 	const dates: string[] = [];
 
-	for (let cursor = new Date(start); cursor <= end; ) {
+	for (let cursor = new Date(start); cursor <= end;) {
 		dates.push(cursor.toISOString().slice(0, 10));
 		cursor.setUTCDate(cursor.getUTCDate() + 1);
 	}

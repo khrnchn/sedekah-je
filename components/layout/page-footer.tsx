@@ -2,6 +2,7 @@
 
 import { ExternalLink } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { Separator } from "@/components/ui/separator";
 
 const navigation = {
@@ -105,7 +106,7 @@ export default function PageFooter() {
 							</div>
 						</div>
 
-						<p className="text-sm leading-6 text-muted-foreground max-w-md">
+						<p className="max-w-md text-sm leading-6 text-muted-foreground">
 							Senarai QR masjid, surau, dan institusi yang dikumpulkan oleh
 							komuniti untuk memudahkan sedekah.
 						</p>
@@ -124,7 +125,7 @@ export default function PageFooter() {
 									<span className="sr-only">{item.name}</span>
 									<item.icon
 										aria-hidden="true"
-										className="h-5 w-5 text-muted-foreground group-hover:text-foreground transition-colors"
+										className="h-5 w-5 text-muted-foreground transition-colors group-hover:text-foreground"
 									/>
 								</a>
 							))}
@@ -136,7 +137,7 @@ export default function PageFooter() {
 						<div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
 							{/* Resources */}
 							<div>
-								<h3 className="text-sm font-semibold leading-6 text-foreground mb-4">
+								<h3 className="mb-4 text-sm font-semibold leading-6 text-foreground">
 									Rujukan
 								</h3>
 								<ul className="space-y-3">
@@ -145,11 +146,11 @@ export default function PageFooter() {
 											<a
 												href={item.href}
 												target="_blank"
-												className="group flex items-center text-sm leading-6 text-muted-foreground hover:text-foreground transition-colors duration-200"
+												className="group flex items-center text-sm leading-6 text-muted-foreground transition-colors duration-200 hover:text-foreground"
 												rel="noreferrer"
 											>
 												{item.name}
-												<ExternalLink className="ml-1 h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+												<ExternalLink className="ml-1 h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
 											</a>
 										</li>
 									))}
@@ -158,7 +159,7 @@ export default function PageFooter() {
 
 							{/* Partners */}
 							<div>
-								<h3 className="text-sm font-semibold leading-6 text-foreground mb-4">
+								<h3 className="mb-4 text-sm font-semibold leading-6 text-foreground">
 									Projek Komuniti
 								</h3>
 								<ul className="space-y-3">
@@ -167,11 +168,11 @@ export default function PageFooter() {
 											<a
 												href={`${item.href}?ref=sedekah.je`}
 												target="_blank"
-												className="group flex items-center text-sm leading-6 text-muted-foreground hover:text-foreground transition-colors duration-200"
+												className="group flex items-center text-sm leading-6 text-muted-foreground transition-colors duration-200 hover:text-foreground"
 												rel="noreferrer"
 											>
 												{item.name}
-												<ExternalLink className="ml-1 h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+												<ExternalLink className="ml-1 h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
 											</a>
 										</li>
 									))}
@@ -182,7 +183,7 @@ export default function PageFooter() {
 						<div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
 							{/* More Partners */}
 							<div>
-								<h3 className="text-sm font-semibold leading-6 text-foreground mb-4">
+								<h3 className="mb-4 text-sm font-semibold leading-6 text-foreground">
 									Lagi Projek
 								</h3>
 								<ul className="space-y-3">
@@ -191,11 +192,11 @@ export default function PageFooter() {
 											<a
 												href={`${item.href}?ref=sedekah.je`}
 												target="_blank"
-												className="group flex items-center text-sm leading-6 text-muted-foreground hover:text-foreground transition-colors duration-200"
+												className="group flex items-center text-sm leading-6 text-muted-foreground transition-colors duration-200 hover:text-foreground"
 												rel="noreferrer"
 											>
 												{item.name}
-												<ExternalLink className="ml-1 h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+												<ExternalLink className="ml-1 h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
 											</a>
 										</li>
 									))}
@@ -204,7 +205,7 @@ export default function PageFooter() {
 
 							{/* Other Projects */}
 							<div>
-								<h3 className="text-sm font-semibold leading-6 text-foreground mb-4">
+								<h3 className="mb-4 text-sm font-semibold leading-6 text-foreground">
 									Projek Lain
 								</h3>
 								<ul className="space-y-3">
@@ -213,11 +214,11 @@ export default function PageFooter() {
 											<a
 												href={`${item.href}?ref=sedekah.je`}
 												target="_blank"
-												className="group flex items-center text-sm leading-6 text-muted-foreground hover:text-foreground transition-colors duration-200"
+												className="group flex items-center text-sm leading-6 text-muted-foreground transition-colors duration-200 hover:text-foreground"
 												rel="noreferrer"
 											>
 												{item.name}
-												<ExternalLink className="ml-1 h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+												<ExternalLink className="ml-1 h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
 											</a>
 										</li>
 									))}
@@ -235,35 +236,38 @@ export default function PageFooter() {
 						<a
 							href="https://github.com/khrnchn/sedekah-je/graphs/contributors"
 							target="_blank"
-							className="text-primary hover:underline font-medium"
+							className="font-medium text-primary hover:underline"
 							rel="noreferrer"
 						>
 							komuniti
 						</a>
 					</p>
 					<div className="flex items-center gap-4 text-xs text-muted-foreground">
-						<a href="/faq" className="hover:text-foreground transition-colors">
+						<Link
+							href="/faq"
+							className="transition-colors hover:text-foreground"
+						>
 							Soalan Lazim
-						</a>
+						</Link>
 						<span>•</span>
-						<a
+						<Link
 							href="/privacy"
-							className="hover:text-foreground transition-colors"
+							className="transition-colors hover:text-foreground"
 						>
 							Privacy
-						</a>
+						</Link>
 						<span>•</span>
-						<a
+						<Link
 							href="/terms"
-							className="hover:text-foreground transition-colors"
+							className="transition-colors hover:text-foreground"
 						>
 							Terms
-						</a>
+						</Link>
 						<span>•</span>
 						<a
 							href="https://github.com/khrnchn/sedekah-je"
 							target="_blank"
-							className="hover:text-foreground transition-colors"
+							className="transition-colors hover:text-foreground"
 							rel="noreferrer"
 						>
 							Sumber Kod

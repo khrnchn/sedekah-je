@@ -34,9 +34,9 @@ type ThreadsErrorResponse = {
 function hasId(payload: unknown): payload is { id: string } {
 	return Boolean(
 		payload &&
-			typeof payload === "object" &&
-			"id" in payload &&
-			typeof payload.id === "string",
+		typeof payload === "object" &&
+		"id" in payload &&
+		typeof payload.id === "string",
 	);
 }
 

@@ -47,7 +47,7 @@ export const columns: ColumnDef<RejectedInstitution>[] = [
 			<div>
 				<div className="font-medium">{row.getValue("name")}</div>
 				{row.original.adminNotes?.trim() && (
-					<p className="text-xs text-muted-foreground italic mt-0.5">
+					<p className="mt-0.5 text-xs italic text-muted-foreground">
 						Catatan: {row.original.adminNotes}
 					</p>
 				)}

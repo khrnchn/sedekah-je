@@ -214,7 +214,7 @@ export function ThreadsPostForm({
 				{state.status === "success" && (
 					<div className="rounded-md border border-primary/30 bg-primary/10 p-3 text-sm">
 						<p className="font-medium">{state.message}</p>
-						<p className="text-muted-foreground mt-1">
+						<p className="mt-1 text-muted-foreground">
 							Post ID: <code>{state.postId}</code>
 						</p>
 						<p className="text-muted-foreground">
@@ -267,7 +267,7 @@ export function ThreadsPostForm({
 								Custom
 							</Button>
 						</div>
-						<p className="text-muted-foreground text-xs">
+						<p className="text-xs text-muted-foreground">
 							Parent root ID: <code>{CAMPAIGN_THREAD_PARENT_POST_ID}</code>
 						</p>
 					</div>
@@ -348,7 +348,7 @@ export function ThreadsPostForm({
 							Generate template into post text
 						</Button>
 						{campaignLookupMessage && (
-							<p className="text-muted-foreground text-xs">
+							<p className="text-xs text-muted-foreground">
 								{campaignLookupMessage}
 							</p>
 						)}
@@ -366,7 +366,7 @@ export function ThreadsPostForm({
 							maxLength={500}
 							rows={6}
 						/>
-						<p className="text-muted-foreground text-xs">
+						<p className="text-xs text-muted-foreground">
 							Text is optional when an image is attached.
 						</p>
 					</div>
@@ -405,7 +405,7 @@ export function ThreadsPostForm({
 								</Button>
 							</div>
 						)}
-						<p className="text-muted-foreground text-xs">
+						<p className="text-xs text-muted-foreground">
 							Tip: snip and copy, then paste directly in the post text box to
 							auto-attach.
 						</p>
@@ -427,7 +427,7 @@ export function ThreadsPostForm({
 								<input type="hidden" name="reply_to_id" value={replyToId} />
 							</>
 						)}
-						<p className="text-muted-foreground text-xs">
+						<p className="text-xs text-muted-foreground">
 							Leave empty to create a new root post. Fill this to post as a
 							reply in an existing thread chain.
 						</p>
@@ -465,12 +465,12 @@ export function ThreadsPostForm({
 										<div className="space-y-1">
 											<p className="font-mono text-xs">{post.id}</p>
 											{post.text && (
-												<p className="text-muted-foreground line-clamp-2">
+												<p className="line-clamp-2 text-muted-foreground">
 													{post.text}
 												</p>
 											)}
 											{post.timestamp && (
-												<p className="text-muted-foreground text-xs">
+												<p className="text-xs text-muted-foreground">
 													{new Date(post.timestamp).toLocaleString()}
 												</p>
 											)}

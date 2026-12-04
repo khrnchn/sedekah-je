@@ -61,7 +61,7 @@ export function DashboardCharts({
 			</Card>
 
 			{/* Monthly Growth */}
-			<Card className="xl:col-span-1 lg:col-span-2">
+			<Card className="lg:col-span-2 xl:col-span-1">
 				<CardHeader>
 					<CardTitle>Monthly Growth</CardTitle>
 				</CardHeader>

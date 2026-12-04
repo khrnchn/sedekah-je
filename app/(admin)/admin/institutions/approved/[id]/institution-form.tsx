@@ -230,7 +230,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 
 		useImperativeHandle(ref, () => ({
 			save: () => {
-				handleSubmit(saveChanges)();
+				void handleSubmit(saveChanges)();
 			},
 		}));
 
@@ -287,9 +287,9 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 		return (
 			<form onSubmit={handleSubmit(saveChanges)} className="space-y-6">
 				{/* Institution Info Section */}
-				<Card className="p-4 mb-6 rounded-lg shadow-sm">
+				<Card className="mb-6 rounded-lg p-4 shadow-sm">
 					<CardHeader className="pb-4">
-						<CardTitle className="text-xl font-semibold flex items-center gap-2">
+						<CardTitle className="flex items-center gap-2 text-xl font-semibold">
 							📋 Institution Info
 						</CardTitle>
 					</CardHeader>
@@ -308,7 +308,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 									)}
 								</>
 							) : (
-								<div className="p-3 bg-muted rounded-md border">
+								<div className="rounded-md border bg-muted p-3">
 									{institution.name}
 								</div>
 							)}
@@ -323,7 +323,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 									<select
 										id="category"
 										{...register("category")}
-										className="w-full h-10 px-3 border rounded-md bg-background"
+										className="h-10 w-full rounded-md border bg-background px-3"
 									>
 										<option value="" disabled>
 											Select category
@@ -341,13 +341,13 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 									)}
 								</>
 							) : (
-								<div className="p-3 bg-muted rounded-md border capitalize">
+								<div className="rounded-md border bg-muted p-3 capitalize">
 									{institution.category}
 								</div>
 							)}
 						</div>
 
-						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 							<div className="space-y-2">
 								<label htmlFor="state" className="font-medium">
 									State
@@ -357,7 +357,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 										<select
 											id="state"
 											{...register("state")}
-											className="w-full h-10 px-3 border rounded-md bg-background"
+											className="h-10 w-full rounded-md border bg-background px-3"
 										>
 											<option value="" disabled>
 												Select state
@@ -375,7 +375,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 										)}
 									</>
 								) : (
-									<div className="p-3 bg-muted rounded-md border">
+									<div className="rounded-md border bg-muted p-3">
 										{institution.state}
 									</div>
 								)}
@@ -394,7 +394,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 										)}
 									</>
 								) : (
-									<div className="p-3 bg-muted rounded-md border">
+									<div className="rounded-md border bg-muted p-3">
 										{institution.city}
 									</div>
 								)}
@@ -539,7 +539,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 										type="button"
 										variant="outline"
 										size="sm"
-										className="shrink-0 mt-8"
+										className="mt-8 shrink-0"
 										disabled={isFillingAddress || !hasValidCoords}
 										onClick={async () => {
 											const latStr = getValues("lat")?.trim() ?? "";
@@ -583,7 +583,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 									</Button>
 								</div>
 							) : (
-								<div className="p-3 bg-muted rounded-md border min-h-[84px]">
+								<div className="min-h-[84px] rounded-md border bg-muted p-3">
 									{institution.address || "No address provided"}
 								</div>
 							)}
@@ -637,7 +637,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 							<div className="font-medium">Coordinates</div>
 							{isEditing ? (
 								<>
-									<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+									<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 										<div className="space-y-1">
 											<label
 												htmlFor="lat"
@@ -742,7 +742,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 									</Button>
 								</>
 							) : (
-								<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+								<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 									<div className="space-y-1">
 										<label
 											htmlFor="lat"
@@ -810,7 +810,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 									)}
 								</>
 							) : (
-								<div className="p-3 bg-muted rounded-md border">
+								<div className="rounded-md border bg-muted p-3">
 									{institution.supportedPayment?.length
 										? institution.supportedPayment
 												.map((p) => p.toUpperCase())
@@ -832,7 +832,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 									{...register("qrContent")}
 								/>
 							) : (
-								<div className="p-3 bg-muted rounded-md border min-h-[84px] text-sm break-all">
+								<div className="min-h-[84px] break-all rounded-md border bg-muted p-3 text-sm">
 									{institution.qrContent || "No QR content available"}
 								</div>
 							)}
@@ -841,9 +841,9 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 				</Card>
 
 				{/* Social Media Links Section */}
-				<Card className="p-4 mb-6 rounded-lg shadow-sm">
+				<Card className="mb-6 rounded-lg p-4 shadow-sm">
 					<CardHeader className="pb-4">
-						<CardTitle className="text-xl font-semibold flex items-center gap-2">
+						<CardTitle className="flex items-center gap-2 text-xl font-semibold">
 							🔗 Social Media Links
 						</CardTitle>
 					</CardHeader>
@@ -889,7 +889,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 								</div>
 							) : (
 								<div className="flex gap-2">
-									<div className="flex-1 p-3 bg-muted rounded-md border">
+									<div className="flex-1 rounded-md border bg-muted p-3">
 										{institution.socialMedia?.facebook || "No Facebook URL"}
 									</div>
 									{institution.socialMedia?.facebook && (
@@ -954,7 +954,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 								</div>
 							) : (
 								<div className="flex gap-2">
-									<div className="flex-1 p-3 bg-muted rounded-md border">
+									<div className="flex-1 rounded-md border bg-muted p-3">
 										{institution.socialMedia?.instagram || "No Instagram URL"}
 									</div>
 									{institution.socialMedia?.instagram && (
@@ -1022,7 +1022,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 								</div>
 							) : (
 								<div className="flex gap-2">
-									<div className="flex-1 p-3 bg-muted rounded-md border">
+									<div className="flex-1 rounded-md border bg-muted p-3">
 										{institution.socialMedia?.website || "No Website URL"}
 									</div>
 									{institution.socialMedia?.website && (
@@ -1049,19 +1049,19 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 				</Card>
 
 				{/* Contributor Info Section */}
-				<Card className="p-4 mb-6 rounded-lg shadow-sm bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800">
+				<Card className="mb-6 rounded-lg border-blue-200 bg-blue-50 p-4 shadow-sm dark:border-blue-800 dark:bg-blue-950/30">
 					<CardHeader className="pb-4">
-						<CardTitle className="text-xl font-semibold flex items-center gap-2">
+						<CardTitle className="flex items-center gap-2 text-xl font-semibold">
 							👤 Contributor Information
 						</CardTitle>
 					</CardHeader>
 					<CardContent className="space-y-4">
-						<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+						<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 							<div className="space-y-2">
 								<div className="font-medium text-muted-foreground">
 									Submitted By
 								</div>
-								<div className="p-3 bg-background rounded-md border">
+								<div className="rounded-md border bg-background p-3">
 									<div className="font-medium">
 										{institution.contributorName || "Anonymous User"}
 									</div>
@@ -1076,7 +1076,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 								<div className="font-medium text-muted-foreground">
 									Submission Date
 								</div>
-								<div className="p-3 bg-background rounded-md border">
+								<div className="rounded-md border bg-background p-3">
 									<div className="font-medium">{formattedSubmissionDate}</div>
 									<div className="text-sm text-muted-foreground">
 										{formattedSubmissionTime}
@@ -1089,7 +1089,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 								Source URL (if from social media)
 							</div>
 							<div className="flex gap-2">
-								<div className="flex-1 p-3 bg-background rounded-md border">
+								<div className="flex-1 rounded-md border bg-background p-3">
 									{institution.sourceUrl || "No source URL provided"}
 								</div>
 								{institution.sourceUrl && (
@@ -1108,7 +1108,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 							<div className="font-medium text-muted-foreground">
 								Contributor Notes
 							</div>
-							<div className="p-3 bg-background rounded-md border min-h-[84px]">
+							<div className="min-h-[84px] rounded-md border bg-background p-3">
 								{institution.contributorRemarks ||
 									"No additional notes provided"}
 							</div>
@@ -1117,17 +1117,17 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 				</Card>
 
 				{/* Review Info Section */}
-				<Card className="p-4 mb-6 rounded-lg shadow-sm bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800">
+				<Card className="mb-6 rounded-lg border-green-200 bg-green-50 p-4 shadow-sm dark:border-green-800 dark:bg-green-950/30">
 					<CardHeader className="pb-4">
-						<CardTitle className="text-xl font-semibold flex items-center gap-2">
+						<CardTitle className="flex items-center gap-2 text-xl font-semibold">
 							✅ Review Information
 						</CardTitle>
 					</CardHeader>
 					<CardContent className="space-y-4">
-						<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+						<div className="grid grid-cols-1 gap-4 md:grid-cols-3">
 							<div className="space-y-2">
 								<div className="font-medium text-muted-foreground">Status</div>
-								<div className="p-3 bg-background rounded-md border">
+								<div className="rounded-md border bg-background p-3">
 									<div className="font-medium text-green-600">Approved</div>
 								</div>
 							</div>
@@ -1135,7 +1135,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 								<div className="font-medium text-muted-foreground">
 									Approved By
 								</div>
-								<div className="p-3 bg-background rounded-md border">
+								<div className="rounded-md border bg-background p-3">
 									<div className="font-medium">
 										{institution.reviewerName ?? institution.reviewedBy ?? "-"}
 									</div>
@@ -1145,7 +1145,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 								<div className="font-medium text-muted-foreground">
 									Review Date
 								</div>
-								<div className="p-3 bg-background rounded-md border">
+								<div className="rounded-md border bg-background p-3">
 									<div className="font-medium">{formattedReviewDate}</div>
 									<div className="text-sm text-muted-foreground">
 										{formattedReviewTime}
@@ -1158,7 +1158,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 								<div className="font-medium text-muted-foreground">
 									Admin Notes
 								</div>
-								<div className="p-3 bg-background rounded-md border">
+								<div className="rounded-md border bg-background p-3">
 									{institution.adminNotes}
 								</div>
 							</div>

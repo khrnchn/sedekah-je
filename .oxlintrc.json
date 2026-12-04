@@ -1,0 +1,73 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": [
+		"eslint",
+		"typescript",
+		"unicorn",
+		"oxc",
+		"react",
+		"nextjs",
+		"jsx-a11y",
+		"import"
+	],
+	"categories": {
+		"correctness": "error"
+	},
+	"options": {
+		"typeAware": true,
+		"reportUnusedDisableDirectives": "error"
+	},
+	"rules": {
+		"react/rules-of-hooks": "error",
+		"typescript/no-explicit-any": "error",
+		"typescript/no-floating-promises": [
+			"error",
+			{
+				"allowForKnownSafeCalls": [
+					{
+						"from": "package",
+						"package": "node:test",
+						"name": ["test", "it", "describe", "suite"]
+					},
+					{
+						"from": "file",
+						"name": "localTest"
+					}
+				]
+			}
+		],
+		"react/no-children-prop": "off",
+		"react/no-danger": "off",
+		"jsx-a11y/click-events-have-key-events": "warn",
+		"jsx-a11y/prefer-tag-over-role": "warn",
+		"react/set-state-in-effect": "warn",
+		"react/error-boundaries": "warn",
+		"react/refs": "warn",
+		"react/static-components": "warn",
+		"react/preserve-manual-memoization": "warn",
+		"react/incompatible-library": "warn",
+		"react/immutability": "warn",
+		"react/purity": "warn",
+		"react/use-memo": "warn",
+		"typescript/no-base-to-string": "warn",
+		"typescript/restrict-template-expressions": "warn",
+		"jsx-a11y/control-has-associated-label": [
+			"error",
+			{
+				"depth": 3
+			}
+		]
+	},
+	"overrides": [
+		{
+			"files": [
+				"app/api/og/**",
+				"components/institution/institution-og-image.tsx"
+			],
+			"rules": {
+				"nextjs/no-img-element": "off"
+			}
+		}
+	],
+	"ignorePatterns": [".worktrees/**", "components/ui/**", "db/migrations/**"]
+}

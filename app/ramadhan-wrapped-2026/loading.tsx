@@ -16,7 +16,7 @@ export default function RamadhanWrappedLoading() {
 						"md:pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))]",
 					)}
 				>
-					<div className="relative mb-4 overflow-hidden rounded-2xl border border-border/60 bg-card p-6 shadow-sm sm:mb-6 sm:p-8 md:p-10 dark:border-border/80 dark:shadow-none">
+					<div className="relative mb-4 overflow-hidden rounded-2xl border border-border/60 bg-card p-6 shadow-sm dark:border-border/80 dark:shadow-none sm:mb-6 sm:p-8 md:p-10">
 						<Skeleton className="mb-2 h-4 w-20" />
 						<Skeleton className="h-8 w-64 sm:h-10 md:h-12" />
 						<Skeleton className="mt-4 h-4 w-full max-w-md" />

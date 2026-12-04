@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import Image from "next/image";
+import Link from "next/link";
 import type * as React from "react";
 
 import { auth } from "@/auth";
@@ -179,7 +180,7 @@ export async function AppSidebar({
 							asChild
 							className="data-[slot=sidebar-menu-button]:!p-1.5"
 						>
-							<a href="/admin/dashboard">
+							<Link href="/admin/dashboard">
 								<Image
 									src="/masjid.svg"
 									alt="Masjid Icon"
@@ -190,7 +191,7 @@ export async function AppSidebar({
 								<span className="text-base font-semibold">
 									sedekah.je Admin
 								</span>
-							</a>
+							</Link>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
 				</SidebarMenu>

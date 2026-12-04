@@ -1,0 +1,24 @@
+{
+	"$schema": "./node_modules/oxfmt/configuration_schema.json",
+	"useTabs": true,
+	"tabWidth": 2,
+	"printWidth": 80,
+	"endOfLine": "lf",
+	"sortImports": {
+		"newlinesBetween": false,
+		"groups": [
+			"builtin",
+			"external",
+			"internal",
+			["parent", "sibling", "index"],
+			"side_effect_style",
+			"unknown"
+		],
+		"partitionByNewline": true
+	},
+	"sortTailwindcss": {
+		"config": "./tailwind.config.ts",
+		"functions": ["cn", "clsx", "cva"]
+	},
+	"ignorePatterns": [".worktrees", "components/ui", "db/migrations"]
+}

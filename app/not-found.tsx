@@ -10,7 +10,7 @@ export default function NotFound() {
 				</h1>
 				<p className="max-w-md text-base text-muted-foreground md:text-lg">
 					tersesat? ikut saya{" "}
-					<Link href="/" className="relative inline-block group">
+					<Link href="/" className="group relative inline-block">
 						<span className="font-semibold text-primary transition-colors duration-200 group-hover:text-primary/80">
 							laman utama
 						</span>

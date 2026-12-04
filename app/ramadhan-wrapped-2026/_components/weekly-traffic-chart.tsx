@@ -28,7 +28,7 @@ export function WeeklyTrafficChart({
 				return (
 					<div
 						key={week.week}
-						className="rounded-xl border border-border/60 bg-card p-4 shadow-sm sm:rounded-2xl sm:p-5 dark:border-border/80 dark:shadow-none"
+						className="rounded-xl border border-border/60 bg-card p-4 shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl sm:p-5"
 					>
 						<div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
 							<div>

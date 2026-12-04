@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Biome, types, and tests
+    name: Lint, format, types, and tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -48,18 +48,18 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: '24'
+          node-version: "24"
           package-manager-cache: false
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: '1.4.3'
+          bun-version: "1.4.3"
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
         env:
-          HUSKY: '0'
+          HUSKY: "0"
 
       - name: Check formatting and lint
         run: bun run check
@@ -73,9 +73,9 @@ jobs:
       - name: Run tests
         run: bun --no-env-file test
         env:
-          QUEST_LOCAL_TESTS: 'true'
-          TELEGRAM_REVIEW_LOCAL_TESTS: 'true'
-          APPROVAL_EMAIL_LOCAL_TESTS: 'true'
-          TELEGRAM_AI_ENABLED: 'true'
+          QUEST_LOCAL_TESTS: "true"
+          TELEGRAM_REVIEW_LOCAL_TESTS: "true"
+          APPROVAL_EMAIL_LOCAL_TESTS: "true"
+          TELEGRAM_AI_ENABLED: "true"
           GEMINI_API_KEY: local-review-test
           MAILERSEND_WEBHOOK_SECRET: disposable-local-webhook-secret

@@ -49,7 +49,7 @@ export async function POST(request: Request) {
 		typeof payload.user_id === "string" && payload.user_id
 			? payload.user_id
 			: typeof payload.app_scoped_user_id === "string" &&
-					payload.app_scoped_user_id
+				  payload.app_scoped_user_id
 				? payload.app_scoped_user_id
 				: null;
 

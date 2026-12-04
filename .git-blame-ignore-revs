@@ -1,0 +1,7 @@
+# Formatting-only commits. GitHub's blame view skips these automatically;
+# locally run: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: format the codebase with Oxfmt
+b082591075a4919a831dbe609cee1fb3e545cf3e
+# style: sort Tailwind classes with Oxfmt
+53026affcfdb8e316ce345a037c96f4550549eab

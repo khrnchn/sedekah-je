@@ -128,7 +128,7 @@ function ContributeFormContent({
 						} else {
 							setFileError(null);
 						}
-						handleQrImageChange(e);
+						void handleQrImageChange(e);
 					}}
 				/>
 			</div>

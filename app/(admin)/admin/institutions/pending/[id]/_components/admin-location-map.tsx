@@ -141,7 +141,7 @@ function MapContent({
 
 	return (
 		<div className="space-y-2">
-			<div className="w-full h-[350px] rounded-md border overflow-hidden relative">
+			<div className="relative h-[350px] w-full overflow-hidden rounded-md border">
 				<GoogleMap
 					mapContainerStyle={{ width: "100%", height: "100%" }}
 					center={center}
@@ -165,7 +165,7 @@ function MapContent({
 					}}
 				>
 					{/* Autocomplete must be inside GoogleMap for MapContext */}
-					<div className="absolute top-2 left-2 right-2 z-10">
+					<div className="absolute left-2 right-2 top-2 z-10">
 						<Autocomplete
 							onLoad={handleAutocompleteLoad}
 							onPlaceChanged={handlePlaceChanged}
@@ -184,7 +184,7 @@ function MapContent({
 							<Input
 								type="text"
 								placeholder="Search for institution or address..."
-								className="w-full bg-background h-10"
+								className="h-10 w-full bg-background"
 							/>
 						</Autocomplete>
 					</div>
@@ -212,7 +212,7 @@ export function AdminLocationMap({
 
 	if (loadError) {
 		return (
-			<div className="rounded-md border p-4 text-destructive text-sm">
+			<div className="rounded-md border p-4 text-sm text-destructive">
 				Failed to load Google Maps. Check your API key and console for details.
 			</div>
 		);
@@ -220,8 +220,8 @@ export function AdminLocationMap({
 
 	if (!isLoaded) {
 		return (
-			<div className="w-full h-[350px] rounded-md border flex items-center justify-center bg-muted/50">
-				<span className="text-muted-foreground text-sm">Loading map...</span>
+			<div className="flex h-[350px] w-full items-center justify-center rounded-md border bg-muted/50">
+				<span className="text-sm text-muted-foreground">Loading map...</span>
 			</div>
 		);
 	}

@@ -158,7 +158,7 @@ export function CampaignManager({
 
 	return (
 		<div className="space-y-6">
-			<div className="flex flex-wrap gap-4 items-end">
+			<div className="flex flex-wrap items-end gap-4">
 				<div className="flex flex-col gap-2">
 					<Label className="shrink-0">Tahun</Label>
 					<Select
@@ -224,14 +224,14 @@ export function CampaignManager({
 				</Button>
 			</div>
 
-			<div className="rounded-md border overflow-x-auto">
+			<div className="overflow-x-auto rounded-md border">
 				<table className="w-full text-sm">
 					<thead>
 						<tr className="border-b bg-muted/50">
-							<th className="text-left p-2 w-16">Hari</th>
-							<th className="text-left p-2 w-28">Tarikh</th>
-							<th className="text-left p-2 min-w-[220px]">Institusi</th>
-							<th className="text-left p-2">Kapsyen</th>
+							<th className="w-16 p-2 text-left">Hari</th>
+							<th className="w-28 p-2 text-left">Tarikh</th>
+							<th className="min-w-[220px] p-2 text-left">Institusi</th>
+							<th className="p-2 text-left">Kapsyen</th>
 						</tr>
 					</thead>
 					<tbody>

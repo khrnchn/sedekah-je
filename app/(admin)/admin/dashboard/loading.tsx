@@ -21,9 +21,9 @@ export default function DashboardLoading() {
 					<div className="@container/main flex flex-1 flex-col gap-2">
 						<div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
 							{/* Stats cards skeleton */}
-							<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 px-4 lg:px-6">
+							<div className="grid gap-4 px-4 md:grid-cols-2 lg:grid-cols-4 lg:px-6">
 								{Array.from({ length: 4 }).map((_, i) => (
-									<div key={i} className="rounded-lg border p-4 space-y-2">
+									<div key={i} className="space-y-2 rounded-lg border p-4">
 										<Skeleton className="h-4 w-24" />
 										<Skeleton className="h-8 w-16" />
 										<Skeleton className="h-3 w-32" />
@@ -34,7 +34,7 @@ export default function DashboardLoading() {
 							{/* Chart skeleton */}
 							<div className="px-4 lg:px-6">
 								<div className="rounded-lg border p-6">
-									<Skeleton className="h-6 w-32 mb-4" />
+									<Skeleton className="mb-4 h-6 w-32" />
 									<Skeleton className="h-64 w-full" />
 								</div>
 							</div>
@@ -42,7 +42,7 @@ export default function DashboardLoading() {
 							{/* Data table skeleton */}
 							<div className="px-4 lg:px-6">
 								<div className="rounded-lg border">
-									<div className="p-4 border-b">
+									<div className="border-b p-4">
 										<div className="flex items-center justify-between">
 											<Skeleton className="h-8 w-48" />
 											<Skeleton className="h-8 w-24" />

@@ -19,8 +19,8 @@ export function ThemeScript() {
 	return (
 		<Script
 			id="theme-script"
+			// oxlint-disable-next-line nextjs/no-before-interactive-script-outside-document -- App Router allows beforeInteractive in the root layout, which renders this.
 			strategy="beforeInteractive"
-			// biome-ignore lint/security/noDangerouslySetInnerHtml: Required for theme initialization before hydration
 			dangerouslySetInnerHTML={{
 				__html: themeScript,
 			}}

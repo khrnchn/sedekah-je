@@ -27,8 +27,8 @@ const CollapsibleCustomMap = ({
 		() =>
 			dynamic(() => import("@/components/map/map"), {
 				loading: () => (
-					<Card className="min-h-[240px] h-[240px] md:min-h-[240px] w-full">
-						<Skeleton className="min-h-full min-w-full flex items-center justify-center">
+					<Card className="h-[240px] min-h-[240px] w-full md:min-h-[240px]">
+						<Skeleton className="flex min-h-full min-w-full items-center justify-center">
 							<CardContent className="italic text-black/50 dark:text-white/50">
 								Peta sedang dimuatkan...
 							</CardContent>

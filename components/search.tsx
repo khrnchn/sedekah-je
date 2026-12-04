@@ -47,7 +47,7 @@ const Search = ({
 	});
 
 	return (
-		<div className={cn("w-full relative", className)}>
+		<div className={cn("relative w-full", className)}>
 			<Input
 				ref={inputRef}
 				startIcon={SearchIcon}
@@ -63,7 +63,7 @@ const Search = ({
 				onBlur={() => setIsFocused(false)}
 			/>
 			{showShortcut && (
-				<div className="absolute right-3 top-1/2 -translate-y-1/2 hidden items-center gap-1 pointer-events-none sm:flex">
+				<div className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 items-center gap-1 sm:flex">
 					<Kbd variant="outline">{isMac ? "⌘" : "Ctrl"}</Kbd>
 					<Kbd variant="outline">K</Kbd>
 				</div>

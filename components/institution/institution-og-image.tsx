@@ -40,7 +40,6 @@ export function InstitutionOgImage({
 				fontFamily: "Poppins",
 			}}
 		>
-			{/* biome-ignore lint/performance/noImgElement: ImageResponse requires native image elements. */}
 			<img
 				src={arch}
 				alt=""
@@ -60,7 +59,6 @@ export function InstitutionOgImage({
 				}}
 			>
 				<div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-					{/* biome-ignore lint/performance/noImgElement: ImageResponse requires native image elements. */}
 					<img
 						src="https://sedekah.je/masjid.svg"
 						alt=""
@@ -172,7 +170,6 @@ export function InstitutionOgImage({
 								border: roundLogo ? "4px solid white" : "0px solid transparent",
 							}}
 						>
-							{/* biome-ignore lint/performance/noImgElement: ImageResponse requires native image elements. */}
 							<img
 								src={`https://sedekah.je/icons/${logo}.png`}
 								width={

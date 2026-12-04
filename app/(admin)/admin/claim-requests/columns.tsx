@@ -143,7 +143,7 @@ export function createColumns(
 								className="text-green-600 hover:text-green-700"
 								onClick={() => openDialog(claim, "approve")}
 							>
-								<CheckCircle className="h-4 w-4 mr-1" />
+								<CheckCircle className="mr-1 h-4 w-4" />
 								Luluskan
 							</Button>
 							<Button
@@ -152,7 +152,7 @@ export function createColumns(
 								className="text-red-600 hover:text-red-700"
 								onClick={() => openDialog(claim, "reject")}
 							>
-								<XCircle className="h-4 w-4 mr-1" />
+								<XCircle className="mr-1 h-4 w-4" />
 								Tolak
 							</Button>
 						</div>
@@ -169,8 +169,8 @@ export function createColumns(
 								</Button>
 							</PopoverTrigger>
 							<PopoverContent className="w-80" align="end">
-								<p className="text-sm font-medium mb-1">Nota Admin</p>
-								<p className="text-sm text-muted-foreground whitespace-pre-wrap">
+								<p className="mb-1 text-sm font-medium">Nota Admin</p>
+								<p className="whitespace-pre-wrap text-sm text-muted-foreground">
 									{claim.adminNotes}
 								</p>
 							</PopoverContent>

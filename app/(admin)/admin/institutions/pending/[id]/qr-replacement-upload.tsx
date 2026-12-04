@@ -58,7 +58,7 @@ export default function QrReplacementUpload({
 			setPreviewUrl(url);
 
 			// Trigger QR extraction
-			handleQrImageChange(event);
+			void handleQrImageChange(event);
 		}
 	};
 

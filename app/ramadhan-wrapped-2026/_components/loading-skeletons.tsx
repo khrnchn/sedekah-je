@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export function ChapterSkeleton({ className }: { className?: string }) {
 	return (
-		<section className={cn("mt-14 sm:mt-18 md:mt-22", className)}>
+		<section className={cn("sm:mt-18 md:mt-22 mt-14", className)}>
 			<Skeleton className="mb-2 h-3 w-20" />
 			<Skeleton className="mb-3 h-7 w-64 sm:h-8 sm:w-72 md:h-10 md:w-80" />
 			<Skeleton className="mb-6 h-4 w-full max-w-lg" />
@@ -34,7 +34,7 @@ export function ChapterSkeleton({ className }: { className?: string }) {
 
 export function ChartSkeleton() {
 	return (
-		<div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm sm:rounded-2xl dark:border-border/80 dark:shadow-none">
+		<div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl">
 			<div className="p-4 pt-5 sm:p-5 sm:pt-6">
 				<Skeleton className="mb-2 h-5 w-36" />
 				<Skeleton className="mb-4 h-3 w-48" />

@@ -86,7 +86,7 @@ export default function LocationServicesFeature({
 				</label>
 			</div>
 			{loadingLocation && (
-				<p className="text-sm text-muted-foreground pl-6">Mengesan lokasi…</p>
+				<p className="pl-6 text-sm text-muted-foreground">Mengesan lokasi…</p>
 			)}
 
 			<Suspense fallback={<LocationFallback />}>

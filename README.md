@@ -47,8 +47,8 @@ Open http://localhost:3000. The directory starts empty.
 
 ### Checks before opening a pull request
 
-The [PR checks workflow](.github/workflows/pr-checks.yml) runs Biome, type
-checking, and the full test suite on GitHub with a disposable PostgreSQL
+The [PR checks workflow](.github/workflows/pr-checks.yml) runs Oxfmt, Oxlint,
+type checking, and the full test suite on GitHub with a disposable PostgreSQL
 database. To run the standard checks locally:
 
 ```sh

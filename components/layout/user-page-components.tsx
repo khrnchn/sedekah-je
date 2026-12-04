@@ -83,12 +83,12 @@ export function EmptyState({
 	icon: Icon,
 }: EmptyStateProps) {
 	return (
-		<div className="text-center py-12">
+		<div className="py-12 text-center">
 			{Icon && (
-				<Icon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+				<Icon className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
 			)}
 			<h3 className="text-lg font-semibold">{title}</h3>
-			<p className="text-muted-foreground mt-2 max-w-md mx-auto">
+			<p className="mx-auto mt-2 max-w-md text-muted-foreground">
 				{description}
 			</p>
 		</div>
@@ -102,9 +102,9 @@ export function ListItemSkeleton({ count = 3 }: { count?: number }) {
 			{Array.from({ length: count }, (_, i) => (
 				<div
 					key={i}
-					className="flex items-center gap-2 md:gap-4 p-2 md:p-3 rounded-lg"
+					className="flex items-center gap-2 rounded-lg p-2 md:gap-4 md:p-3"
 				>
-					<Skeleton className="w-8 h-8 rounded-full" />
+					<Skeleton className="h-8 w-8 rounded-full" />
 					<div className="flex-1 space-y-2">
 						<Skeleton className="h-4 w-3/4" />
 						<Skeleton className="h-3 w-1/2" />

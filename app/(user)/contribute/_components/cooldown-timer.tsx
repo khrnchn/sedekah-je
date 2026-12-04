@@ -47,7 +47,7 @@ export function CooldownTimer({
 
 	if (remaining <= 0) {
 		return (
-			<div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-md text-center">
+			<div className="mt-4 rounded-md border border-green-200 bg-green-50 p-3 text-center">
 				<p className="text-sm font-medium text-green-800">
 					Anda boleh cuba hantar semula.
 				</p>
@@ -56,7 +56,7 @@ export function CooldownTimer({
 	}
 
 	return (
-		<div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-md text-center">
+		<div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-center">
 			<p className="text-sm font-medium text-amber-800">
 				Anda telah mencapai had submission untuk tempoh 24 jam. Anda boleh
 				menghantar semula dalam <strong>{formatRemaining(remaining)}</strong>.

@@ -113,7 +113,7 @@ export function RankingCard({
 	items: RankItem[];
 }) {
 	return (
-		<Card className="rounded-xl border-border/60 shadow-sm sm:rounded-2xl dark:border-border/80 dark:shadow-none">
+		<Card className="rounded-xl border-border/60 shadow-sm dark:border-border/80 dark:shadow-none sm:rounded-2xl">
 			<CardContent className="p-4 pt-5 sm:p-5 sm:pt-6">
 				<h2 className="font-heading text-base font-semibold tracking-tight text-foreground sm:text-lg">
 					{title}

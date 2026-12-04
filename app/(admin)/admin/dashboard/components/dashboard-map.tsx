@@ -62,7 +62,7 @@ export function DashboardMap({ institutions, stateData }: DashboardMapProps) {
 
 					{/* Top States */}
 					<div className="space-y-2">
-						<h4 className="font-medium flex items-center gap-2">
+						<h4 className="flex items-center gap-2 font-medium">
 							<Building2 className="h-4 w-4" />
 							Top States
 						</h4>
@@ -70,7 +70,7 @@ export function DashboardMap({ institutions, stateData }: DashboardMapProps) {
 							{topStates.map((state, index) => (
 								<div
 									key={state.state}
-									className="flex items-center justify-between p-2 bg-muted/50 rounded"
+									className="flex items-center justify-between rounded bg-muted/50 p-2"
 								>
 									<div className="flex items-center gap-2">
 										<Badge variant="secondary" className="text-xs">
@@ -89,15 +89,15 @@ export function DashboardMap({ institutions, stateData }: DashboardMapProps) {
 
 					{/* Recent Locations */}
 					<div className="space-y-2">
-						<h4 className="font-medium flex items-center gap-2">
+						<h4 className="flex items-center gap-2 font-medium">
 							<Users className="h-4 w-4" />
 							Recent Locations
 						</h4>
-						<div className="space-y-2 max-h-48 overflow-y-auto">
+						<div className="max-h-48 space-y-2 overflow-y-auto">
 							{institutions.slice(0, 8).map((institution) => (
 								<div
 									key={institution.id}
-									className="flex items-center justify-between p-2 bg-muted/50 rounded text-sm"
+									className="flex items-center justify-between rounded bg-muted/50 p-2 text-sm"
 								>
 									<div>
 										<div className="font-medium">{institution.name}</div>

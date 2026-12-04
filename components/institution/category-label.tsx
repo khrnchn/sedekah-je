@@ -7,7 +7,7 @@ import {
 } from "@/lib/institution-categories";
 import { cn } from "@/lib/utils";
 
-const labelVariants = cva("px-2 py-1 rounded text-sm font-bold", {
+const labelVariants = cva("rounded px-2 py-1 text-sm font-bold", {
 	variants: {
 		category: {
 			masjid: "bg-blue-500 text-white",

@@ -88,12 +88,12 @@ export default function Share(props: ShareProps) {
 
 		return platform === "X" ? (
 			<>
-				<XIcon className="w-5 h-5" darkMode={isDarkMode} />
+				<XIcon className="h-5 w-5" darkMode={isDarkMode} />
 				<span>Kongsi ke X</span>
 			</>
 		) : (
 			<>
-				<WhatsAppIcon className="w-5 h-5" />
+				<WhatsAppIcon className="h-5 w-5" />
 				<span>Kongsi ke WhatsApp</span>
 			</>
 		);

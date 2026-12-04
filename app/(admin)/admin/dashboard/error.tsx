@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, BarChart, RefreshCw } from "lucide-react";
+import { BarChart, RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -24,7 +24,7 @@ export default function DashboardError({
 
 				<div className="space-y-2">
 					<h3 className="text-lg font-semibold">Dashboard Error</h3>
-					<p className="text-sm text-muted-foreground max-w-md">
+					<p className="max-w-md text-sm text-muted-foreground">
 						Failed to load dashboard data. Please try refreshing.
 					</p>
 				</div>
