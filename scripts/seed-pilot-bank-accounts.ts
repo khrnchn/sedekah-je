@@ -8,20 +8,16 @@
  * Every row is inserted as `pending` with no submitter. Reruns are safe.
  */
 
-import { and, eq, ilike } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { bankAccounts, institutions } from "@/db/schema";
 import type { BankId } from "@/lib/banks";
 
 const BASE_NOTES = "Pilot #599. Confirm with institution before approving.";
 
-type Lookup =
-	| { kind: "slug"; slug: string }
-	| { kind: "name-state"; name: string; state: string };
-
 type PilotRow = {
 	label: string;
-	lookup: Lookup;
+	slug: string;
 	bankId: BankId;
 	accountNumber: string;
 	accountHolder: string;
@@ -32,7 +28,7 @@ type PilotRow = {
 const rows: PilotRow[] = [
 	{
 		label: "Masjid Jamek Sultan Abdul Aziz",
-		lookup: { kind: "slug", slug: "masjid-jamek-sultan-abdul-aziz" },
+		slug: "masjid-jamek-sultan-abdul-aziz",
 		bankId: "bank-islam",
 		accountNumber: "12047010001542",
 		accountHolder: "Tetuan Masjid Jamek Sultan Abdul Aziz",
@@ -40,7 +36,7 @@ const rows: PilotRow[] = [
 	},
 	{
 		label: "Masjid Dato' Haji Kamaruddin",
-		lookup: { kind: "slug", slug: "masjid-dato-haji-kamaruddin" },
+		slug: "masjid-dato-haji-kamaruddin",
 		bankId: "maybank",
 		accountNumber: "564306229715",
 		accountHolder: "MASJID DATO HJ KAMARUDDIN",
@@ -48,7 +44,7 @@ const rows: PilotRow[] = [
 	},
 	{
 		label: "Masjid Nurul Ehsan",
-		lookup: { kind: "slug", slug: "masjid-nurul-ehsan" },
+		slug: "masjid-nurul-ehsan",
 		bankId: "bank-muamalat",
 		accountNumber: "12050002269717",
 		accountHolder: "Masjid Nurul Ehsan",
@@ -57,7 +53,7 @@ const rows: PilotRow[] = [
 	},
 	{
 		label: "Masjid Al-Mujahideen, Damansara Utama",
-		lookup: { kind: "slug", slug: "masjid-al-mujahideen-damansara-utama" },
+		slug: "masjid-al-mujahideen-damansara-utama",
 		bankId: "rhb-bank",
 		accountNumber: "26234400001614",
 		accountHolder: "Masjid Al-mujahideen",
@@ -66,7 +62,7 @@ const rows: PilotRow[] = [
 	},
 	{
 		label: "Masjid Al-Husna (Maybank)",
-		lookup: { kind: "name-state", name: "%al-husna%", state: "Selangor" },
+		slug: "masjid-al-husna-bandar-sunway",
 		bankId: "maybank",
 		accountNumber: "562311100157",
 		accountHolder: "MASJID AL HUSNA BANDAR SUNWAY",
@@ -74,7 +70,7 @@ const rows: PilotRow[] = [
 	},
 	{
 		label: "Masjid Al-Husna (Bank Islam)",
-		lookup: { kind: "name-state", name: "%al-husna%", state: "Selangor" },
+		slug: "masjid-al-husna-bandar-sunway",
 		bankId: "bank-islam",
 		accountNumber: "12065010038460",
 		accountHolder: "Infaq Pembangunan MAHBS",
@@ -83,23 +79,13 @@ const rows: PilotRow[] = [
 	},
 ];
 
-async function findInstitution(lookup: Lookup) {
-	const where =
-		lookup.kind === "slug"
-			? and(
-					eq(institutions.slug, lookup.slug),
-					eq(institutions.status, "approved"),
-				)
-			: and(
-					ilike(institutions.name, lookup.name),
-					eq(institutions.state, lookup.state),
-					eq(institutions.status, "approved"),
-				);
-
+async function findInstitution(slug: string) {
 	return db
 		.select({ id: institutions.id, name: institutions.name })
 		.from(institutions)
-		.where(where)
+		.where(
+			and(eq(institutions.slug, slug), eq(institutions.status, "approved")),
+		)
 		.limit(2);
 }
 
@@ -112,7 +98,7 @@ async function seed() {
 	console.log(`Mode: ${apply ? "apply" : "dry run"}`);
 
 	for (const row of rows) {
-		const matches = await findInstitution(row.lookup);
+		const matches = await findInstitution(row.slug);
 
 		if (matches.length !== 1) {
 			const reason =
