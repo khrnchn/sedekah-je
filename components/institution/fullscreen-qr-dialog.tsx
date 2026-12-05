@@ -192,6 +192,7 @@ export function FullscreenQrDialog({
 												<QrCodeDisplay
 													decorative
 													fluid
+													name={displayName}
 													qrContent={qrContent}
 													supportedPayment={supportedPayment ?? undefined}
 													className="rounded-xl shadow-[0_12px_32px_-16px_rgb(0_0_0/0.45)]"
