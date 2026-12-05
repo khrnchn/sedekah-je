@@ -171,9 +171,18 @@ export async function renderQrCanvas({
 		ctx.fillStyle = "#475569";
 		ctx.font = "600 15px sans-serif";
 		ctx.textAlign = "center";
-		let displayName = name.toUpperCase();
-		while (ctx.measureText(displayName).width > innerW - 28 && displayName.length > 12) {
-			displayName = `${displayName.slice(0, -2)}...`;
+		const maxNameWidth = innerW - 28;
+		const upperName = name.toUpperCase();
+		let displayName = upperName;
+		if (ctx.measureText(displayName).width > maxNameWidth) {
+			let prefix = upperName;
+			while (
+				prefix.length > 12 &&
+				ctx.measureText(`${prefix}...`).width > maxNameWidth
+			) {
+				prefix = prefix.slice(0, -1);
+			}
+			displayName = `${prefix}...`;
 		}
 		ctx.fillText(displayName, size / 2, cardY + innerPad + 368);
 

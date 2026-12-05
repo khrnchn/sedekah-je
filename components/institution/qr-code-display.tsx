@@ -51,9 +51,9 @@ const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 		};
 
 		const duitNowClassName = cn(
+			className,
 			"relative flex flex-col items-center justify-between overflow-hidden rounded-xl rounded-bl-none [container-type:inline-size]",
 			fluid && "aspect-[6/7] w-full",
-			className,
 		);
 
 		const duitNowInner = (
