@@ -13,12 +13,29 @@ const canvasToPngBlob = (canvas: HTMLCanvasElement) =>
 		);
 	});
 
-const paymentLogoMap = {
-	duitnow: "/icons/duitnow.png",
-	tng: "/icons/tng.png",
-	boost: "/icons/boost.png",
-	toyyibpay: "/icons/toyyibpay-wordmark.png",
-} as const;
+const BRAND_CANVAS_CONFIG: Record<
+	PaymentOption,
+	{ logo: string; banner: string; wideLogo?: boolean }
+> = {
+	duitnow: {
+		logo: "/icons/duitnow-qr-logo.png",
+		banner: "Malaysia National QR",
+	},
+	tng: {
+		logo: "/icons/tng-logo.png",
+		banner: "Touch 'n Go eWallet",
+	},
+	boost: {
+		logo: "/icons/boost-logo.png",
+		banner: "Boost",
+		wideLogo: true,
+	},
+	toyyibpay: {
+		logo: "/icons/toyyibpay-logo.png",
+		banner: "ToyyibPay",
+		wideLogo: true,
+	},
+};
 
 const loadImage = (src: string) =>
 	new Promise<HTMLImageElement>((resolve, reject) => {
@@ -84,6 +101,7 @@ export async function renderQrCanvas({
 
 	const payment = supportedPayment?.[0];
 	const brand = payment ? paymentBrands[payment] : undefined;
+	const brandCfg = payment ? BRAND_CANVAS_CONFIG[payment] : undefined;
 	const canvas = document.createElement("canvas");
 	const size = 600;
 	const ctx = canvas.getContext("2d");
@@ -91,8 +109,9 @@ export async function renderQrCanvas({
 	canvas.height = size;
 	if (!ctx) throw new Error("Canvas context unavailable");
 
-	if (payment === "duitnow") {
-		const pink = brand?.color ?? "#ED2C67";
+	if (brandCfg && brand) {
+		const accent = brand.color;
+		const isDuitNow = payment === "duitnow";
 		const cardW = 420;
 		const cardH = 490;
 		const cardX = (size - cardW) / 2;
@@ -112,13 +131,19 @@ export async function renderQrCanvas({
 		ctx.textAlign = "center";
 		ctx.fillText("SedekahJe", size / 2, 52);
 
-		// Outer DuitNow pink card: rounded 3 corners, sharp 90deg bottom-left
-		ctx.fillStyle = pink;
+		// Outer brand card (sharp 90deg bottom-left only for DuitNow)
+		ctx.fillStyle = accent;
 		ctx.beginPath();
-		ctx.roundRect(cardX, cardY, cardW, cardH, [outerR, outerR, outerR, 0]);
+		ctx.roundRect(
+			cardX,
+			cardY,
+			cardW,
+			cardH,
+			isDuitNow ? [outerR, outerR, outerR, 0] : outerR,
+		);
 		ctx.fill();
 
-		// Inner white card: rounded 3 corners, sharp 90deg bottom-left
+		// Inner white card
 		ctx.fillStyle = "#ffffff";
 		ctx.beginPath();
 		ctx.roundRect(
@@ -126,16 +151,19 @@ export async function renderQrCanvas({
 			cardY + innerPad,
 			innerW,
 			innerH,
-			[innerR, innerR, innerR, 0],
+			isDuitNow ? [innerR, innerR, innerR, 0] : innerR,
 		);
 		ctx.fill();
 
-		// Official DuitNow QR lockup at top center
+		// Official brand logo at top center
 		try {
-			const logo = await loadImage("/icons/duitnow-qr-logo.png");
-			drawContainedImage(ctx, logo, size / 2 - 44, cardY + innerPad + 14, 88, 72);
+			const logo = await loadImage(brandCfg.logo);
+			const logoW = brandCfg.wideLogo ? 160 : 88;
+			const logoH = brandCfg.wideLogo ? 56 : 72;
+			const logoY = cardY + innerPad + (brandCfg.wideLogo ? 22 : 14);
+			drawContainedImage(ctx, logo, size / 2 - logoW / 2, logoY, logoW, logoH);
 		} catch (error) {
-			console.error("DuitNow QR logo render error:", error);
+			console.error("QR logo render error:", error);
 		}
 
 		const qrSize = 236;
@@ -145,7 +173,7 @@ export async function renderQrCanvas({
 		for (const element of Array.from(qrClone.querySelectorAll("*"))) {
 			const fill = element.getAttribute("fill");
 			if (fill && fill !== "none" && fill.toLowerCase() !== "#ffffff") {
-				element.setAttribute("fill", pink);
+				element.setAttribute("fill", accent);
 			}
 		}
 
@@ -186,11 +214,11 @@ export async function renderQrCanvas({
 		}
 		ctx.fillText(displayName, size / 2, cardY + innerPad + 368);
 
-		// Bottom "Malaysia National QR" banner
+		// Bottom brand banner
 		ctx.fillStyle = "#ffffff";
 		ctx.font = "700 22px sans-serif";
 		ctx.textAlign = "center";
-		ctx.fillText("Malaysia National QR", size / 2, cardY + cardH - 22);
+		ctx.fillText(brandCfg.banner, size / 2, cardY + cardH - 22);
 
 		return canvas;
 	}
