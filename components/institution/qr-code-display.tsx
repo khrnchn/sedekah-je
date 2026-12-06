@@ -87,12 +87,12 @@ const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 			{/* bg-white is intentional: QR scanners require a white background for reliable reads */}
 			<div
 				className={cn(
-					"flex w-full flex-1 flex-col items-center justify-center rounded-lg bg-white px-[6%] py-[5%]",
+					"flex w-full flex-1 flex-col items-center justify-center rounded-lg bg-white px-[4.5%] py-[3.5%]",
 					isDuitNow && "rounded-bl-none",
 				)}
 			>
 				{brandCfg && (
-					<div className="mb-[3%] flex h-[18%] w-full items-center justify-center">
+					<div className="mb-[2%] flex h-[15%] w-full items-center justify-center">
 						<Image
 							src={brandCfg.logo}
 							width={160}
@@ -100,7 +100,7 @@ const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 							alt={brand?.label ?? "Payment"}
 							className={cn(
 								"h-auto object-contain",
-								brandCfg.wideLogo ? "max-h-full w-[52%]" : "max-h-full w-[26%]",
+								brandCfg.wideLogo ? "max-h-full w-[48%]" : "max-h-full w-[24%]",
 							)}
 						/>
 					</div>
@@ -109,8 +109,8 @@ const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 					value={qrContent}
 					level="M"
 					fgColor={accentColor}
-					size={fluid ? 256 : Math.round(size * 0.68)}
-					style={{ width: "74%", height: "auto" }}
+					size={fluid ? 256 : Math.round(size * (name ? 0.72 : 0.8))}
+					style={{ width: name ? "76%" : "84%", height: "auto" }}
 				/>
 				{name && (
 					<span
