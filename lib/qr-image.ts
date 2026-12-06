@@ -13,12 +13,29 @@ const canvasToPngBlob = (canvas: HTMLCanvasElement) =>
 		);
 	});
 
-const paymentLogoMap = {
-	duitnow: "/icons/duitnow.png",
-	tng: "/icons/tng.png",
-	boost: "/icons/boost.png",
-	toyyibpay: "/icons/toyyibpay-wordmark.png",
-} as const;
+const BRAND_CANVAS_CONFIG: Record<
+	PaymentOption,
+	{ logo: string; banner: string; wideLogo?: boolean }
+> = {
+	duitnow: {
+		logo: "/icons/duitnow-qr-logo.png",
+		banner: "Malaysia National QR",
+	},
+	tng: {
+		logo: "/icons/tng-logo.png",
+		banner: "Touch 'n Go eWallet",
+	},
+	boost: {
+		logo: "/icons/boost-logo.png",
+		banner: "Boost",
+		wideLogo: true,
+	},
+	toyyibpay: {
+		logo: "/icons/toyyibpay-logo.png",
+		banner: "ToyyibPay",
+		wideLogo: true,
+	},
+};
 
 const loadImage = (src: string) =>
 	new Promise<HTMLImageElement>((resolve, reject) => {
@@ -84,14 +101,130 @@ export async function renderQrCanvas({
 
 	const payment = supportedPayment?.[0];
 	const brand = payment ? paymentBrands[payment] : undefined;
+	const brandCfg = payment ? BRAND_CANVAS_CONFIG[payment] : undefined;
 	const canvas = document.createElement("canvas");
 	const size = 600;
-	const qrCardSize = 350;
-	const qrSize = 250;
 	const ctx = canvas.getContext("2d");
 	canvas.width = size;
 	canvas.height = size;
 	if (!ctx) throw new Error("Canvas context unavailable");
+
+	if (brandCfg && brand) {
+		const accent = brand.color;
+		const isDuitNow = payment === "duitnow";
+		const cardW = 420;
+		const cardH = 490;
+		const cardX = (size - cardW) / 2;
+		const cardY = 85;
+		const outerR = 24;
+		const innerPad = 18;
+		const bannerH = 60;
+		const innerW = cardW - innerPad * 2;
+		const innerH = cardH - innerPad - bannerH;
+		const innerR = 16;
+
+		ctx.fillStyle = "#ffffff";
+		ctx.fillRect(0, 0, size, size);
+
+		ctx.fillStyle = "#111827";
+		ctx.font = "700 18px sans-serif";
+		ctx.textAlign = "center";
+		ctx.fillText("SedekahJe", size / 2, 52);
+
+		// Outer brand card (sharp 90deg bottom-left only for DuitNow)
+		ctx.fillStyle = accent;
+		ctx.beginPath();
+		ctx.roundRect(
+			cardX,
+			cardY,
+			cardW,
+			cardH,
+			isDuitNow ? [outerR, outerR, outerR, 0] : outerR,
+		);
+		ctx.fill();
+
+		// Inner white card
+		ctx.fillStyle = "#ffffff";
+		ctx.beginPath();
+		ctx.roundRect(
+			cardX + innerPad,
+			cardY + innerPad,
+			innerW,
+			innerH,
+			isDuitNow ? [innerR, innerR, innerR, 0] : innerR,
+		);
+		ctx.fill();
+
+		// Official brand logo at top center
+		try {
+			const logo = await loadImage(brandCfg.logo);
+			const logoW = brandCfg.wideLogo ? 160 : 88;
+			const logoH = brandCfg.wideLogo ? 56 : 72;
+			const logoY = cardY + innerPad + (brandCfg.wideLogo ? 22 : 14);
+			drawContainedImage(ctx, logo, size / 2 - logoW / 2, logoY, logoW, logoH);
+		} catch (error) {
+			console.error("QR logo render error:", error);
+		}
+
+		const qrSize = 236;
+		const qrClone = svg.cloneNode(true) as SVGElement;
+		qrClone.setAttribute("width", String(qrSize));
+		qrClone.setAttribute("height", String(qrSize));
+		for (const element of Array.from(qrClone.querySelectorAll("*"))) {
+			const fill = element.getAttribute("fill");
+			if (fill && fill !== "none" && fill.toLowerCase() !== "#ffffff") {
+				element.setAttribute("fill", accent);
+			}
+		}
+
+		const svgUrl = URL.createObjectURL(
+			new Blob([new XMLSerializer().serializeToString(qrClone)], {
+				type: "image/svg+xml;charset=utf-8",
+			}),
+		);
+		try {
+			const qrImageEl = await loadImage(svgUrl);
+			ctx.drawImage(
+				qrImageEl,
+				(size - qrSize) / 2,
+				cardY + innerPad + 98,
+				qrSize,
+				qrSize,
+			);
+		} finally {
+			URL.revokeObjectURL(svgUrl);
+		}
+
+		// Institution name inside white box below QR
+		ctx.fillStyle = "#475569";
+		ctx.font = "600 15px sans-serif";
+		ctx.textAlign = "center";
+		const maxNameWidth = innerW - 28;
+		const upperName = name.toUpperCase();
+		let displayName = upperName;
+		if (ctx.measureText(displayName).width > maxNameWidth) {
+			let prefix = upperName;
+			while (
+				prefix.length > 12 &&
+				ctx.measureText(`${prefix}...`).width > maxNameWidth
+			) {
+				prefix = prefix.slice(0, -1);
+			}
+			displayName = `${prefix}...`;
+		}
+		ctx.fillText(displayName, size / 2, cardY + innerPad + 368);
+
+		// Bottom brand banner
+		ctx.fillStyle = "#ffffff";
+		ctx.font = "700 22px sans-serif";
+		ctx.textAlign = "center";
+		ctx.fillText(brandCfg.banner, size / 2, cardY + cardH - 22);
+
+		return canvas;
+	}
+
+	const qrCardSize = 350;
+	const qrSize = 250;
 
 	ctx.fillStyle = "#ffffff";
 	ctx.fillRect(0, 0, size, size);
@@ -107,38 +240,6 @@ export async function renderQrCanvas({
 	ctx.beginPath();
 	ctx.roundRect(cardX, cardY, qrCardSize, qrCardSize, 24);
 	ctx.fill();
-
-	if (payment && paymentLogoMap[payment]) {
-		try {
-			const logo = await loadImage(paymentLogoMap[payment]);
-			const logoWidth = payment === "toyyibpay" ? 118 : 58;
-			const logoHeight = 58;
-			const logoX = (size - logoWidth) / 2;
-			const logoY = cardY + 8;
-
-			ctx.fillStyle = "#ffffff";
-			ctx.beginPath();
-			ctx.roundRect(logoX - 8, logoY - 4, logoWidth + 16, logoHeight + 8, 999);
-			ctx.fill();
-
-			if (payment !== "tng" && payment !== "toyyibpay") {
-				ctx.fillStyle = brand?.color ?? "#e5e7eb";
-				ctx.beginPath();
-				ctx.arc(
-					size / 2,
-					logoY + logoHeight / 2,
-					logoHeight / 2,
-					0,
-					Math.PI * 2,
-				);
-				ctx.fill();
-			}
-
-			drawContainedImage(ctx, logo, logoX, logoY, logoWidth, logoHeight);
-		} catch (error) {
-			console.error("QR logo render error:", error);
-		}
-	}
 
 	const qrBackgroundSize = 282;
 	const qrBackgroundX = (size - qrBackgroundSize) / 2;

@@ -6,17 +6,43 @@ import { paymentBrands } from "@/lib/payment-brands";
 import { cn } from "@/lib/utils";
 
 type Props = Pick<Institution, "qrContent" | "supportedPayment"> & {
+	name?: string;
 	size?: number;
-	/** Fill the parent's width as a square instead of a fixed `size`. */
+	/** Fill the parent's width instead of a fixed `size`. */
 	fluid?: boolean;
 	/** Render a plain element, for use inside another interactive control. */
 	decorative?: boolean;
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
+const BRAND_CONFIG: Record<
+	PaymentOption,
+	{ logo: string; banner: string; wideLogo?: boolean }
+> = {
+	duitnow: {
+		logo: "/icons/duitnow-qr-logo.png",
+		banner: "Malaysia National QR",
+	},
+	tng: {
+		logo: "/icons/tng-logo.png",
+		banner: "Touch 'n Go eWallet",
+	},
+	boost: {
+		logo: "/icons/boost-logo.png",
+		banner: "Boost",
+		wideLogo: true,
+	},
+	toyyibpay: {
+		logo: "/icons/toyyibpay-logo.png",
+		banner: "ToyyibPay",
+		wideLogo: true,
+	},
+};
+
 const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 	const {
 		qrContent,
 		supportedPayment,
+		name,
 		size = 160,
 		fluid = false,
 		decorative = false,
@@ -32,105 +58,82 @@ const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 
 	const payment = supportedPayment?.[0] as PaymentOption | undefined;
 	const brand = payment ? paymentBrands[payment] : undefined;
+	const brandCfg = payment ? BRAND_CONFIG[payment] : undefined;
+	const isDuitNow = payment === "duitnow";
+	const accentColor = brand?.color ?? "#111827";
 
 	const frameStyle = {
-		// Percentage padding resolves against the parent's width, which only equals our own in fluid mode.
 		...(fluid
-			? { padding: "5%", paddingTop: "10%" }
+			? { padding: "4.5%", paddingBottom: 0 }
 			: {
 					width: size,
-					height: size,
-					padding: size * 0.05,
-					paddingTop: size * 0.1,
+					height: Math.round(size * 1.15),
+					padding: Math.round(size * 0.045),
+					paddingBottom: 0,
 				}),
 		backgroundColor: brand?.color ?? "#e5e7eb",
 		...style,
 	};
+
 	const frameClassName = cn(
-		"relative flex flex-col items-center justify-center rounded-lg",
-		fluid && "aspect-square w-full",
+		"relative flex flex-col items-center justify-between overflow-hidden rounded-xl [container-type:inline-size]",
+		fluid && "aspect-[6/7] w-full",
 		className,
+		isDuitNow && "rounded-bl-none",
 	);
+
 	const inner = (
 		<>
 			{/* bg-white is intentional: QR scanners require a white background for reliable reads */}
-			<div className="flex h-full w-full flex-col items-center justify-center rounded bg-white">
-				{supportedPayment?.[0] === "duitnow" && (
-					<div
-						style={{
-							width: "20%",
-							height: "20%",
-							backgroundColor: brand?.color,
-						}}
-						className="absolute top-0 flex items-center justify-center rounded-full border-4 border-white"
-					>
-						<Image
-							src="/icons/duitnow.png"
-							fill
-							sizes={`${size * 0.2}px`}
-							alt="DuitNow"
-							className="object-contain"
-						/>
-					</div>
+			<div
+				className={cn(
+					"flex w-full flex-1 flex-col items-center justify-center rounded-lg bg-white px-[4.5%] py-[3.5%]",
+					isDuitNow && "rounded-bl-none",
 				)}
-				{supportedPayment?.[0] === "tng" && (
-					<div
-						style={{
-							width: "20%",
-							height: "20%",
-						}}
-						className="absolute top-0 flex items-center justify-center"
-					>
+			>
+				{brandCfg && (
+					<div className="mb-[2%] flex h-[15%] w-full items-center justify-center">
 						<Image
-							src="/icons/tng.png"
-							fill
-							sizes={`${size * 0.2}px`}
-							alt="TNG"
-							className="object-contain"
-						/>
-					</div>
-				)}
-				{supportedPayment?.[0] === "boost" && (
-					<div
-						style={{
-							width: "20%",
-							height: "20%",
-							backgroundColor: brand?.color,
-						}}
-						className="absolute top-0 flex items-center justify-center rounded-full border-4 border-white"
-					>
-						<Image
-							src="/icons/boost.png"
-							fill
-							sizes={`${size * 0.2}px`}
-							alt="Boost"
-							className="rounded-full object-contain"
-						/>
-					</div>
-				)}
-				{supportedPayment?.[0] === "toyyibpay" && (
-					<div
-						style={{
-							width: "34%",
-							height: "20%",
-						}}
-						className="absolute top-0 flex items-center justify-center"
-					>
-						<Image
-							src="/icons/toyyibpay-wordmark.png"
-							fill
-							sizes={`${size * 0.34}px`}
-							alt="ToyyibPay"
-							className="object-contain"
+							src={brandCfg.logo}
+							width={160}
+							height={80}
+							alt={brand?.label ?? "Payment"}
+							className={cn(
+								"h-auto object-contain",
+								brandCfg.wideLogo ? "max-h-full w-[48%]" : "max-h-full w-[24%]",
+							)}
 						/>
 					</div>
 				)}
 				<QRCodeSVG
 					value={qrContent}
 					level="M"
-					size={fluid ? 256 : size * 0.7}
-					style={{ width: "78%", height: "auto" }}
+					fgColor={accentColor}
+					size={fluid ? 256 : Math.round(size * (name ? 0.72 : 0.8))}
+					style={{ width: name ? "76%" : "84%", height: "auto" }}
 				/>
+				{name && (
+					<span
+						className="mt-[3%] line-clamp-2 max-w-[92%] text-center font-medium uppercase leading-tight text-slate-600"
+						style={{
+							fontSize: fluid
+								? "clamp(8px, 3.6cqw, 14px)"
+								: Math.max(8, Math.round(size * 0.048)),
+						}}
+					>
+						{name}
+					</span>
+				)}
+			</div>
+			<div
+				className="flex w-full items-center justify-center py-[4%] text-center font-bold tracking-tight text-white"
+				style={{
+					fontSize: fluid
+						? "clamp(10px, 5.2cqw, 22px)"
+						: Math.max(10, Math.round(size * 0.068)),
+				}}
+			>
+				{brandCfg?.banner ?? "SedekahJe"}
 			</div>
 		</>
 	);
