@@ -241,38 +241,6 @@ export async function renderQrCanvas({
 	ctx.roundRect(cardX, cardY, qrCardSize, qrCardSize, 24);
 	ctx.fill();
 
-	if (payment && paymentLogoMap[payment]) {
-		try {
-			const logo = await loadImage(paymentLogoMap[payment]);
-			const logoWidth = payment === "toyyibpay" ? 118 : 58;
-			const logoHeight = 58;
-			const logoX = (size - logoWidth) / 2;
-			const logoY = cardY + 8;
-
-			ctx.fillStyle = "#ffffff";
-			ctx.beginPath();
-			ctx.roundRect(logoX - 8, logoY - 4, logoWidth + 16, logoHeight + 8, 999);
-			ctx.fill();
-
-			if (payment !== "tng" && payment !== "toyyibpay") {
-				ctx.fillStyle = brand?.color ?? "#e5e7eb";
-				ctx.beginPath();
-				ctx.arc(
-					size / 2,
-					logoY + logoHeight / 2,
-					logoHeight / 2,
-					0,
-					Math.PI * 2,
-				);
-				ctx.fill();
-			}
-
-			drawContainedImage(ctx, logo, logoX, logoY, logoWidth, logoHeight);
-		} catch (error) {
-			console.error("QR logo render error:", error);
-		}
-	}
-
 	const qrBackgroundSize = 282;
 	const qrBackgroundX = (size - qrBackgroundSize) / 2;
 	const qrBackgroundY = cardY + 52;
