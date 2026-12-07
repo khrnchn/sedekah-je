@@ -68,7 +68,10 @@ export function LegalContent({ showTitle = true }: LegalContentProps) {
 							locations into addresses.
 						</li>
 						<li>MailerSend: email notifications when your QR is approved.</li>
-						<li>Umami: traffic analytics without advertising cookies.</li>
+						<li>Cloudflare Web Analytics: cookieless traffic analytics.</li>
+						<li>
+							PostHog: product analytics on how pages and QR codes are used.
+						</li>
 					</ul>
 				</section>
 

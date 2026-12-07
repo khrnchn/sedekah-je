@@ -1,5 +1,6 @@
 "use client";
 
+import posthog from "posthog-js";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,11 @@ export function ClaimModal({
 			const result = await submitClaimRequest(formData);
 
 			if (result.success) {
+				posthog.capture("institution_claim_submitted", {
+					institution_id: institutionId,
+					has_source_url: sourceUrl.trim().length > 0,
+					has_description: description.trim().length > 0,
+				});
 				toast.success(result.message);
 				onOpenChange(false);
 				setSourceUrl("");

@@ -2,6 +2,7 @@
 
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import Link from "next/link";
+import posthog from "posthog-js";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -13,6 +14,7 @@ export default function QuestError({
 	reset: () => void;
 }) {
 	useEffect(() => {
+		posthog.captureException(error);
 		console.error("Quest error:", error);
 	}, [error]);
 

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import posthog from "posthog-js";
 import { type MouseEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Institution } from "@/app/types/institutions";
@@ -118,6 +119,10 @@ export function InstitutionQrPanel({
 		setIsDownloading(true);
 		try {
 			downloadCanvas(await getQrCanvas(), `sedekahje-${resolvedSlug}.png`);
+			posthog.capture("qr_code_downloaded", {
+				institution_slug: resolvedSlug,
+				category: normalizedCategory,
+			});
 			toast.success("Berjaya memuat turun kod QR.");
 		} catch (error) {
 			console.error("Download error:", error);
@@ -131,6 +136,10 @@ export function InstitutionQrPanel({
 		const toastId = toast.loading("Menyalin kod QR...");
 		try {
 			await copyCanvasToClipboard(await getQrCanvas());
+			posthog.capture("qr_code_copied", {
+				institution_slug: resolvedSlug,
+				category: normalizedCategory,
+			});
 			toast.success("Berjaya menyalin kod QR ke papan klip.", { id: toastId });
 		} catch (error) {
 			console.error("Copy QR error:", error);
@@ -156,6 +165,10 @@ export function InstitutionQrPanel({
 			});
 
 			if (result === "shared") {
+				posthog.capture("qr_image_shared", {
+					institution_slug: resolvedSlug,
+					category: normalizedCategory,
+				});
 				toast.success("Imej QR dikongsi.", { id: toastId });
 			} else if (result === "unsupported") {
 				downloadCanvas(canvas, filename);
@@ -350,12 +363,17 @@ export function InstitutionQrPanel({
 						<DropdownMenuSeparator />
 						<DropdownMenuItem
 							className="gap-2"
-							onSelect={() =>
+							onSelect={() => {
+								posthog.capture("institution_link_shared", {
+									platform: "whatsapp",
+									institution_slug: resolvedSlug,
+									category: normalizedCategory,
+								});
 								shareToPlatform(
 									{ category: normalizedCategory, name, slug: resolvedSlug },
 									"WHATSAPP",
-								)
-							}
+								);
+							}}
 						>
 							<Share
 								data={{
@@ -368,12 +386,17 @@ export function InstitutionQrPanel({
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							className="gap-2"
-							onSelect={() =>
+							onSelect={() => {
+								posthog.capture("institution_link_shared", {
+									platform: "x",
+									institution_slug: resolvedSlug,
+									category: normalizedCategory,
+								});
 								shareToPlatform(
 									{ category: normalizedCategory, name, slug: resolvedSlug },
 									"X",
-								)
-							}
+								);
+							}}
 						>
 							<Share
 								data={{

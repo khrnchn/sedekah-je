@@ -1,6 +1,7 @@
 "use client";
 
 import { BarChart, RefreshCw } from "lucide-react";
+import posthog from "posthog-js";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -12,6 +13,7 @@ export default function DashboardError({
 	reset: () => void;
 }) {
 	useEffect(() => {
+		posthog.captureException(error);
 		console.error("Dashboard error:", error);
 	}, [error]);
 

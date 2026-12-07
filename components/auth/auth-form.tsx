@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import posthog from "posthog-js";
 import { toast } from "sonner";
 import { GoogleIcon } from "@/components/shared/icons";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ export default function AuthForm() {
 		AUTH_REASON_COPY.login_required;
 
 	const handleGoogleSignIn = async () => {
+		posthog.capture("login_started", { provider: "google", reason });
 		try {
 			await signInWithGoogle(nextPath);
 		} catch {

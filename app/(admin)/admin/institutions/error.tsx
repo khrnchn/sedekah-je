@@ -1,5 +1,6 @@
 "use client";
 
+import posthog from "posthog-js";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -11,7 +12,7 @@ export default function InstitutionsError({
 	reset: () => void;
 }) {
 	useEffect(() => {
-		// Log the error to an error reporting service
+		posthog.captureException(error);
 		console.error("Institutions module error:", error);
 	}, [error]);
 

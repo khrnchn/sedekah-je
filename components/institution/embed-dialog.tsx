@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Code2, Copy, ExternalLink } from "lucide-react";
+import posthog from "posthog-js";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -69,6 +70,11 @@ export const EmbedDialog = ({ slug, name, open, onOpenChange }: Props) => {
 	const handleCopy = async () => {
 		try {
 			await navigator.clipboard.writeText(snippet);
+			posthog.capture("embed_code_copied", {
+				institution_slug: slug,
+				theme,
+				size,
+			});
 			setCopied(true);
 			setTimeout(() => setCopied(false), 2000);
 			toast.success("Kod sematan disalin.");

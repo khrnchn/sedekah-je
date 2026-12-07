@@ -1,6 +1,7 @@
 "use client";
 
 import { Star } from "lucide-react";
+import posthog from "posthog-js";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +27,10 @@ export function SaveInstitutionButton({
 
 	const handleClick = () => {
 		toggleSaved(institution);
+		posthog.capture(isSaved ? "institution_unsaved" : "institution_saved", {
+			institution_slug: institution.slug,
+			category: institution.category,
+		});
 		toast.success(
 			isSaved
 				? "Dibuang daripada senarai simpanan."

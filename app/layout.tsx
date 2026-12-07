@@ -180,8 +180,8 @@ export default async function RootLayout({
 				/>
 				<Script
 					defer
-					src="https://umami-production-8fc8.up.railway.app/script.js"
-					data-website-id="fc2662e6-e375-416a-9ff2-44d7f8e2b343"
+					src="https://static.cloudflareinsights.com/beacon.min.js"
+					data-cf-beacon='{"token": "534a4d100b2745d2ac360d6c7ae16ead"}'
 				/>
 			</head>
 			<body

@@ -63,13 +63,6 @@ const data = {
 			],
 		},
 		{
-			title: "Analytics",
-			url: "https://umami-production-8fc8.up.railway.app/share/WE1UDYzx8hipoZC7",
-			icon: "BarChart",
-			external: true,
-			group: "Campaign",
-		},
-		{
 			title: "Ramadhan",
 			url: "/admin/ramadhan",
 			icon: "Moon",

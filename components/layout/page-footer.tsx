@@ -63,10 +63,6 @@ const navigation = {
 			name: "Sumber Kod",
 			href: "https://github.com/khrnchn/sedekah-je",
 		},
-		{
-			name: "Data Trafik",
-			href: "https://umami-production-8fc8.up.railway.app/share/WE1UDYzx8hipoZC7",
-		},
 		{ name: "Logo", href: "https://www.flaticon.com/free-icons/holy" },
 	],
 	projects: [

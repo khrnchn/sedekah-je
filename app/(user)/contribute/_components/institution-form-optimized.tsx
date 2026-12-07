@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, ChevronDown, ChevronUp } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import posthog from "posthog-js";
 import {
 	lazy,
 	Suspense,
@@ -536,6 +537,9 @@ function InstitutionForm({
 							: undefined,
 					);
 				} else {
+					posthog.capture("institution_submitted", {
+						category: data.category,
+					});
 					onSuccess?.();
 				}
 				return;

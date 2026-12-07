@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, Flag, Loader2 } from "lucide-react";
+import posthog from "posthog-js";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -90,6 +91,13 @@ export function ReportQrButton({
 				}
 				return;
 			}
+
+			posthog.capture("qr_report_submitted", {
+				institution_id: institutionId,
+				reason,
+				target: bankAccount ? "bank_account" : "institution",
+				is_duplicate: Boolean(data?.duplicate),
+			});
 
 			if (sessionRef.current !== session) return;
 

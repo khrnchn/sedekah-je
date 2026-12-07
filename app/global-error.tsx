@@ -1,5 +1,6 @@
 "use client";
 
+import posthog from "posthog-js";
 import { useEffect } from "react";
 import "./globals.css";
 
@@ -11,6 +12,7 @@ export default function GlobalError({
 	retry: () => void;
 }) {
 	useEffect(() => {
+		posthog.captureException(error);
 		console.error(error);
 	}, [error]);
 
