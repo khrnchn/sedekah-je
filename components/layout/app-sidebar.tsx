@@ -63,6 +63,13 @@ const data = {
 			],
 		},
 		{
+			title: "Analytics",
+			url: "https://us.posthog.com/project/797551/dashboard/2469068",
+			icon: "BarChart",
+			external: true,
+			group: "Campaign",
+		},
+		{
 			title: "Ramadhan",
 			url: "/admin/ramadhan",
 			icon: "Moon",
