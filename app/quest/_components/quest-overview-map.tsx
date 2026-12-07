@@ -27,6 +27,8 @@ export default function QuestOverviewMap({
 	const router = useRouter();
 	const { resolvedTheme } = useTheme();
 	const lineColor = resolvedTheme === "dark" ? "#fafafa" : "#18181b";
+	// Concrete Leaflet fill matching theme --primary teal, picked per theme.
+	const fillColor = resolvedTheme === "dark" ? "#79d2c4" : "#1d6c65";
 	const pctBySlug = new Map(
 		districts.map((d) => [d.slug, d.total > 0 ? d.hasQr / d.total : 0]),
 	);
@@ -51,7 +53,7 @@ export default function QuestOverviewMap({
 						color: lineColor,
 						weight: 1,
 						opacity: 0.6,
-						fillColor: "#059669",
+						fillColor,
 						// Faint base so 0% districts still read as tappable areas.
 						fillOpacity:
 							0.06 + 0.6 * (pctBySlug.get(feature?.properties.slug) ?? 0),

@@ -511,8 +511,8 @@ export default function QuestMapLeaflet({
 	const selectedCoords =
 		mosques.find((m) => m.id === selectedId)?.coords ?? null;
 
-	// Atlas-style district edge: burnt ink by day, warm amber at night.
-	const lineColor = isDark ? "#e8a65c" : "#8a4b1c";
+	// District edge follows the site ink, matching the overview map.
+	const lineColor = isDark ? "#fafafa" : "#18181b";
 
 	return (
 		<div className="quest-map-container relative h-full w-full">
@@ -615,7 +615,9 @@ export default function QuestMapLeaflet({
 											background:
 												status === "has_qr"
 													? "var(--quest-ink-qr)"
-													: "var(--quest-ink-review)",
+													: status === "in_review"
+														? "var(--quest-ink-review)"
+														: "oklch(var(--muted-foreground))",
 										}}
 									/>
 								)}

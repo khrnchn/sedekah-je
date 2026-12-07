@@ -1,9 +1,9 @@
 /* Quest inherits the site theme; it only adds status inks and base type. */
 .quest-surface,
 .quest-portal {
-	/* Status inks: teal for an approved QR, amber for missing or in review. */
+	/* Status inks: teal for an approved QR, amber for in review; missing is neutral. */
 	--quest-ink-qr: oklch(var(--primary));
-	--quest-ink-review: oklch(0.6 0.13 70);
+	--quest-ink-review: oklch(0.62 0.09 75);
 	color: oklch(var(--foreground));
 	font-size: 14px;
 	-webkit-font-smoothing: antialiased;
@@ -12,7 +12,7 @@
 }
 .dark .quest-surface,
 .dark .quest-portal {
-	--quest-ink-review: oklch(0.8 0.12 78);
+	--quest-ink-review: oklch(0.78 0.08 78);
 }
 .quest-surface ::selection,
 .quest-portal ::selection {
@@ -1174,7 +1174,7 @@
 	border-radius: 50%;
 }
 .quest-marker-symbol[data-status="missing"] .quest-marker-badge {
-	background: var(--quest-ink-review);
+	background: oklch(var(--muted-foreground));
 }
 .quest-marker-symbol[data-status="has_qr"] {
 	width: 32px;
@@ -1233,6 +1233,9 @@
 	width: 28px;
 	height: 28px;
 	mask: url("/masjid.svg") center / contain no-repeat;
+	background: oklch(var(--muted-foreground));
+}
+.quest-marker-symbol[data-status="in_review"] .quest-marker-silhouette {
 	background: var(--quest-ink-review);
 }
 .quest-marker-symbol[data-status="has_qr"] .quest-marker-silhouette {
@@ -1276,11 +1279,10 @@
 	isolation: isolate;
 }
 .quest-map-container .quest-street-tiles {
-	filter: grayscale(1) sepia(0.45) saturate(0.9) brightness(1.02);
+	filter: grayscale(1) contrast(0.9) brightness(1.05);
 }
 .dark .quest-map-container .quest-street-tiles {
-	filter: grayscale(1) invert(1) brightness(0.82) sepia(0.35) hue-rotate(170deg)
-		saturate(1.4);
+	filter: grayscale(1) invert(1) brightness(0.8) contrast(0.95);
 }
 .dark .quest-map-container .leaflet-control-zoom a,
 .dark .quest-map-container .leaflet-control-attribution {
@@ -1511,8 +1513,8 @@
 	border-radius: calc(var(--radius) - 4px);
 	background: linear-gradient(
 		to right,
-		rgb(5 150 105 / 6%),
-		rgb(5 150 105 / 66%)
+		oklch(var(--primary) / 6%),
+		oklch(var(--primary) / 66%)
 	);
 }
 
