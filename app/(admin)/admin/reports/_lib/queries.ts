@@ -1,5 +1,6 @@
 import { and, count, desc, eq, lt } from "drizzle-orm";
 import { db } from "@/db";
+import type { InstitutionStatus } from "@/db/institutions";
 import { bankAccounts, institutions, qrReports, users } from "@/db/schema";
 import { requireAdminSession } from "@/lib/auth-helpers";
 import { getBank } from "@/lib/banks";
@@ -33,6 +34,7 @@ export type QrReportRow = {
 	institutionName: string;
 	institutionSlug: string;
 	institutionCategory: string;
+	institutionStatus: InstitutionStatus;
 	reason: string;
 	note: string | null;
 	bankAccountLabel: string | null;
@@ -58,6 +60,7 @@ export async function getQrReports(status: QrReportStatus, beforeId?: number) {
 			institutionName: institutions.name,
 			institutionSlug: institutions.slug,
 			institutionCategory: institutions.category,
+			institutionStatus: institutions.status,
 			reason: qrReports.reason,
 			note: qrReports.note,
 			bankAccountBankId: bankAccounts.bankId,

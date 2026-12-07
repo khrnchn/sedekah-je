@@ -64,7 +64,7 @@ export default function ClientSection({ institution }: Props) {
 				loading: "Undoing approval...",
 				success: () => {
 					router.push("/admin/institutions/approved");
-					return `${institution.name} approval has been undone.`;
+					return `${institution.name} moved to Rejected (archived).`;
 				},
 				error: (err) => `Failed to undo approval: ${err.message}`,
 			});
@@ -139,8 +139,9 @@ export default function ClientSection({ institution }: Props) {
 						<DialogTitle>Undo Approval</DialogTitle>
 						<DialogDescription>
 							This will reject &ldquo;{institution.name}&rdquo; and remove it
-							from the public directory. This is typically used for duplicate
-							entries.
+							from the public directory. It moves to the Rejected tab as an
+							archive, not back to the Pending queue. Use Undo Rejection there
+							if you need to restore it.
 						</DialogDescription>
 					</DialogHeader>
 					<div className="py-4">

@@ -1,4 +1,4 @@
-import { Check, X } from "lucide-react";
+import { Check, Pencil, X } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,35 @@ type Props = {
 	reports: QrReportRow[];
 	status: QrReportStatus;
 };
+
+function editHref(report: QrReportRow) {
+	if (report.institutionStatus === "approved") {
+		return `/admin/institutions/approved/${report.institutionId}`;
+	}
+	if (report.institutionStatus === "pending") {
+		return `/admin/institutions/pending/${report.institutionId}`;
+	}
+	return null;
+}
+
+function EditInstitutionButton({ report }: { report: QrReportRow }) {
+	const href = editHref(report);
+
+	if (!href) {
+		return (
+			<span className="text-xs text-muted-foreground">Institusi ditolak</span>
+		);
+	}
+
+	return (
+		<Button asChild variant="outline" size="sm" className="gap-1.5">
+			<Link href={href}>
+				<Pencil className="size-3.5" aria-hidden />
+				Edit
+			</Link>
+		</Button>
+	);
+}
 
 export function ReportsTable({ reports, status }: Props) {
 	if (reports.length === 0) {
@@ -52,6 +81,7 @@ export function ReportsTable({ reports, status }: Props) {
 						{status === "open" && (
 							<TableHead className="text-right">Tindakan</TableHead>
 						)}
+						<TableHead className="text-right">Edit</TableHead>
 					</TableRow>
 				</TableHeader>
 				<TableBody>
@@ -121,6 +151,9 @@ export function ReportsTable({ reports, status }: Props) {
 									</div>
 								</TableCell>
 							)}
+							<TableCell className="text-right">
+								<EditInstitutionButton report={report} />
+							</TableCell>
 						</TableRow>
 					))}
 				</TableBody>
