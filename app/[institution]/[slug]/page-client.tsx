@@ -1,6 +1,14 @@
 "use client";
 
-import { ExternalLink, Globe, MapIcon, Navigation } from "lucide-react";
+import {
+	ExternalLink,
+	Facebook,
+	Globe,
+	Instagram,
+	type LucideIcon,
+	MapIcon,
+	Navigation,
+} from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Institution } from "@/app/types/institutions";
 import { BankAccountSection } from "@/components/institution/bank-account-section";
@@ -25,6 +33,12 @@ const socialLabels = {
 	instagram: "Instagram",
 	website: "Laman web",
 } as const;
+
+const socialIcons: Record<keyof typeof socialLabels, LucideIcon> = {
+	facebook: Facebook,
+	instagram: Instagram,
+	website: Globe,
+};
 
 export function InstitutionPageClient({ institution, children }: Props) {
 	const category = normalizeInstitutionCategory(institution.category);
@@ -120,15 +134,24 @@ export function InstitutionPageClient({ institution, children }: Props) {
 					</dl>
 					{socialLinks.length > 0 && (
 						<div className="mt-4 flex flex-wrap gap-2">
-							{socialLinks.map(([key, url]) => (
-								<Button key={key} asChild variant="outline" size="sm">
-									<a href={url} target="_blank" rel="noopener noreferrer">
-										<Globe className="size-4" />
-										{socialLabels[key]}
-										<ExternalLink className="size-3 text-muted-foreground" />
-									</a>
-								</Button>
-							))}
+							{socialLinks.map(([key, url]) => {
+								const Icon = socialIcons[key];
+								return (
+									<Button
+										key={key}
+										asChild
+										variant="outline"
+										size="sm"
+										className="gap-2"
+									>
+										<a href={url} target="_blank" rel="noopener noreferrer">
+											<Icon className="size-4" />
+											{socialLabels[key]}
+											<ExternalLink className="size-3 text-muted-foreground" />
+										</a>
+									</Button>
+								);
+							})}
 						</div>
 					)}
 				</section>
