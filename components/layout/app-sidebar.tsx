@@ -23,6 +23,7 @@ import {
 	AsyncBankAccountsBadge,
 	AsyncClaimsBadge,
 	AsyncPendingBadge,
+	AsyncQuestAttemptsBadge,
 	AsyncRejectedBadge,
 	AsyncReportsBadge,
 	AsyncUsersBadge,
@@ -161,6 +162,8 @@ export async function AppSidebar({
 			badgeComponent = <AsyncReportsBadge />;
 		} else if (item.name === "Akaun Bank") {
 			badgeComponent = <AsyncBankAccountsBadge />;
+		} else if (item.name === "Quest attempts") {
+			badgeComponent = <AsyncQuestAttemptsBadge />;
 		}
 
 		return {

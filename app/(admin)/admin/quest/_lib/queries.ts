@@ -1,8 +1,9 @@
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, count, eq, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { institutions, questAttempts, questMosques, users } from "@/db/schema";
 import { requireAdminSession } from "@/lib/auth-helpers";
+import { unstable_cache } from "@/lib/unstable-cache";
 
 export async function getPendingExistingQuestAttempts() {
 	await requireAdminSession();
@@ -41,4 +42,34 @@ export async function getPendingExistingQuestAttempts() {
 			),
 		)
 		.orderBy(asc(questAttempts.createdAt), asc(questAttempts.id));
+}
+
+export type QuestAttemptRow = Awaited<
+	ReturnType<typeof getPendingExistingQuestAttempts>
+>[number];
+
+const getPendingExistingQuestAttemptsCountInternal = unstable_cache(
+	async () => {
+		const result = await db
+			.select({ count: count() })
+			.from(questAttempts)
+			.where(
+				and(
+					eq(questAttempts.kind, "existing"),
+					eq(questAttempts.status, "pending"),
+				),
+			);
+
+		return result[0]?.count || 0;
+	},
+	["pending-quest-attempts-count"],
+	{
+		revalidate: 60,
+		tags: ["quest-mosques"],
+	},
+);
+
+export async function getPendingExistingQuestAttemptsCount() {
+	await requireAdminSession();
+	return getPendingExistingQuestAttemptsCountInternal();
 }

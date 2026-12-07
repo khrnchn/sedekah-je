@@ -6,6 +6,7 @@ import {
 	getPendingInstitutionsCount,
 	getRejectedInstitutionsCount,
 } from "@/app/(admin)/admin/institutions/_lib/queries";
+import { getPendingExistingQuestAttemptsCount } from "@/app/(admin)/admin/quest/_lib/queries";
 import { getOpenQrReportsCount } from "@/app/(admin)/admin/reports/_lib/queries";
 import { Badge } from "@/components/ui/badge";
 import { getTotalUsersCount } from "@/lib/queries/users";
@@ -64,6 +65,16 @@ async function ReportsBadge() {
 async function BankAccountsBadge() {
 	try {
 		const count = await getPendingBankAccountsCount();
+		if (count === 0) return <></>;
+		return <Badge variant="destructive">{count}</Badge>;
+	} catch {
+		return <></>;
+	}
+}
+
+async function QuestAttemptsBadge() {
+	try {
+		const count = await getPendingExistingQuestAttemptsCount();
 		if (count === 0) return <></>;
 		return <Badge variant="destructive">{count}</Badge>;
 	} catch {
@@ -131,6 +142,14 @@ export function AsyncBankAccountsBadge() {
 	return (
 		<Suspense fallback={<BadgePlaceholder />}>
 			<BankAccountsBadge />
+		</Suspense>
+	);
+}
+
+export function AsyncQuestAttemptsBadge() {
+	return (
+		<Suspense fallback={<BadgePlaceholder />}>
+			<QuestAttemptsBadge />
 		</Suspense>
 	);
 }
