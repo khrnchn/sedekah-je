@@ -26,6 +26,7 @@ import ApprovedInstitutionForm, {
 } from "./institution-form";
 
 type Props = {
+	version: string;
 	institution: {
 		id: number;
 		name: string;
@@ -44,7 +45,7 @@ type Props = {
 	};
 };
 
-export default function ClientSection({ institution }: Props) {
+export default function ClientSection({ institution, version }: Props) {
 	const [isEditing, setIsEditing] = useState(false);
 	const [showUndoDialog, setShowUndoDialog] = useState(false);
 	const [undoNotes, setUndoNotes] = useState("Duplicate entry");
@@ -177,6 +178,8 @@ export default function ClientSection({ institution }: Props) {
 			<div className="grid gap-6 lg:grid-cols-3">
 				<div className="lg:col-span-2">
 					<ApprovedInstitutionForm
+						key={version}
+						version={version}
 						ref={formRef}
 						institution={{
 							...institution,

@@ -117,6 +117,7 @@ export default function ClientSection({
 			<div className="grid gap-6 lg:grid-cols-3">
 				<div className="lg:col-span-2">
 					<InstitutionReviewForm
+						key={version}
 						institution={{
 							...institution,
 							sourceUrl: institution.sourceUrl ?? undefined,

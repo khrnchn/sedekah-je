@@ -59,6 +59,7 @@ type Props = {
 		reviewerName?: string | null;
 		adminNotes?: string | null;
 	};
+	version: string;
 	isEditing: boolean;
 	onEditComplete: () => void;
 };
@@ -103,7 +104,7 @@ export type ApprovedFormHandle = {
 
 const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 	function ApprovedInstitutionForm(
-		{ institution, isEditing, onEditComplete },
+		{ institution, version, isEditing, onEditComplete },
 		ref,
 	) {
 		const router = useRouter();
@@ -229,7 +230,19 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 		async function saveChanges(data: FormData) {
 			startTransition(async () => {
 				try {
-					await updateInstitutionByAdmin(institution.id, buildPayload(data));
+					const result = await updateInstitutionByAdmin(
+						institution.id,
+						buildPayload(data),
+						version,
+					);
+					if (result.status === "stale") {
+						toast.error("Institution changed", {
+							description: "Review the latest details before editing again.",
+						});
+						onEditComplete();
+						router.refresh();
+						return;
+					}
 					toast.success("Changes saved successfully");
 					router.refresh();
 					onEditComplete();
