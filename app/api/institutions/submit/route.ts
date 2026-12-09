@@ -8,6 +8,7 @@ import { auth } from "@/auth";
 import { db } from "@/db";
 import { institutions } from "@/db/institutions";
 import { users } from "@/db/users";
+import { scheduleInstitutionEmail } from "@/lib/email/institution-notifications";
 import {
 	categories as validCategories,
 	states as validStates,
@@ -409,6 +410,8 @@ export async function POST(request: NextRequest) {
 			contributorId = resolvedContributorId;
 			return inserted.id;
 		});
+
+		scheduleInstitutionEmail({ kind: "receipt", institutionId: newId });
 
 		// Log to Telegram
 		try {

@@ -83,7 +83,9 @@ const store = {
 	}),
 	transaction: async (callback) => {
 		effects.push("transaction");
-		return callback(store);
+		const result = await callback(store);
+		effects.push("commit");
+		return result;
 	},
 	insert: (table) => {
 		effects.push(table === institutions ? "insert-institution" : "insert-user");
@@ -99,6 +101,11 @@ const store = {
 	},
 };
 mock.module("@/db", () => ({ db: store }));
+mock.module("@/lib/email/institution-notifications", () => ({
+	scheduleInstitutionEmail: ({ kind, institutionId }) => {
+		effects.push(`email:${kind}:${institutionId}`);
+	},
+}));
 const { POST } = await import("../route.ts");
 
 const row = (overrides = {}) => ({
@@ -220,6 +227,8 @@ for (mode of ["partner", "session"]) {
 		"reverse-google",
 		"transaction",
 		"insert-institution",
+		"commit",
+		"email:receipt:123",
 		"notify",
 	]);
 	assert.equal(insertedValues.status, "pending");

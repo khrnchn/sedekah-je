@@ -7,6 +7,7 @@ import {
 	queueApprovalEmails,
 	sendTrackedApprovalEmail,
 } from "@/lib/email/approval-delivery";
+import { scheduleInstitutionEmail } from "@/lib/email/institution-notifications";
 import {
 	assertActiveAdminReviewer,
 	createInstitutionBatchReviewModule,
@@ -245,7 +246,7 @@ export const reviewPendingInstitution = createInstitutionReviewModule({
 	},
 	effects: {
 		afterReview: runReviewSideEffects,
-		scheduleApprovalEmail,
+		scheduleReviewEmails,
 	},
 });
 
@@ -262,10 +263,21 @@ async function findReviewer(reviewerId: string) {
 	return reviewer ?? null;
 }
 
-function scheduleApprovalEmails(
+function scheduleReviewEmails(
+	decision: InstitutionReviewDecision,
 	rows: (typeof institutions.$inferSelect)[],
 ): void {
-	for (const row of rows) scheduleApprovalEmail(row);
+	for (const row of rows) {
+		if (decision === "approved") {
+			scheduleApprovalEmail(row);
+		} else if (row.reviewedAt) {
+			scheduleInstitutionEmail({
+				kind: "rejection",
+				institutionId: row.id,
+				reviewedAt: row.reviewedAt,
+			});
+		}
+	}
 }
 
 /**
@@ -362,6 +374,6 @@ export const reviewPendingInstitutions = createInstitutionBatchReviewModule({
 	},
 	effects: {
 		afterReview: runReviewSideEffects,
-		scheduleApprovalEmails,
+		scheduleReviewEmails,
 	},
 });
