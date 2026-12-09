@@ -7,6 +7,7 @@ import { after } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { institutions } from "@/db/institutions";
+import { scheduleInstitutionEmail } from "@/lib/email/institution-notifications";
 import { prepareSubmissionQr } from "@/lib/features/institution-review/submission-qr";
 import type { categories, states } from "@/lib/institution-constants";
 import {
@@ -291,6 +292,8 @@ export async function submitInstitution(
 				supportedPayment: [isToyyibpay(qrContent) ? "toyyibpay" : "duitnow"],
 			})
 			.returning({ id: institutions.id });
+
+		scheduleInstitutionEmail({ kind: "receipt", institutionId: newId });
 
 		// Geocoding can take seconds and the contributor doesn't need it, so it
 		// runs after the response. The review card is sent last so it includes it.

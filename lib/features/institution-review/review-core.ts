@@ -66,8 +66,28 @@ type InstitutionBatchReviewStore<Row extends InstitutionReviewResult> = {
 
 type InstitutionReviewEffects<Row extends InstitutionReviewResult> = {
 	afterReview: (decision: InstitutionReviewDecision) => void;
-	scheduleApprovalEmail: (row: Row) => void;
+	scheduleReviewEmails: (
+		decision: InstitutionReviewDecision,
+		rows: Row[],
+	) => void;
 };
+
+function runReviewEffects<Row extends InstitutionReviewResult>(
+	effects: InstitutionReviewEffects<Row>,
+	decision: InstitutionReviewDecision,
+	rows: Row[],
+): void {
+	try {
+		effects.afterReview(decision);
+	} catch (error) {
+		console.error("[institution review] post-review effects failed", error);
+	}
+	try {
+		effects.scheduleReviewEmails(decision, rows);
+	} catch (error) {
+		console.error("[institution review] email scheduling failed", error);
+	}
+}
 
 export function createInstitutionReviewModule<
 	Row extends InstitutionReviewResult,
@@ -84,21 +104,7 @@ export function createInstitutionReviewModule<
 		const row = await dependencies.store.transitionPending(input);
 		if (!row) throw new Error("Institution not found or not pending");
 
-		try {
-			dependencies.effects.afterReview(input.decision);
-		} catch (error) {
-			console.error("[institution review] post-review effects failed", error);
-		}
-		if (input.decision === "approved") {
-			try {
-				dependencies.effects.scheduleApprovalEmail(row);
-			} catch (error) {
-				console.error(
-					"[institution review] approval email scheduling failed",
-					error,
-				);
-			}
-		}
+		runReviewEffects(dependencies.effects, input.decision, [row]);
 		return row;
 	};
 }
@@ -111,10 +117,7 @@ export function createInstitutionBatchReviewModule<
 	Row extends InstitutionReviewResult,
 >(dependencies: {
 	store: InstitutionBatchReviewStore<Row>;
-	effects: {
-		afterReview: (decision: InstitutionReviewDecision) => void;
-		scheduleApprovalEmails: (rows: Row[]) => void;
-	};
+	effects: InstitutionReviewEffects<Row>;
 }) {
 	return async function reviewPendingInstitutions(
 		input: BatchReviewInput,
@@ -127,21 +130,7 @@ export function createInstitutionBatchReviewModule<
 		const rows = await dependencies.store.transitionManyPending(input);
 		if (rows.length === 0) return [];
 
-		try {
-			dependencies.effects.afterReview(input.decision);
-		} catch (error) {
-			console.error("[institution review] post-review effects failed", error);
-		}
-		if (input.decision === "approved") {
-			try {
-				dependencies.effects.scheduleApprovalEmails(rows);
-			} catch (error) {
-				console.error(
-					"[institution review] approval email scheduling failed",
-					error,
-				);
-			}
-		}
+		runReviewEffects(dependencies.effects, input.decision, rows);
 		return rows;
 	};
 }

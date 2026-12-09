@@ -35,7 +35,8 @@ function buildModule(overrides?: {
 		},
 		effects: {
 			afterReview: (decision) => calls.push(`afterReview:${decision}`),
-			scheduleApprovalEmails: (rows) => calls.push(`emails:${rows.length}`),
+			scheduleReviewEmails: (decision, rows) =>
+				calls.push(`emails:${decision}:${rows.length}`),
 		},
 	});
 }
@@ -122,11 +123,11 @@ describe("institution batch review module", () => {
 		assert.deepEqual(calls, [
 			"transition:approved:42,43",
 			"afterReview:approved",
-			"emails:2",
+			"emails:approved:2",
 		]);
 	});
 
-	test("does not send approval emails when rejecting", async () => {
+	test("schedules rejection emails for the rows that were rejected", async () => {
 		const calls: string[] = [];
 		const review = buildModule({ calls });
 
@@ -136,7 +137,11 @@ describe("institution batch review module", () => {
 			decision: "rejected",
 		});
 
-		assert.deepEqual(calls, ["transition:rejected:42", "afterReview:rejected"]);
+		assert.deepEqual(calls, [
+			"transition:rejected:42",
+			"afterReview:rejected",
+			"emails:rejected:1",
+		]);
 	});
 
 	test("skips side effects when nothing was still pending", async () => {

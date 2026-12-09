@@ -89,6 +89,11 @@ const store = {
 	},
 };
 mock.module("@/db", () => ({ db: store }));
+mock.module("@/lib/email/institution-notifications", () => ({
+	scheduleInstitutionEmail: ({ kind, institutionId }) => {
+		effects.push(`email:${kind}:${institutionId}`);
+	},
+}));
 mock.module("@/lib/queries/users", () => ({
 	getUserById: async () => ({ id: "session-1", role: "user" }),
 }));
@@ -204,11 +209,16 @@ await duplicate([row()], approved()); // Preserve the website's client-decode fa
 decodedQr = "qr-payload";
 matches = [];
 assert.deepEqual(await request(), { status: "success" });
-assert.deepEqual(effects, ["upload", "insert-institution"]);
+assert.deepEqual(effects, [
+	"upload",
+	"insert-institution",
+	"email:receipt:123",
+]);
 for (const task of afterTasks.splice(0)) await task();
 assert.deepEqual(effects, [
 	"upload",
 	"insert-institution",
+	"email:receipt:123",
 	"geocode",
 	"reverse-google",
 	"update-institution",

@@ -29,7 +29,7 @@ describe("institution review module", () => {
 			},
 			effects: {
 				afterReview: () => {},
-				scheduleApprovalEmail: () => {},
+				scheduleReviewEmails: () => {},
 			},
 		});
 
@@ -44,7 +44,7 @@ describe("institution review module", () => {
 		assert.equal(transitioned, false);
 	});
 
-	test("approves a still-pending institution and schedules its side effects", async () => {
+	test("rejects a still-pending institution and schedules its rejection email", async () => {
 		const calls: string[] = [];
 		const review = createInstitutionReviewModule({
 			store: {
@@ -60,22 +60,23 @@ describe("institution review module", () => {
 			},
 			effects: {
 				afterReview: (decision) => calls.push(`effects:${decision}`),
-				scheduleApprovalEmail: (row) => calls.push(`email:${row.id}`),
+				scheduleReviewEmails: (decision, [row]) =>
+					calls.push(`email:${decision}:${row.id}`),
 			},
 		});
 
 		const result = await review({
 			institutionId: 42,
 			reviewerId: "reviewer-1",
-			decision: "approved",
-			adminNotes: "Verified from Telegram",
+			decision: "rejected",
+			adminNotes: "Please upload a clear QR",
 		});
 
 		assert.equal(result.id, 42);
 		assert.deepEqual(calls, [
-			"transition:approved:Verified from Telegram",
-			"effects:approved",
-			"email:42",
+			"transition:rejected:Please upload a clear QR",
+			"effects:rejected",
+			"email:rejected:42",
 		]);
 	});
 
@@ -94,7 +95,7 @@ describe("institution review module", () => {
 				afterReview: () => {
 					sideEffectsRan = true;
 				},
-				scheduleApprovalEmail: () => {
+				scheduleReviewEmails: () => {
 					sideEffectsRan = true;
 				},
 			},
@@ -128,7 +129,7 @@ describe("institution review module", () => {
 					afterReview: () => {
 						throw new Error("Next request context is unavailable");
 					},
-					scheduleApprovalEmail: () => {
+					scheduleReviewEmails: () => {
 						throw new Error("Next after() context is unavailable");
 					},
 				},

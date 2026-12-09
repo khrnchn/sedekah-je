@@ -8,6 +8,7 @@ import { questSubmitSchema } from "@/app/quest/_lib/schema";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { institutions, questMosques } from "@/db/schema";
+import { scheduleInstitutionEmail } from "@/lib/email/institution-notifications";
 import { classifyQuestQr } from "@/lib/features/quest/rules";
 import { r2Storage } from "@/lib/integrations/r2-client";
 import {
@@ -270,6 +271,8 @@ export async function submitQuestAttempt(
 		}
 		return { status: "error", message: SAVE_FAILED_MESSAGE };
 	}
+
+	scheduleInstitutionEmail({ kind: "receipt", institutionId: newId });
 
 	try {
 		await notifyInstitutionSubmission(newId);
