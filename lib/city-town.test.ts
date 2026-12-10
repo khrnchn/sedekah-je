@@ -23,13 +23,17 @@ describe("city-town snapshot", () => {
 		assert.equal(findCanonicalTown("Selangor", "Bangi"), "Bandar Baru Bangi");
 		assert.equal(
 			findCanonicalTown("Pulau Pinang", "Georgetown"),
-			"Pulau Pinang",
+			"George Town",
 		);
 	});
 
 	test("offers reviewed additions", () => {
 		assert.ok(getTownsForState("Negeri Sembilan").includes("Senawang"));
 		assert.ok(getTownsForState("Pulau Pinang").includes("Batu Kawan"));
+		assert.equal(
+			findCanonicalTown("Pulau Pinang", "george town"),
+			"George Town",
+		);
 		assert.equal(findCanonicalTown("Negeri Sembilan", "senawang"), "Senawang");
 	});
 

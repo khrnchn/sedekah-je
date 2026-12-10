@@ -60,10 +60,14 @@ export const CityTownPicker = forwardRef<
 	const [focusCustomInput, setFocusCustomInput] = useState(false);
 	const customInputRef = useRef<HTMLInputElement>(null);
 	const previousStateRef = useRef(state);
+	const previousValueRef = useRef(value);
 
 	useEffect(() => {
-		if (previousStateRef.current === state) return;
+		const previousState = previousStateRef.current;
+		const previousValue = previousValueRef.current;
 		previousStateRef.current = state;
+		previousValueRef.current = value;
+		if (previousState === state) return;
 
 		if (!value.trim()) {
 			setStateReviewWarning(false);
@@ -75,7 +79,10 @@ export const CityTownPicker = forwardRef<
 			setStateReviewWarning(false);
 		} else {
 			setCustomMode(true);
-			setStateReviewWarning(true);
+			// Map and geolocation autofill set state and city together, so the
+			// pair is already consistent. Only warn when the user moves the
+			// state away from a city they already had.
+			setStateReviewWarning(Boolean(previousState) && previousValue === value);
 		}
 	}, [state, value]);
 

@@ -6,7 +6,7 @@ const townsByState = postcodeSnapshot.townsByState as Record<string, string[]>;
 // does not list them for the state.
 const TOWN_ADDITIONS: Record<string, string[]> = {
 	"Negeri Sembilan": ["Senawang"],
-	"Pulau Pinang": ["Batu Kawan"],
+	"Pulau Pinang": ["Batu Kawan", "George Town"],
 };
 
 // Reviewed spellings and short forms that map to a town in the snapshot.
@@ -22,8 +22,7 @@ const TOWN_ALIASES: Record<string, Record<string, string>> = {
 		"seri iskandar": "Bandar Seri Iskandar",
 	},
 	"Pulau Pinang": {
-		"george town": "Pulau Pinang",
-		georgetown: "Pulau Pinang",
+		georgetown: "George Town",
 	},
 	Selangor: {
 		bangi: "Bandar Baru Bangi",
