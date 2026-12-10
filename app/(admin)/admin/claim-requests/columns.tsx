@@ -1,15 +1,15 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { CheckCircle, InfoIcon, XCircle } from "lucide-react";
+import { CheckCircle, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ReviewNote } from "../_components/review-note";
 import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
-import { formatDateTime } from "@/lib/date-utils";
+	InstitutionCategoryBadge,
+	RecordIdCell,
+	ReviewDateCell,
+} from "../_components/review-table-cells";
 
 export type ClaimRequestRow = {
 	id: number;
@@ -57,30 +57,34 @@ export function createColumns(
 		{
 			accessorKey: "id",
 			header: "ID",
-			cell: ({ row }) => (
-				<div className="font-mono text-sm">{row.getValue("id")}</div>
-			),
+			cell: ({ row }) => <RecordIdCell id={row.original.id} />,
 			enableSorting: false,
 		},
 		{
 			accessorKey: "institutionName",
 			header: "Institusi",
 			cell: ({ row }) => (
-				<div className="font-medium">{row.getValue("institutionName")}</div>
+				<div className="min-w-40 max-w-64">
+					<div className="font-medium [overflow-wrap:anywhere]">
+						{row.original.institutionName}
+					</div>
+					{row.original.status !== "pending" && (
+						<ReviewNote
+							name={row.original.institutionName}
+							notes={row.original.adminNotes}
+							title="Catatan semakan"
+						/>
+					)}
+				</div>
 			),
 			enableSorting: false,
 		},
 		{
 			accessorKey: "institutionCategory",
 			header: "Kategori",
-			cell: ({ row }) => {
-				const category = row.getValue("institutionCategory") as string;
-				return (
-					<Badge variant="secondary" className="capitalize">
-						{category}
-					</Badge>
-				);
-			},
+			cell: ({ row }) => (
+				<InstitutionCategoryBadge category={row.original.institutionCategory} />
+			),
 			enableSorting: false,
 		},
 		{
@@ -102,10 +106,7 @@ export function createColumns(
 		{
 			accessorKey: "createdAt",
 			header: "Tarikh Mohon",
-			cell: ({ row }) => {
-				const date = row.getValue("createdAt") as Date;
-				return <div>{formatDateTime(date)}</div>;
-			},
+			cell: ({ row }) => <ReviewDateCell date={row.original.createdAt} />,
 			enableSorting: false,
 		},
 		{
@@ -120,10 +121,7 @@ export function createColumns(
 		{
 			accessorKey: "reviewedAt",
 			header: "Tarikh Semakan",
-			cell: ({ row }) => {
-				const date = row.getValue("reviewedAt") as Date | null;
-				return <div>{formatDateTime(date)}</div>;
-			},
+			cell: ({ row }) => <ReviewDateCell date={row.original.reviewedAt} />,
 			enableSorting: false,
 		},
 		{
@@ -132,7 +130,6 @@ export function createColumns(
 			cell: ({ row }) => {
 				const claim = row.original;
 				const isPending = claim.status === "pending";
-				const hasAdminNotes = !!claim.adminNotes?.trim();
 
 				if (isPending) {
 					return (
@@ -156,25 +153,6 @@ export function createColumns(
 								Tolak
 							</Button>
 						</div>
-					);
-				}
-
-				if (hasAdminNotes) {
-					return (
-						<Popover>
-							<PopoverTrigger asChild>
-								<Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-									<InfoIcon className="h-4 w-4" />
-									<span className="sr-only">Lihat nota admin</span>
-								</Button>
-							</PopoverTrigger>
-							<PopoverContent className="w-80" align="end">
-								<p className="mb-1 text-sm font-medium">Nota Admin</p>
-								<p className="whitespace-pre-wrap text-sm text-muted-foreground">
-									{claim.adminNotes}
-								</p>
-							</PopoverContent>
-						</Popover>
 					);
 				}
 
