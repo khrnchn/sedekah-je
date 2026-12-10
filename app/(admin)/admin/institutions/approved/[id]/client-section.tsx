@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { env } from "@/env";
+import type { ApprovalEmailSummary } from "@/lib/email/approval-status";
 import type { supportedPayments } from "@/lib/institution-constants";
 import { undoApproval } from "../../_lib/actions";
 import ApprovedInstitutionForm, {
@@ -42,9 +43,10 @@ type Props = {
 		adminNotes?: string | null;
 		[key: string]: unknown;
 	};
+	approvalEmail: ApprovalEmailSummary | null;
 };
 
-export default function ClientSection({ institution }: Props) {
+export default function ClientSection({ institution, approvalEmail }: Props) {
 	const [isEditing, setIsEditing] = useState(false);
 	const [showUndoDialog, setShowUndoDialog] = useState(false);
 	const [undoNotes, setUndoNotes] = useState("Duplicate entry");
@@ -183,6 +185,7 @@ export default function ClientSection({ institution }: Props) {
 							sourceUrl: institution.sourceUrl ?? undefined,
 							contributorRemarks: institution.contributorRemarks ?? undefined,
 						}}
+						approvalEmail={approvalEmail}
 						isEditing={isEditing}
 						onEditComplete={() => setIsEditing(false)}
 					/>

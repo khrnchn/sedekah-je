@@ -8,7 +8,6 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { db } from "@/db";
 import { approvalEmails } from "@/db/schema";
 import { getApprovedInstitutionById } from "../../_lib/queries";
-import { ApprovalEmailStatus } from "../approval-email-status";
 import ClientSection from "./client-section";
 
 interface Props {
@@ -47,20 +46,10 @@ export default async function ApprovedInstitutionDetailPage(props: Props) {
 						{ label: `#${institution.id}` },
 					]}
 				>
-					<section
-						className="mb-6 space-y-3 rounded-lg border p-4"
-						aria-labelledby="approval-email-heading"
-					>
-						<h2 id="approval-email-heading" className="font-semibold">
-							Approval email
-						</h2>
-						<ApprovalEmailStatus
-							institutionId={idNum}
-							email={email ?? null}
-							detailed
-						/>
-					</section>
-					<ClientSection institution={institution} />
+					<ClientSection
+						institution={institution}
+						approvalEmail={email ?? null}
+					/>
 				</AdminLayout>
 			</SidebarInset>
 		</SidebarProvider>

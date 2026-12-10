@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, RefreshCw } from "lucide-react";
+import { ChevronDown, Loader2, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useTransition } from "react";
 import { toast } from "sonner";
@@ -99,34 +99,41 @@ export function ApprovalEmailStatus({
 				</p>
 			)}
 			{detailed && (
-				<div className="space-y-1 text-sm text-muted-foreground">
+				<div className="space-y-2 text-sm text-muted-foreground">
 					<p>
 						{email
 							? approvalEmailDescriptions[status]
 							: "No email tracking record exists for this approval. Past delivery is unknown; it will not be resent automatically."}
 					</p>
 					{email && (
-						<>
-							<p>
-								Provider: {email.provider === "gmail" ? "Gmail" : "MailerSend"}
-							</p>
-							<p>
-								Attempts: {email.attemptCount} · Last attempt:{" "}
-								{formatDateTime(email.attemptedAt)}
-							</p>
-							{email.acceptedAt && (
-								<p>Accepted: {formatDateTime(email.acceptedAt)}</p>
-							)}
-							{email.deliveredAt && (
-								<p>Delivered: {formatDateTime(email.deliveredAt)}</p>
-							)}
-							{email.messageId && (
-								<p className="break-all">
-									Provider message ID:{" "}
-									<span className="font-mono text-xs">{email.messageId}</span>
+						<details className="group">
+							<summary className="flex w-fit cursor-pointer select-none items-center gap-1 font-medium text-foreground">
+								Delivery details
+								<ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+							</summary>
+							<div className="mt-2 space-y-1">
+								<p>
+									Provider:{" "}
+									{email.provider === "gmail" ? "Gmail" : "MailerSend"}
 								</p>
-							)}
-						</>
+								<p>
+									Attempts: {email.attemptCount} · Last attempt:{" "}
+									{formatDateTime(email.attemptedAt)}
+								</p>
+								{email.acceptedAt && (
+									<p>Accepted: {formatDateTime(email.acceptedAt)}</p>
+								)}
+								{email.deliveredAt && (
+									<p>Delivered: {formatDateTime(email.deliveredAt)}</p>
+								)}
+								{email.messageId && (
+									<p className="break-all">
+										Provider message ID:{" "}
+										<span className="font-mono text-xs">{email.messageId}</span>
+									</p>
+								)}
+							</div>
+						</details>
 					)}
 				</div>
 			)}

@@ -29,6 +29,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Institution } from "@/db/institutions";
 import { env } from "@/env";
 import { formatFullDate, formatTime } from "@/lib/date-utils";
+import type { ApprovalEmailSummary } from "@/lib/email/approval-status";
 import { normalizeInstitutionCategory } from "@/lib/institution-categories";
 import {
 	categories as CATEGORY_OPTIONS,
@@ -45,6 +46,7 @@ import {
 	lonString,
 	parseCoordPaste,
 } from "../../_lib/coordinate-fields";
+import { ApprovalEmailStatus } from "../approval-email-status";
 
 type Props = {
 	institution: Partial<Institution> & {
@@ -62,6 +64,7 @@ type Props = {
 	};
 	isEditing: boolean;
 	onEditComplete: () => void;
+	approvalEmail: ApprovalEmailSummary | null;
 };
 
 const urlOrEmpty = z
@@ -104,7 +107,7 @@ export type ApprovedFormHandle = {
 
 const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 	function ApprovedInstitutionForm(
-		{ institution, isEditing, onEditComplete },
+		{ institution, isEditing, onEditComplete, approvalEmail },
 		ref,
 	) {
 		const router = useRouter();
@@ -1135,6 +1138,18 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 								</div>
 							</div>
 						)}
+						<div className="space-y-2">
+							<div className="font-medium text-muted-foreground">
+								Approval email
+							</div>
+							<div className="rounded-md border bg-background p-3">
+								<ApprovalEmailStatus
+									institutionId={institution.id}
+									email={approvalEmail}
+									detailed
+								/>
+							</div>
+						</div>
 					</CardContent>
 				</Card>
 			</form>
