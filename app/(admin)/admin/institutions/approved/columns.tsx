@@ -1,10 +1,8 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { formatDateTime } from "@/lib/date-utils";
+import { createInstitutionColumns } from "../_components/institution-columns";
 import { ApprovalEmailStatus } from "./approval-email-status";
 import type { ApprovedInstitution } from "./approved-table";
 import { AssignContributorDialog } from "./assign-contributor-dialog";
@@ -16,6 +14,9 @@ type User = {
 	email: string;
 	username: string | null;
 };
+
+const { details, reviewDate } =
+	createInstitutionColumns<ApprovedInstitution>("approved");
 
 export const createColumns = (
 	users: User[],
@@ -43,65 +44,7 @@ export const createColumns = (
 			enableSorting: false,
 			enableHiding: false,
 		},
-		{
-			accessorKey: "id",
-			header: "ID",
-			cell: ({ row }) => (
-				<div className="font-mono text-sm">{row.getValue("id")}</div>
-			),
-			enableSorting: false,
-		},
-		{
-			accessorKey: "name",
-			header: "Name",
-			cell: ({ row }) => (
-				<Link
-					href={`/admin/institutions/approved/${row.original.id}`}
-					className="font-medium hover:underline"
-				>
-					{row.getValue("name")}
-				</Link>
-			),
-			enableSorting: false,
-		},
-		{
-			accessorKey: "category",
-			header: "Category",
-			cell: ({ row }) => {
-				const category = row.getValue("category") as string;
-				return (
-					<Badge variant="secondary" className="capitalize">
-						{category}
-					</Badge>
-				);
-			},
-			filterFn: (row, id, value) => {
-				return value.includes(row.getValue(id));
-			},
-			enableSorting: false,
-		},
-		{
-			accessorKey: "state",
-			header: "State",
-			cell: ({ row }) => <div>{row.getValue("state")}</div>,
-			enableSorting: false,
-		},
-		{
-			accessorKey: "city",
-			header: "City",
-			cell: ({ row }) => <div>{row.getValue("city")}</div>,
-			enableSorting: false,
-		},
-		{
-			accessorKey: "contributorName",
-			header: "Contributor",
-			cell: ({ row }) => {
-				const name = row.getValue("contributorName") as string | null;
-				const id = row.original.contributorId;
-				return <div>{name ?? id ?? "-"}</div>;
-			},
-			enableSorting: false,
-		},
+		...details,
 		{
 			accessorKey: "reviewedBy",
 			header: "Approved By",
@@ -112,15 +55,7 @@ export const createColumns = (
 			},
 			enableSorting: false,
 		},
-		{
-			accessorKey: "reviewedAt",
-			header: "Date Approved",
-			cell: ({ row }) => {
-				const date = row.getValue("reviewedAt") as Date | null;
-				return <div>{formatDateTime(date)}</div>;
-			},
-			enableSorting: false,
-		},
+		reviewDate,
 		{
 			id: "approvalEmail",
 			header: "Approval email",
