@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { ReusableDataTable } from "@/components/reusable-data-table";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -22,7 +23,6 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/components/ui/use-toast";
 import { categories, states } from "@/lib/institution-constants";
 import {
 	batchApproveInstitutions,
@@ -139,7 +139,6 @@ export default function PendingInstitutionsTable({
 		type: null,
 	});
 
-	const { toast } = useToast();
 	const router = useRouter();
 
 	// Refresh data on client navigation if needed
@@ -183,24 +182,28 @@ export default function PendingInstitutionsTable({
 	const doBulk = async (action: "approve" | "reject", notes: string) => {
 		try {
 			if (selectedIds.length > 100) {
-				toast({
-					title: "Selection too large",
-					description:
-						"Please select fewer than 100 institutions for batch operations",
-					variant: "destructive",
+				toast.error("Selection too large", {
+					description: "Select up to 100 institutions for batch operations.",
 				});
 				return;
 			}
 
-			if (action === "approve") {
-				await batchApproveInstitutions(selectedIds, notes);
+			const reviewed =
+				action === "approve"
+					? await batchApproveInstitutions(selectedIds, notes)
+					: await batchRejectInstitutions(selectedIds, notes);
+			const decision = action === "approve" ? "approved" : "rejected";
+
+			if (reviewed.length === selectedIds.length) {
+				toast.success(`Institutions ${decision}`, {
+					description: `Successfully processed ${reviewed.length} institutions`,
+				});
 			} else {
-				await batchRejectInstitutions(selectedIds, notes);
+				toast.warning(
+					`${reviewed.length} of ${selectedIds.length} institutions ${decision}`,
+					{ description: "Some selected institutions are no longer pending." },
+				);
 			}
-			toast({
-				title: `Institutions ${action === "approve" ? "approved" : "rejected"}`,
-				description: `Successfully processed ${selectedIds.length} institutions`,
-			});
 			router.refresh();
 		} catch (error) {
 			console.error("Batch operation error:", error);
@@ -208,10 +211,8 @@ export default function PendingInstitutionsTable({
 				error instanceof Error
 					? error.message
 					: `Failed to ${action} institutions`;
-			toast({
-				title: "Batch operation failed",
+			toast.error("Batch operation failed", {
 				description: errorMessage,
-				variant: "destructive",
 			});
 		}
 		setActionDialog({ isOpen: false, type: null });

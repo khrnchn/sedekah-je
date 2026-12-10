@@ -1,0 +1,28 @@
+.toaster[data-sonner-toaster][data-sonner-theme] {
+	--normal-bg: oklch(var(--card));
+	--normal-bg-hover: oklch(var(--muted));
+	--normal-border: oklch(var(--border));
+	--normal-border-hover: oklch(var(--border));
+	--normal-text: oklch(var(--card-foreground));
+
+	--success-bg: color-mix(in oklch, var(--normal-bg), oklch(var(--primary)) 10%);
+	--success-border: color-mix(in oklch, var(--normal-bg), oklch(var(--primary)) 32%);
+	--success-text: oklch(var(--primary));
+
+	--error-bg: color-mix(in oklch, var(--normal-bg), oklch(var(--destructive)) 12%);
+	--error-border: color-mix(in oklch, var(--normal-bg), oklch(var(--destructive)) 38%);
+	--error-text: color-mix(in oklch, oklch(var(--destructive)), var(--normal-text) 52%);
+
+	--info-bg: color-mix(in oklch, var(--normal-bg), oklch(var(--chart-2)) 10%);
+	--info-border: color-mix(in oklch, var(--normal-bg), oklch(var(--chart-2)) 32%);
+	--info-text: color-mix(in oklch, oklch(var(--chart-2)), var(--normal-text) 65%);
+
+	--warning-bg: color-mix(in oklch, var(--normal-bg), oklch(var(--chart-3)) 14%);
+	--warning-border: color-mix(in oklch, var(--normal-bg), oklch(var(--chart-3)) 40%);
+	--warning-text: color-mix(in oklch, oklch(var(--chart-3)), var(--normal-text) 70%);
+}
+
+.toaster[data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible {
+	outline: 2px solid oklch(var(--ring));
+	outline-offset: 2px;
+}
