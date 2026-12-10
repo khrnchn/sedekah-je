@@ -5,20 +5,16 @@ import {
 	Building,
 	FileText,
 	Heart,
-	Home as HomeIcon,
 	LayoutDashboard,
 	type LucideIcon,
 	MessageCircle,
 	Moon,
-	PlusCircleIcon,
-	TwitterIcon,
 	Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
 	SidebarGroup,
 	SidebarGroupContent,
@@ -33,7 +29,6 @@ const iconMap: Record<string, LucideIcon> = {
 	Building,
 	Users,
 	BarChart,
-	Home: HomeIcon,
 	Moon,
 	Heart,
 	MessageCircle,
@@ -152,40 +147,6 @@ export function NavMain({
 	return (
 		<SidebarGroup>
 			<SidebarGroupContent className="flex flex-col gap-2">
-				<SidebarMenu>
-					<SidebarMenuItem className="flex items-center gap-2">
-						<SidebarMenuButton
-							asChild
-							tooltip="Quick Create"
-							className="min-w-8 bg-primary text-primary-foreground duration-200 ease-linear hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
-						>
-							<Link
-								href="/contribute"
-								className="flex items-center gap-2 text-primary-foreground hover:text-primary-foreground"
-								target="_blank"
-								rel="noopener noreferrer"
-							>
-								<PlusCircleIcon />
-								<span>Quick Create</span>
-							</Link>
-						</SidebarMenuButton>
-						<Button
-							size="icon"
-							className="h-9 w-9 shrink-0 border-[#1DA1F2] bg-[#1DA1F2] text-white hover:bg-[#1a8cd8] hover:text-white group-data-[collapsible=icon]:opacity-0 dark:border-[#1DA1F2] dark:bg-[#1DA1F2] dark:text-white dark:hover:bg-[#1a8cd8] dark:hover:text-white"
-							variant="outline"
-							asChild
-						>
-							<a
-								href="https://x.com/sedekahje"
-								target="_blank"
-								rel="noopener noreferrer"
-							>
-								<TwitterIcon className="h-5 w-5" />
-								<span className="sr-only">Follow us on X (Twitter)</span>
-							</a>
-						</Button>
-					</SidebarMenuItem>
-				</SidebarMenu>
 				{renderItems(topLevelItems)}
 				{Object.entries(groupedItems).map(([groupName, groupMenuItems]) => (
 					<div key={groupName} className="space-y-1">

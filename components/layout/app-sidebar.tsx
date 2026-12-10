@@ -33,11 +33,6 @@ import { SidebarThemeToggle } from "./sidebar-theme-toggle";
 const data = {
 	navMain: [
 		{
-			title: "Home",
-			url: "/",
-			icon: "Home",
-		},
-		{
 			title: "Dashboard",
 			url: "/admin/dashboard",
 			icon: "LayoutDashboard",
@@ -187,20 +182,24 @@ export async function AppSidebar({
 			<SidebarHeader>
 				<SidebarMenu>
 					<SidebarMenuItem>
-						<SidebarMenuButton
-							asChild
-							className="data-[slot=sidebar-menu-button]:!p-1.5"
-						>
-							<Link href="/admin/dashboard">
+						<SidebarMenuButton asChild className="h-10 p-1.5">
+							<Link
+								href="/admin/dashboard"
+								className="flex min-w-0 items-center gap-2.5"
+							>
 								<Image
 									src="/masjid.svg"
-									alt="Masjid Icon"
-									width={16}
-									height={16}
-									className="h-4 w-4"
+									alt=""
+									width={28}
+									height={28}
+									priority
+									className="size-7 shrink-0"
 								/>
-								<span className="text-base font-semibold">
-									sedekah.je Admin
+								<span className="whitespace-nowrap text-lg font-extrabold tracking-[-0.035em] text-foreground">
+									sedekah<span className="text-primary">.je</span>
+								</span>
+								<span className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+									Admin
 								</span>
 							</Link>
 						</SidebarMenuButton>
