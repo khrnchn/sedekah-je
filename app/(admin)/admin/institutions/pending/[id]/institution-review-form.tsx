@@ -1306,7 +1306,7 @@ const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
 						<div className="space-y-1.5">
 							<div className="text-sm font-medium">Contributor notes</div>
 							{institution.contributorRemarks?.trim() ? (
-								<p className="whitespace-pre-wrap rounded-md border bg-muted/40 p-3 text-sm leading-relaxed">
+								<p className="whitespace-pre-wrap rounded-md border bg-muted/40 p-3 text-sm leading-relaxed [overflow-wrap:anywhere]">
 									{institution.contributorRemarks}
 								</p>
 							) : (
