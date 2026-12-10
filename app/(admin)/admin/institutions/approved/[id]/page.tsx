@@ -7,6 +7,7 @@ import { AppSidebar } from "@/components/layout/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { db } from "@/db";
 import { approvalEmails } from "@/db/schema";
+import { submissionVersion } from "@/lib/features/institution-review/submission-version";
 import { getApprovedInstitutionById } from "../../_lib/queries";
 import ClientSection from "./client-section";
 
@@ -49,6 +50,7 @@ export default async function ApprovedInstitutionDetailPage(props: Props) {
 					<ClientSection
 						institution={institution}
 						approvalEmail={email ?? null}
+						version={submissionVersion(institution)}
 					/>
 				</AdminLayout>
 			</SidebarInset>

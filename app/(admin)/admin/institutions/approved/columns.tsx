@@ -1,10 +1,8 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { EyeIcon } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatDateTime } from "@/lib/date-utils";
 import { ApprovalEmailStatus } from "./approval-email-status";
@@ -57,7 +55,12 @@ export const createColumns = (
 			accessorKey: "name",
 			header: "Name",
 			cell: ({ row }) => (
-				<div className="font-medium">{row.getValue("name")}</div>
+				<Link
+					href={`/admin/institutions/approved/${row.original.id}`}
+					className="font-medium hover:underline"
+				>
+					{row.getValue("name")}
+				</Link>
 			),
 			enableSorting: false,
 		},
@@ -145,11 +148,6 @@ export const createColumns = (
 							institutionId={row.original.id}
 							institutionName={row.original.name}
 						/>
-						<Button variant="ghost" size="sm" asChild>
-							<Link href={`/admin/institutions/approved/${row.original.id}`}>
-								<EyeIcon className="h-4 w-4" />
-							</Link>
-						</Button>
 					</div>
 				);
 			},

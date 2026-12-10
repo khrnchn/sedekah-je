@@ -2,7 +2,7 @@
 
 import { Loader2, Undo2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { type ReactNode, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,9 +20,16 @@ import { undoApproval } from "../_lib/actions";
 type Props = {
 	institutionId: number;
 	institutionName: string;
+	trigger?: ReactNode;
+	onSuccess?: () => void;
 };
 
-export function UndoApprovalDialog({ institutionId, institutionName }: Props) {
+export function UndoApprovalDialog({
+	institutionId,
+	institutionName,
+	trigger,
+	onSuccess,
+}: Props) {
 	const [open, setOpen] = useState(false);
 	const [notes, setNotes] = useState("Duplicate entry");
 	const [isPending, startTransition] = useTransition();
@@ -35,7 +42,8 @@ export function UndoApprovalDialog({ institutionId, institutionName }: Props) {
 			toast.promise(promise, {
 				loading: "Undoing approval...",
 				success: () => {
-					router.refresh();
+					if (onSuccess) onSuccess();
+					else router.refresh();
 					return `${institutionName} moved to Rejected (archived).`;
 				},
 				error: (err) => `Failed: ${err.message}`,
@@ -46,13 +54,15 @@ export function UndoApprovalDialog({ institutionId, institutionName }: Props) {
 	return (
 		<Dialog open={open} onOpenChange={(v) => !isPending && setOpen(v)}>
 			<DialogTrigger asChild>
-				<Button
-					variant="ghost"
-					size="sm"
-					className="text-destructive hover:text-destructive"
-				>
-					<Undo2Icon className="h-4 w-4" />
-				</Button>
+				{trigger ?? (
+					<Button
+						variant="ghost"
+						size="sm"
+						className="text-destructive hover:text-destructive"
+					>
+						<Undo2Icon className="h-4 w-4" />
+					</Button>
+				)}
 			</DialogTrigger>
 			<DialogContent>
 				<DialogHeader>

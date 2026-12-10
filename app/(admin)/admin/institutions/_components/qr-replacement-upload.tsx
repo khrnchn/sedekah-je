@@ -13,7 +13,7 @@ import {
 	saveQrReplacement,
 	type UploadQrReplacementResult,
 	uploadQrReplacement,
-} from "../../_lib/upload-qr-replacement";
+} from "../_lib/upload-qr-replacement";
 
 type Props = {
 	institutionId: number;

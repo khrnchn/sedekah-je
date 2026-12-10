@@ -2,6 +2,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowUpDownIcon } from "lucide-react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/date-utils";
@@ -45,7 +46,12 @@ export const columns: ColumnDef<RejectedInstitution>[] = [
 		},
 		cell: ({ row }) => (
 			<div>
-				<div className="font-medium">{row.getValue("name")}</div>
+				<Link
+					href={`/admin/institutions/rejected/${row.original.id}`}
+					className="font-medium hover:underline"
+				>
+					{row.getValue("name")}
+				</Link>
 				{row.original.adminNotes?.trim() && (
 					<p className="mt-0.5 text-xs italic text-muted-foreground">
 						Catatan: {row.original.adminNotes}

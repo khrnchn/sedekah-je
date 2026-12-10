@@ -590,6 +590,48 @@ export async function getApprovedInstitutionById(id: number) {
 }
 
 /**
+ * Fetch a single rejected institution by ID. Includes contributor information.
+ */
+export async function getRejectedInstitutionById(id: number) {
+	await requireAdminSession();
+	return await db
+		.select({
+			id: institutions.id,
+			name: institutions.name,
+			description: institutions.description,
+			category: institutions.category,
+			state: institutions.state,
+			city: institutions.city,
+			address: institutions.address,
+			supportedPayment: institutions.supportedPayment,
+			qrImage: institutions.qrImage,
+			qrContent: institutions.qrContent,
+			coords: institutions.coords,
+			socialMedia: institutions.socialMedia,
+			status: institutions.status,
+			contributorName: users.name,
+			contributorId: users.id,
+			contributorEmail: users.email,
+			contributorRemarks: institutions.contributorRemarks,
+			sourceUrl: institutions.sourceUrl,
+			createdAt: institutions.createdAt,
+			reviewedBy: institutions.reviewedBy,
+			reviewedAt: institutions.reviewedAt,
+			adminNotes: institutions.adminNotes,
+			reviewerName: sql<string | null>`(
+				select ${users.name}
+				from ${users}
+				where ${users.id} = ${institutions.reviewedBy}
+				limit 1
+			)`,
+		})
+		.from(institutions)
+		.leftJoin(users, eq(institutions.contributorId, users.id))
+		.where(and(eq(institutions.id, id), eq(institutions.status, "rejected")))
+		.limit(1);
+}
+
+/**
  * Get all users for contributor assignment dropdown
  */
 const getAllUsersInternal = unstable_cache(

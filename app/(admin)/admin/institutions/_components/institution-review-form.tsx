@@ -15,6 +15,7 @@ import {
 import { useRouter } from "next/navigation";
 import {
 	forwardRef,
+	type ReactNode,
 	useEffect,
 	useImperativeHandle,
 	useRef,
@@ -72,13 +73,13 @@ import { cn, toTitleCase } from "@/lib/utils";
 import {
 	reverseGeocodeInstitutionByAdmin,
 	updateInstitutionByAdmin,
-} from "../../_lib/actions";
+} from "../_lib/actions";
 import {
 	latString,
 	lonString,
 	parseCoordPaste,
-} from "../../_lib/coordinate-fields";
-import { searchApprovedInstitutionsForDuplicateCheck } from "../../_lib/queries";
+} from "../_lib/coordinate-fields";
+import { searchApprovedInstitutionsForDuplicateCheck } from "../_lib/queries";
 
 type PartialInstitution = Partial<Institution> & {
 	id: number;
@@ -94,6 +95,10 @@ type PartialInstitution = Partial<Institution> & {
 type Props = {
 	institution: PartialInstitution;
 	version: string;
+	// Pending only shows the QR content field when extraction failed; reviewed
+	// records keep it editable so a wrong value can still be corrected.
+	editableQrContent?: boolean;
+	children?: ReactNode;
 };
 
 export type ReviewFormHandle = {
@@ -144,7 +149,10 @@ const reviewSchema = (institution: PartialInstitution) =>
 	});
 
 const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
-	function InstitutionReviewForm({ institution, version }, ref) {
+	function InstitutionReviewForm(
+		{ institution, version, editableQrContent = false, children },
+		ref,
+	) {
 		const router = useRouter();
 		const versionRef = useRef(version);
 		useEffect(() => {
@@ -319,7 +327,7 @@ const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
 			save: async () => {
 				const isValid = await trigger();
 				if (!isValid) {
-					toast.error("Validation errors – please fix form before approving");
+					toast.error("Validation errors, please fix the form first");
 					return false;
 				}
 				const values = getValues();
@@ -1045,20 +1053,23 @@ const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
 								</Field>
 							)}
 						/>
-						{/* Manual QR Content field (only shown if missing) */}
-						{!institution.qrContent && (
+						{(editableQrContent || !institution.qrContent) && (
 							<Controller
 								name="qrContent"
 								control={control}
 								render={({ field, fieldState }) => (
 									<Field>
 										<FieldLabel htmlFor="qrContent">
-											Manual QR content
+											{institution.qrContent
+												? "QR content"
+												: "Manual QR content"}
 										</FieldLabel>
-										<FieldDescription>
-											Automatic extraction failed. Paste the decoded QR string
-											from the panel on the right.
-										</FieldDescription>
+										{!institution.qrContent && (
+											<FieldDescription>
+												Automatic extraction failed. Paste the decoded QR string
+												from the panel on the right.
+											</FieldDescription>
+										)}
 										<Textarea
 											{...field}
 											id="qrContent"
@@ -1323,7 +1334,7 @@ const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
 					</CardContent>
 				</Card>
 
-				{/* Submit button removed; actions handled in ReviewActions */}
+				{children}
 			</form>
 		);
 	},

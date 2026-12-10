@@ -47,6 +47,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/use-auth";
 import { REJECTION_TEMPLATES } from "@/lib/admin-templates";
+import type { ReviewFormHandle } from "../../_components/institution-review-form";
 import { approveInstitution, rejectInstitution } from "../../_lib/actions";
 import {
 	getNextPendingInstitutionId,
@@ -56,7 +57,6 @@ import {
 	getPendingListHref,
 	getPendingReviewHref,
 } from "../../_lib/pending-review-scope";
-import type { ReviewFormHandle } from "./institution-review-form";
 
 const actionShortcutClassName =
 	"ml-2 inline-flex size-5 items-center justify-center border-[color-mix(in_oklab,currentColor_35%,transparent)] bg-transparent p-0 text-inherit shadow-none";
