@@ -58,12 +58,15 @@ import {
 } from "../../_lib/pending-review-scope";
 import type { ReviewFormHandle } from "./institution-review-form";
 
+const actionShortcutClassName =
+	"ml-2 inline-flex size-5 items-center justify-center border-[color-mix(in_oklab,currentColor_35%,transparent)] bg-transparent p-0 text-inherit shadow-none";
+
 const SHORTCUTS = [
-	["a", "Approve and open the next pending item"],
-	["ctrl Enter", "Approve and next"],
-	["r", "Reject"],
-	["j", "Next pending item"],
-	["k", "Previous pending item"],
+	["A", "Approve and open the next pending item"],
+	["Ctrl Enter", "Approve and next"],
+	["R", "Reject"],
+	["J", "Next pending item"],
+	["K", "Previous pending item"],
 	["?", "Show this list"],
 ] as const;
 
@@ -335,13 +338,14 @@ export default function ReviewActions({
 							variant="destructive"
 							onClick={() => setDialog("reject")}
 							disabled={isBusy}
+							aria-keyshortcuts="R"
 						>
 							{isPending ? (
 								<Loader2 className="mr-2 h-4 w-4 animate-spin" />
 							) : null}
 							Reject
-							<Kbd variant="outline" className="ml-2">
-								r
+							<Kbd aria-hidden="true" className={actionShortcutClassName}>
+								R
 							</Kbd>
 						</Button>
 					</TooltipTrigger>
@@ -371,13 +375,14 @@ export default function ReviewActions({
 								onClick={() => approveAndNext()}
 								disabled={isBusy}
 								className="rounded-r-none"
+								aria-keyshortcuts="A Control+Enter"
 							>
 								{isBusy ? (
 									<Loader2 className="mr-2 h-4 w-4 animate-spin" />
 								) : null}
 								Approve &amp; Next
-								<Kbd variant="outline" className="ml-2">
-									a
+								<Kbd aria-hidden="true" className={actionShortcutClassName}>
+									A
 								</Kbd>
 							</Button>
 						</TooltipTrigger>
