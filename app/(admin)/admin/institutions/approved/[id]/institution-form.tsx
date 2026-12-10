@@ -9,10 +9,11 @@ import {
 	useState,
 	useTransition,
 } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { AdminLocationMap } from "@/app/(admin)/admin/institutions/pending/[id]/_components/admin-location-map";
+import { CityTownPicker } from "@/components/institution/city-town-picker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -133,6 +134,7 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 
 		const {
 			register,
+			control,
 			handleSubmit,
 			getValues,
 			setValue,
@@ -342,7 +344,21 @@ const ApprovedInstitutionForm = forwardRef<ApprovedFormHandle, Props>(
 								</label>
 								{isEditing ? (
 									<>
-										<Input id="city" {...register("city")} />
+										<Controller
+											name="city"
+											control={control}
+											render={({ field, fieldState }) => (
+												<CityTownPicker
+													ref={field.ref}
+													id="city"
+													value={field.value}
+													onChange={field.onChange}
+													onBlur={field.onBlur}
+													state={stateVal}
+													invalid={fieldState.invalid}
+												/>
+											)}
+										/>
 										{errors.city && (
 											<p className="text-sm text-red-500">
 												{errors.city.message}

@@ -4,6 +4,7 @@ import { Autocomplete, GoogleMap, Marker } from "@react-google-maps/api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useGoogleMaps } from "@/components/map/google-maps-provider";
 import { Input } from "@/components/ui/input";
+import { findCanonicalTown } from "@/lib/city-town";
 import { states as STATE_OPTIONS } from "@/lib/institution-constants";
 
 const MALAYSIA_CENTER = { lat: 4.2105, lng: 101.9758 };
@@ -128,12 +129,13 @@ function MapContent({
 		);
 		const state = stateRaw ? normalizeState(stateRaw) : undefined;
 		const address = place.formatted_address ?? place.vicinity;
+		const canonicalCity = city ? findCanonicalTown(state, city) : undefined;
 
 		onPlaceSelect({
 			lat: latVal,
 			lon: lonVal,
 			address,
-			city,
+			city: canonicalCity ?? city,
 			state,
 			name: place.name ?? undefined,
 		});

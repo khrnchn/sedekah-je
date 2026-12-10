@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import type { UseFormSetValue } from "react-hook-form";
 import { toast } from "sonner";
 import type { InstitutionFormData } from "@/app/(user)/contribute/_lib/validations";
+import { findCanonicalTown } from "@/lib/city-town";
 import { normalizeMalaysianState } from "@/lib/integrations/geocode";
 
 /**
@@ -61,7 +62,7 @@ export function useLocationPrefillLazy(
 						}
 
 						if (data.address) {
-							const city =
+							const rawCity =
 								data.address.town ||
 								data.address.city ||
 								data.address.village ||
@@ -69,6 +70,7 @@ export function useLocationPrefillLazy(
 							// Nominatim uses names like "Penang" or "Wilayah Persekutuan
 							// Kuala Lumpur" that don't match the state select options.
 							const state = normalizeMalaysianState(data.address.state);
+							const city = findCanonicalTown(state, rawCity) ?? rawCity;
 							setPrefilledCity(city);
 							setPrefilledState(state ?? "");
 							setValue("city", city, { shouldValidate: true });

@@ -25,6 +25,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { AdminLocationMap } from "@/app/(admin)/admin/institutions/pending/[id]/_components/admin-location-map";
+import { CityTownPicker } from "@/components/institution/city-town-picker";
 import {
 	Field,
 	FieldDescription,
@@ -576,10 +577,14 @@ const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
 								render={({ field, fieldState }) => (
 									<Field>
 										<FieldLabel htmlFor="city">City</FieldLabel>
-										<Input
-											{...field}
+										<CityTownPicker
+											ref={field.ref}
 											id="city"
-											aria-invalid={fieldState.invalid}
+											value={field.value}
+											onChange={field.onChange}
+											onBlur={field.onBlur}
+											state={stateVal}
+											invalid={fieldState.invalid}
 										/>
 										{fieldState.invalid && (
 											<FieldError errors={[fieldState.error]} />

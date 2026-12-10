@@ -19,6 +19,7 @@ import {
 	extendedInstitutionFormClientSchema,
 	type InstitutionFormData,
 } from "@/app/(user)/contribute/_lib/validations";
+import { CityTownPicker } from "@/components/institution/city-town-picker";
 import { Field, FieldError, FieldLabel } from "@/components/shared/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -345,6 +346,7 @@ function InstitutionForm({
 
 	const fromSocialMedia = watch("fromSocialMedia");
 	const nameValue = watch("name");
+	const stateValue = watch("state");
 
 	// Prefill only overwrites a field that is empty or still holds the previous
 	// prefill, so replacing the QR updates it but user edits are kept.
@@ -786,15 +788,16 @@ function InstitutionForm({
 									<FieldLabel htmlFor="city" className="text-base font-medium">
 										Bandar <RequiredMark />
 									</FieldLabel>
-									<Input
+									<CityTownPicker
+										ref={field.ref}
 										id="city"
-										{...field}
-										placeholder="Contoh: Shah Alam"
-										className={cn(
-											"h-12 text-base",
-											fieldState.invalid && "border-destructive",
-										)}
-										autoComplete="address-level2"
+										value={field.value}
+										onChange={field.onChange}
+										onBlur={field.onBlur}
+										state={stateValue}
+										invalid={fieldState.invalid}
+										className="h-12 text-base"
+										placeholder="Cari atau taip bandar"
 									/>
 									{fieldState.invalid && (
 										<FieldError errors={[fieldState.error]} />
