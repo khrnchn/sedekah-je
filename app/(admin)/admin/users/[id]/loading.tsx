@@ -12,7 +12,7 @@ export default function UserDetailLoading() {
 				<AdminLayout
 					breadcrumbs={[
 						{ label: "Dashboard", href: "/admin/dashboard" },
-						{ label: "Users", href: "/admin/users" },
+						{ label: "Users" },
 						{ label: "Loading..." },
 					]}
 					title="Loading..."

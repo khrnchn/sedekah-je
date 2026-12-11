@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { AdminAuthError, requireAdminSession } from "@/lib/auth-helpers";
 import { getAuthClient } from "./client";
+import { canRemoveAdminRole } from "./role-rules";
 
 export type UserRole = "user" | "admin";
 
@@ -27,26 +28,24 @@ function errorResult(error: unknown, action: string) {
 	return { success: false as const, error: errorMessage };
 }
 
-async function isLastAdmin(userId: string, sessionUserId: string) {
-	const [admins] = await db
-		.select({ count: count() })
-		.from(users)
-		.where(eq(users.role, "admin"));
-
-	return (admins?.count ?? 0) === 1 && sessionUserId === userId;
-}
-
 export async function setUserRole(userId: string, role: UserRole) {
 	try {
 		const { session } = await requireAdminSession();
 		const authClient = await getAuthClient();
 
-		if (role === "user" && (await isLastAdmin(userId, session.user.id))) {
-			return {
-				success: false as const,
-				error:
-					"Cannot remove admin role from yourself as you are the last admin user",
-			};
+		if (role === "user") {
+			const [admins] = await db
+				.select({ count: count() })
+				.from(users)
+				.where(eq(users.role, "admin"));
+
+			if (!canRemoveAdminRole(admins?.count ?? 0, session.user.id, userId)) {
+				return {
+					success: false as const,
+					error:
+						"Cannot remove admin role from yourself as you are the last admin user",
+				};
+			}
 		}
 
 		const result = await authClient.admin.setRole({ userId, role });

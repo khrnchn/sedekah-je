@@ -69,7 +69,12 @@ export async function getUsers(searchParams: {
 	[key: string]: string | string[] | undefined;
 }) {
 	await requireAdminSession();
+	return queryUsers(searchParams);
+}
 
+export async function queryUsers(searchParams: {
+	[key: string]: string | string[] | undefined;
+}) {
 	const { q, role, sort, page, limit } = normalizeUserListParams(searchParams);
 	const offset = (page - 1) * limit;
 
@@ -163,7 +168,13 @@ export async function getUserDetail(
 	contributionsPage = 1,
 ): Promise<UserDetail | null> {
 	await requireAdminSession();
+	return queryUserDetail(userId, contributionsPage);
+}
 
+export async function queryUserDetail(
+	userId: string,
+	contributionsPage = 1,
+): Promise<UserDetail | null> {
 	const [user] = await db
 		.select({
 			id: users.id,

@@ -7,6 +7,8 @@ const urlPropertyKeys = [
 	"$pathname",
 	"$referrer",
 	"$session_entry_url",
+	"$session_entry_pathname",
+	"$session_entry_referrer",
 ] as const;
 
 function scrubUrl(value: string): string {

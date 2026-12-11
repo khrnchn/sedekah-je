@@ -1,5 +1,10 @@
 import { getSessionCookie } from "better-auth/cookies";
+import { eq } from "drizzle-orm";
 import { type NextRequest, NextResponse } from "next/server";
+import { db } from "@/db";
+import { users } from "@/db/schema";
+
+const userDetailPath = /^\/admin\/users\/([^/]+)\/?$/;
 
 export async function proxy(request: NextRequest) {
 	const sessionCookie = getSessionCookie(request);
@@ -20,6 +25,29 @@ export async function proxy(request: NextRequest) {
 		// Mark as admin path for layout role verification
 		requestHeaders.set("x-requires-admin", "true");
 		requestHeaders.set("x-has-session", "true");
+
+		// Streaming loading boundaries would otherwise turn an unknown account into a 200.
+		const userDetailMatch = pathname.match(userDetailPath);
+		if (userDetailMatch) {
+			let userId: string;
+			try {
+				userId = decodeURIComponent(userDetailMatch[1]);
+			} catch {
+				return NextResponse.rewrite(new URL("/404", request.url), {
+					status: 404,
+				});
+			}
+			const [existingUser] = await db
+				.select({ id: users.id })
+				.from(users)
+				.where(eq(users.id, userId))
+				.limit(1);
+			if (!existingUser) {
+				return NextResponse.rewrite(new URL("/404", request.url), {
+					status: 404,
+				});
+			}
+		}
 	}
 
 	// User route protection
