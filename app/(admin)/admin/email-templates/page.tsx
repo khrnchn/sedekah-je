@@ -82,16 +82,18 @@ async function TemplateLibrary() {
 	const templates = provider.items.filter(
 		(item) => !pendingNames.has(item.name) && !hiddenIds.has(item.id),
 	);
+	const assignedIds = new Set(assignments.map((item) => item.templateId));
+	const unassigned = templates.filter((item) => !assignedIds.has(item.id));
 	return (
 		<div className="grid max-w-5xl gap-4">
-			<div>
-				<Button asChild>
-					<Link href={`${path}?new=1`}>New template</Link>
-				</Button>
-			</div>
+			{provider.error && (
+				<p role="alert" className="text-sm text-destructive">
+					{provider.error}
+				</p>
+			)}
 			<Card>
 				<CardHeader>
-					<CardTitle>Event assignments</CardTitle>
+					<CardTitle>Event emails</CardTitle>
 				</CardHeader>
 				<CardContent>
 					<ul className="divide-y">
@@ -99,32 +101,47 @@ async function TemplateLibrary() {
 							const template = templates.find(
 								(candidate) => candidate.id === item.templateId,
 							);
+							const draft = drafts.find(
+								(candidate) => candidate.templateId === item.templateId,
+							);
+							const hasChanges =
+								draft && draft.publishedRevision !== draft.revision;
 							return (
 								<li
 									key={item.event}
-									className="grid gap-1 py-3 [overflow-wrap:anywhere] first:pt-0 last:pb-0 sm:grid-cols-2 sm:gap-4"
+									className="flex flex-wrap items-center justify-between gap-3 py-3 [overflow-wrap:anywhere] first:pt-0 last:pb-0"
 								>
-									<p className="font-medium">
-										{emailEventDetails[item.event].label}
-									</p>
-									<div className="grid gap-1 text-sm">
-										{item.templateId ? (
-											<Link
-												href={`${path}?template=${encodeURIComponent(item.templateId)}`}
-												className="font-medium underline underline-offset-4"
-											>
-												{template?.name ?? item.templateId}
-											</Link>
-										) : (
-											<span className="text-muted-foreground">
-												Belum ditetapkan
-											</span>
-										)}
-										<p className="text-muted-foreground">{item.subject}</p>
+									<div className="grid min-w-0 gap-0.5">
+										<p className="font-medium">
+											{emailEventDetails[item.event].label}
+										</p>
+										<p className="text-sm text-muted-foreground">
+											{item.templateId
+												? (template?.name ?? item.templateId)
+												: "No template assigned"}
+											{" · "}
+											{item.subject}
+										</p>
 										{item.publishedAt && (
 											<p className="text-xs text-muted-foreground">
-												{formatDateTime(item.publishedAt)}
+												Published {formatDateTime(item.publishedAt)}
 											</p>
+										)}
+									</div>
+									<div className="flex items-center gap-2">
+										{hasChanges && <Badge variant="secondary">Draft</Badge>}
+										{item.templateId && (
+											<Button asChild variant="outline" size="sm">
+												<Link
+													href={
+														draft
+															? `${path}?draft=${draft.id}`
+															: `${path}?template=${encodeURIComponent(item.templateId)}`
+													}
+												>
+													Edit
+												</Link>
+											</Button>
 										)}
 									</div>
 								</li>
@@ -134,22 +151,20 @@ async function TemplateLibrary() {
 				</CardContent>
 			</Card>
 			<Card>
-				<CardHeader>
-					<CardTitle>MailerSend library</CardTitle>
+				<CardHeader className="flex-row items-center justify-between gap-2">
+					<CardTitle>Other templates</CardTitle>
+					<Button asChild size="sm">
+						<Link href={`${path}?new=1`}>New template</Link>
+					</Button>
 				</CardHeader>
-				<CardContent className="grid gap-3">
-					{provider.error && (
-						<p role="alert" className="text-sm text-destructive">
-							{provider.error}
-						</p>
-					)}
-					{!provider.error && !templates.length && (
+				<CardContent>
+					{!provider.error && !unassigned.length && (
 						<p className="text-sm text-muted-foreground">
-							No templates in the library.
+							Every MailerSend template is assigned to an event.
 						</p>
 					)}
 					<ul className="divide-y">
-						{templates.map((template) => {
+						{unassigned.map((template) => {
 							const draft = drafts.find(
 								(item) => item.templateId === template.id,
 							);
@@ -161,23 +176,27 @@ async function TemplateLibrary() {
 									className="flex flex-wrap items-center justify-between gap-2 py-3 [overflow-wrap:anywhere] first:pt-0 last:pb-0"
 								>
 									<div className="min-w-0">
-										<Link
-											href={
-												draft
-													? `${path}?draft=${draft.id}`
-													: `${path}?template=${encodeURIComponent(template.id)}`
-											}
-											className="font-medium underline underline-offset-4"
-										>
-											{template.name}
-										</Link>
+										<p className="font-medium">{template.name}</p>
 										{draft?.publishedSubject && (
 											<p className="text-sm text-muted-foreground">
 												{draft.publishedSubject}
 											</p>
 										)}
 									</div>
-									{hasChanges && <Badge variant="secondary">Draft</Badge>}
+									<div className="flex items-center gap-2">
+										{hasChanges && <Badge variant="secondary">Draft</Badge>}
+										<Button asChild variant="outline" size="sm">
+											<Link
+												href={
+													draft
+														? `${path}?draft=${draft.id}`
+														: `${path}?template=${encodeURIComponent(template.id)}`
+												}
+											>
+												Edit
+											</Link>
+										</Button>
+									</div>
 								</li>
 							);
 						})}
