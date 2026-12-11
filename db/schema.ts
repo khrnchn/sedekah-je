@@ -4,6 +4,8 @@ export * from "./api_keys";
 export * from "./approval_emails";
 export * from "./auth";
 export * from "./bank_accounts";
+export * from "./bank_account_approval_emails";
+export * from "./email_templates";
 export * from "./blog";
 export * from "./claim_requests";
 export * from "./friday_campaigns";

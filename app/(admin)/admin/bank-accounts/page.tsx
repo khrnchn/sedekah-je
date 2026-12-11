@@ -49,7 +49,7 @@ export default async function BankAccountsPage(props: {
 	return (
 		<SidebarProvider>
 			<AppSidebar variant="inset" />
-			<SidebarInset>
+			<SidebarInset className="min-w-0">
 				<AdminLayout
 					title="Akaun Bank"
 					description="Semak maklumat akaun bank yang dihantar"

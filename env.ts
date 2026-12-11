@@ -20,6 +20,7 @@ export const env = createEnv({
 		MAILERSEND_APPROVAL_TEMPLATE_ID: z.string().min(1).optional(),
 		MAILERSEND_REJECTION_TEMPLATE_ID: z.string().min(1).optional(),
 		MAILERSEND_SUBMISSION_RECEIPT_TEMPLATE_ID: z.string().min(1).optional(),
+		MAILERSEND_BANK_ACCOUNT_APPROVAL_TEMPLATE_ID: z.string().min(1).optional(),
 
 		MAILERSEND_WEBHOOK_SECRET: z.string().min(16).optional(),
 

@@ -7,6 +7,7 @@ import {
 	Heart,
 	LayoutDashboard,
 	type LucideIcon,
+	Mail,
 	MessageCircle,
 	Moon,
 	Users,
@@ -26,6 +27,7 @@ import {
 
 const iconMap: Record<string, LucideIcon> = {
 	LayoutDashboard,
+	Mail,
 	Building,
 	Users,
 	BarChart,

@@ -1,0 +1,346 @@
+import { eq } from "drizzle-orm";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { z } from "zod";
+import {
+	TemplateEditor,
+	type TemplateEditorProps,
+} from "@/app/(admin)/admin/email-templates/editor";
+import { AdminLayout } from "@/components/layout/admin-layout";
+import { AppSidebar } from "@/components/layout/app-sidebar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { db } from "@/db";
+import {
+	emailTemplateAssignments,
+	emailTemplateDrafts,
+} from "@/db/email_templates";
+import { AdminAuthError, requireAdminSession } from "@/lib/auth-helpers";
+import { formatDateTime } from "@/lib/date-utils";
+import {
+	getProviderTemplate,
+	listProviderTemplates,
+	TemplateProviderError,
+} from "@/lib/email/mailersend-templates";
+import { defaultTemplateAssignment } from "@/lib/email/template-assignments";
+import { emailEventDetails, emailEvents } from "@/lib/email/template-content";
+
+const path = "/admin/email-templates";
+const editorQuery = z.object({
+	draft: z.uuid().optional(),
+	template: z
+		.string()
+		.regex(/^[\w-]{1,255}$/)
+		.optional(),
+	new: z.literal("1").optional(),
+});
+
+async function getAssignments() {
+	const saved = await db.select().from(emailTemplateAssignments);
+	return emailEvents.map((event) => ({
+		event,
+		...defaultTemplateAssignment(event),
+		publishedAt: null as Date | null,
+		...saved.find((row) => row.event === event),
+	}));
+}
+
+async function TemplateLibrary() {
+	const [assignments, drafts, provider] = await Promise.all([
+		getAssignments(),
+		db
+			.select({
+				id: emailTemplateDrafts.id,
+				templateId: emailTemplateDrafts.templateId,
+				name: emailTemplateDrafts.name,
+				publishedRevision: emailTemplateDrafts.publishedRevision,
+				publishedSubject: emailTemplateDrafts.publishedSubject,
+				revision: emailTemplateDrafts.revision,
+				pendingCreation: emailTemplateDrafts.pendingCreation,
+			})
+			.from(emailTemplateDrafts),
+		listProviderTemplates()
+			.then((items) => ({ items, error: null }))
+			.catch((error: unknown) => ({
+				items: [],
+				error:
+					error instanceof TemplateProviderError
+						? error.message
+						: "Pustaka MailerSend tidak dapat dimuatkan.",
+			})),
+	]);
+	const pendingNames = new Set(
+		drafts.map((draft) => draft.pendingCreation?.marker),
+	);
+	const hiddenIds = new Set(
+		drafts.map((draft) => draft.pendingCreation?.templateId),
+	);
+	const templates = provider.items.filter(
+		(item) => !pendingNames.has(item.name) && !hiddenIds.has(item.id),
+	);
+	return (
+		<div className="grid max-w-5xl gap-4">
+			<div>
+				<Button asChild>
+					<Link href={`${path}?new=1`}>Templat baharu</Link>
+				</Button>
+			</div>
+			<Card>
+				<CardHeader>
+					<CardTitle>Penetapan peristiwa</CardTitle>
+				</CardHeader>
+				<CardContent>
+					<ul className="divide-y">
+						{assignments.map((item) => {
+							const template = templates.find(
+								(candidate) => candidate.id === item.templateId,
+							);
+							return (
+								<li
+									key={item.event}
+									className="grid gap-1 py-3 [overflow-wrap:anywhere] first:pt-0 last:pb-0 sm:grid-cols-2 sm:gap-4"
+								>
+									<p className="font-medium">
+										{emailEventDetails[item.event].label}
+									</p>
+									<div className="grid gap-1 text-sm">
+										{item.templateId ? (
+											<Link
+												href={`${path}?template=${encodeURIComponent(item.templateId)}`}
+												className="font-medium underline underline-offset-4"
+											>
+												{template?.name ?? item.templateId}
+											</Link>
+										) : (
+											<span className="text-muted-foreground">
+												Belum ditetapkan
+											</span>
+										)}
+										<p className="text-muted-foreground">{item.subject}</p>
+										{item.publishedAt && (
+											<p className="text-xs text-muted-foreground">
+												{formatDateTime(item.publishedAt)}
+											</p>
+										)}
+									</div>
+								</li>
+							);
+						})}
+					</ul>
+				</CardContent>
+			</Card>
+			<Card>
+				<CardHeader>
+					<CardTitle>Pustaka MailerSend</CardTitle>
+				</CardHeader>
+				<CardContent className="grid gap-3">
+					{provider.error && (
+						<p role="alert" className="text-sm text-destructive">
+							{provider.error}
+						</p>
+					)}
+					{!provider.error && !templates.length && (
+						<p className="text-sm text-muted-foreground">
+							Tiada templat dalam pustaka.
+						</p>
+					)}
+					<ul className="divide-y">
+						{templates.map((template) => {
+							const draft = drafts.find(
+								(item) => item.templateId === template.id,
+							);
+							const hasChanges =
+								draft && draft.publishedRevision !== draft.revision;
+							return (
+								<li
+									key={template.id}
+									className="flex flex-wrap items-center justify-between gap-2 py-3 [overflow-wrap:anywhere] first:pt-0 last:pb-0"
+								>
+									<div className="min-w-0">
+										<Link
+											href={
+												draft
+													? `${path}?draft=${draft.id}`
+													: `${path}?template=${encodeURIComponent(template.id)}`
+											}
+											className="font-medium underline underline-offset-4"
+										>
+											{template.name}
+										</Link>
+										{draft?.publishedSubject && (
+											<p className="text-sm text-muted-foreground">
+												{draft.publishedSubject}
+											</p>
+										)}
+									</div>
+									{hasChanges && <Badge variant="secondary">Draf</Badge>}
+								</li>
+							);
+						})}
+					</ul>
+				</CardContent>
+			</Card>
+			{drafts.some(
+				(draft) =>
+					!templates.some((template) => template.id === draft.templateId),
+			) && (
+				<Card>
+					<CardHeader>
+						<CardTitle>Draf tersimpan</CardTitle>
+					</CardHeader>
+					<CardContent>
+						<ul className="divide-y">
+							{drafts
+								.filter(
+									(draft) =>
+										!templates.some(
+											(template) => template.id === draft.templateId,
+										),
+								)
+								.map((draft) => (
+									<li
+										key={draft.id}
+										className="py-3 [overflow-wrap:anywhere] first:pt-0 last:pb-0"
+									>
+										<Link
+											href={`${path}?draft=${draft.id}`}
+											className="font-medium underline underline-offset-4"
+										>
+											{draft.name}
+										</Link>
+									</li>
+								))}
+						</ul>
+					</CardContent>
+				</Card>
+			)}
+		</div>
+	);
+}
+
+async function TemplateEditorPage({
+	query,
+}: {
+	query: z.infer<typeof editorQuery>;
+}) {
+	const [draft] =
+		query.draft || query.template
+			? await db
+					.select()
+					.from(emailTemplateDrafts)
+					.where(
+						query.draft
+							? eq(emailTemplateDrafts.id, query.draft)
+							: eq(emailTemplateDrafts.templateId, query.template ?? ""),
+					)
+			: [];
+	if (query.draft && !draft) notFound();
+	if (query.template && !query.draft && draft)
+		redirect(`${path}?draft=${draft.id}`);
+	let editor: TemplateEditorProps = {
+		origin: null,
+		revision: 0,
+		creating: false,
+		event: null,
+		name: "",
+		subject: "",
+		html: "",
+		plainText: "",
+	};
+	if (draft) {
+		editor = {
+			id: draft.id,
+			templateId: draft.templateId ?? undefined,
+			origin: draft.origin,
+			revision: draft.revision,
+			creating: Boolean(draft.pendingCreation),
+			event: draft.event,
+			name: draft.name,
+			subject: draft.subject,
+			html: draft.html,
+			plainText: draft.plainText,
+		};
+	} else if (query.template) {
+		try {
+			const [provider, assignments] = await Promise.all([
+				getProviderTemplate(query.template),
+				getAssignments(),
+			]);
+			const assigned = assignments.find(
+				(item) => item.templateId === provider.id,
+			);
+			editor = {
+				...editor,
+				templateId: provider.id,
+				origin:
+					provider.origin === "api"
+						? "api"
+						: provider.origin
+							? "dashboard"
+							: null,
+				event: assigned?.event ?? null,
+				subject: assigned?.subject ?? "",
+				name: provider.name,
+				html: provider.html ?? "",
+				plainText: provider.text ?? "",
+			};
+		} catch (error) {
+			if (error instanceof TemplateProviderError && error.status === 404)
+				notFound();
+			return (
+				<p role="alert" className="text-sm text-destructive">
+					{error instanceof TemplateProviderError
+						? error.message
+						: "Templat tidak dapat dimuatkan."}
+				</p>
+			);
+		}
+	}
+	return (
+		<TemplateEditor key={editor.id ?? editor.templateId ?? "new"} {...editor} />
+	);
+}
+
+export default async function EmailTemplatesPage({
+	searchParams,
+}: {
+	searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+	try {
+		await requireAdminSession();
+	} catch (error) {
+		if (error instanceof AdminAuthError) redirect("/");
+		throw error;
+	}
+	const parsed = editorQuery.safeParse(await searchParams);
+	if (!parsed.success) notFound();
+	const query = parsed.data;
+	const editing = Boolean(query.draft || query.template || query.new);
+	return (
+		<SidebarProvider>
+			<AppSidebar variant="inset" />
+			<SidebarInset className="min-w-0">
+				<AdminLayout
+					title={
+						editing
+							? query.new
+								? "Templat baharu"
+								: "Sunting templat"
+							: "Templat E-mel"
+					}
+					breadcrumbs={[
+						{ label: "Dashboard", href: "/admin/dashboard" },
+						{ label: "Templat E-mel", href: editing ? path : undefined },
+						...(editing
+							? [{ label: query.new ? "Templat baharu" : "Sunting templat" }]
+							: []),
+					]}
+				>
+					{editing ? <TemplateEditorPage query={query} /> : <TemplateLibrary />}
+				</AdminLayout>
+			</SidebarInset>
+		</SidebarProvider>
+	);
+}

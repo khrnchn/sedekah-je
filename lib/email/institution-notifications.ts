@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { institutions, users } from "@/db/schema";
 import { env } from "@/env";
 import { siteBaseUrl } from "@/lib/constants";
-import { sendInstitutionTemplate } from "./institution-template";
+import { sendEventTemplate } from "./institution-template";
 
 type InstitutionEmail =
 	| { kind: "receipt"; institutionId: number }
@@ -12,12 +12,7 @@ type InstitutionEmail =
 
 export function scheduleInstitutionEmail(notification: InstitutionEmail): void {
 	const { kind, institutionId } = notification;
-	const apiKey = env.MAILERSEND_API_KEY;
-	const templateId =
-		kind === "receipt"
-			? env.MAILERSEND_SUBMISSION_RECEIPT_TEMPLATE_ID
-			: env.MAILERSEND_REJECTION_TEMPLATE_ID;
-	if (!apiKey || !templateId) return;
+	if (!env.MAILERSEND_API_KEY) return;
 
 	const send = async () => {
 		try {
@@ -45,15 +40,11 @@ export function scheduleInstitutionEmail(notification: InstitutionEmail): void {
 				return;
 			}
 
-			const result = await sendInstitutionTemplate({
-				apiKey,
-				templateId,
+			const result = await sendEventTemplate({
+				event:
+					kind === "receipt" ? "institution_received" : "institution_rejected",
 				recipientEmail: record.recipientEmail,
 				recipientName: record.recipientName,
-				subject:
-					kind === "receipt"
-						? "Submission anda telah diterima – SedekahJe"
-						: "Submission anda tidak diluluskan – SedekahJe",
 				personalization:
 					kind === "receipt"
 						? { institutionName: record.institutionName }

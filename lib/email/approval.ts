@@ -1,6 +1,5 @@
-import { env } from "@/env";
 import type { ApprovalSendResult } from "./approval-result";
-import { sendInstitutionTemplate } from "./institution-template";
+import { sendEventTemplate } from "./institution-template";
 
 /**
  * Sends an institution approval email to the submitter via MailerSend template.
@@ -15,24 +14,10 @@ export async function sendInstitutionApprovalEmail(params: {
 	category: string;
 	institutionName: string;
 }): Promise<ApprovalSendResult> {
-	const apiKey = env.MAILERSEND_API_KEY;
-	const templateId = env.MAILERSEND_APPROVAL_TEMPLATE_ID;
-
-	if (!apiKey || !templateId) {
-		return {
-			ok: false,
-			certainty: "rejected",
-			error:
-				"Approval email is not configured. Set the MailerSend API key and approval template before retrying.",
-		};
-	}
-
-	return sendInstitutionTemplate({
-		apiKey,
-		templateId,
+	return sendEventTemplate({
+		event: "institution_approved",
 		recipientEmail: params.recipientEmail,
 		recipientName: params.recipientName,
-		subject: "Submission anda telah diluluskan – SedekahJe",
 		personalization: {
 			city: params.city,
 			state: params.state,

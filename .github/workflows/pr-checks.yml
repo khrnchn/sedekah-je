@@ -76,6 +76,16 @@ jobs:
           QUEST_LOCAL_TESTS: "true"
           TELEGRAM_REVIEW_LOCAL_TESTS: "true"
           APPROVAL_EMAIL_LOCAL_TESTS: "true"
+          BANK_APPROVAL_LOCAL_TESTS: "true"
           TELEGRAM_AI_ENABLED: "true"
           GEMINI_API_KEY: local-review-test
           MAILERSEND_WEBHOOK_SECRET: disposable-local-webhook-secret
+
+      - name: Test template publishing against the stub provider
+        run: bun --no-env-file test lib/email/template-management.test.ts
+        env:
+          EMAIL_TEMPLATE_LOCAL_TESTS: "true"
+          MAILERSEND_API_KEY: template-test
+          MAILERSEND_SUBMISSION_RECEIPT_TEMPLATE_ID: default-received
+          MAILERSEND_APPROVAL_TEMPLATE_ID: default-approved
+          MAILERSEND_REJECTION_TEMPLATE_ID: default-rejected

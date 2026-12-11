@@ -1,8 +1,14 @@
 import { and, count, desc, eq, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import type { BankAccountStatus } from "@/db/bank_accounts";
-import { bankAccounts, institutions, users } from "@/db/schema";
+import {
+	bankAccountApprovalEmails,
+	bankAccounts,
+	institutions,
+	users,
+} from "@/db/schema";
 import { requireAdminSession } from "@/lib/auth-helpers";
+import type { ApprovalEmailStatus } from "@/lib/email/approval-status";
 import { unstable_cache } from "@/lib/unstable-cache";
 
 const getPendingBankAccountsCountInternal = unstable_cache(
@@ -46,6 +52,8 @@ export type BankAccountRow = {
 	sameNumberElsewhere: number;
 	createdAt: Date;
 	reviewedAt: Date | null;
+	emailStatus: ApprovalEmailStatus | null;
+	emailAttemptToken: string | null;
 };
 
 export const BANK_ACCOUNTS_PAGE_SIZE = 50;
@@ -92,10 +100,20 @@ export async function getBankAccounts(
 			)`.mapWith(Number),
 			createdAt: bankAccounts.createdAt,
 			reviewedAt: bankAccounts.reviewedAt,
+			emailAttemptToken: bankAccountApprovalEmails.attemptToken,
+			emailStatus: sql<ApprovalEmailStatus | null>`case
+				when ${bankAccountApprovalEmails.status} = 'sending'
+					and ${bankAccountApprovalEmails.attemptedAt} < now() - interval '2 minutes' then 'unknown'
+				when ${bankAccountApprovalEmails.status} = 'sending' then 'pending'
+				else ${bankAccountApprovalEmails.status} end`,
 		})
 		.from(bankAccounts)
 		.innerJoin(institutions, eq(bankAccounts.institutionId, institutions.id))
 		.leftJoin(users, eq(bankAccounts.submittedBy, users.id))
+		.leftJoin(
+			bankAccountApprovalEmails,
+			eq(bankAccountApprovalEmails.bankAccountId, bankAccounts.id),
+		)
 		.where(and(...conditions))
 		.orderBy(desc(bankAccounts.id))
 		.limit(BANK_ACCOUNTS_PAGE_SIZE);

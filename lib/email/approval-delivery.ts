@@ -5,6 +5,7 @@ import { db } from "@/db";
 import {
 	approvalEmailEvents,
 	approvalEmails,
+	bankAccountApprovalEmails,
 	institutions,
 	users,
 } from "@/db/schema";
@@ -196,6 +197,10 @@ export async function recordApprovalEmailEvent(event: {
 					eq(approvalEmails.provider, "mailersend"),
 				),
 			);
+		await tx
+			.update(bankAccountApprovalEmails)
+			.set({ status: event.status, updatedAt: new Date() })
+			.where(eq(bankAccountApprovalEmails.messageId, event.messageId));
 	});
 	invalidateApprovalEmailStatus();
 }

@@ -2,10 +2,14 @@
 
 import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { after } from "next/server";
+import { z } from "zod";
 import { db } from "@/db";
 import { bankAccounts } from "@/db/schema";
 import { requireAdminSession } from "@/lib/auth-helpers";
-import { bankAccountReviewSchema } from "./validations";
+import { sendBankAccountApprovalEmail } from "@/lib/email/bank-account-approval";
+import { approvePendingBankAccount } from "@/lib/features/bank-account/review";
+import { bankAccountReviewSchema } from "@/lib/features/bank-account/validations";
 
 export type BankAccountReviewState =
 	| { status: "idle" }
@@ -50,32 +54,29 @@ export async function approveBankAccount(
 			return { status: "error", message: "Sila semak maklumat yang diisi." };
 		}
 
-		const input = parsed.data;
-		const updated = await db
-			.update(bankAccounts)
-			.set({
-				bankId: input.bankId,
-				accountNumber: input.accountNumber,
-				accountHolder: input.accountHolder,
-				purpose: input.purpose ?? null,
-				adminNotes: input.adminNotes || null,
-				status: "approved",
-				reviewedBy: session.user.id,
-				reviewedAt: new Date(),
-				updatedAt: new Date(),
-			})
-			.where(
-				and(eq(bankAccounts.id, input.id), eq(bankAccounts.status, "pending")),
-			)
-			.returning({ id: bankAccounts.id });
+		const updated = await approvePendingBankAccount(
+			parsed.data,
+			session.user.id,
+		);
 
-		if (!updated.length) {
+		if (!updated) {
 			return {
 				status: "error",
 				message: "Rekod ini sudah disemak oleh admin lain.",
 			};
 		}
 
+		if (updated.queued) {
+			after(async () => {
+				try {
+					await sendBankAccountApprovalEmail(updated.id, { status: "pending" });
+				} catch {
+					console.error("[bank account email] Processing failed", {
+						bankAccountId: updated.id,
+					});
+				}
+			});
+		}
 		revalidateBankAccounts();
 		return { status: "success" };
 	} catch (error) {
@@ -135,5 +136,36 @@ export async function rejectBankAccount(
 	} catch (error) {
 		console.error("Error rejecting bank account:", error);
 		return { status: "error", message: "Gagal menolak akaun bank." };
+	}
+}
+
+export async function retryBankAccountApprovalEmail(
+	_prev: BankAccountReviewState,
+	formData: FormData,
+): Promise<BankAccountReviewState> {
+	try {
+		await requireAdminSession();
+		const id = Number(formData.get("id"));
+		const token = z.uuid().safeParse(formData.get("attemptToken"));
+		if (!Number.isSafeInteger(id) || id <= 0 || !token.success)
+			return { status: "error", message: "Rekod tidak sah." };
+		const result = await sendBankAccountApprovalEmail(id, {
+			status: "failed",
+			token: token.data,
+		});
+		revalidatePath("/admin/bank-accounts");
+		if (!result)
+			return {
+				status: "error",
+				message: "Hanya penghantaran yang disahkan gagal boleh dicuba semula.",
+			};
+		return result.ok
+			? { status: "success" }
+			: { status: "error", message: result.error };
+	} catch {
+		return {
+			status: "error",
+			message: "Status penghantaran tidak dapat disahkan.",
+		};
 	}
 }

@@ -17,12 +17,12 @@ export async function requireAdminSession() {
 
 	// Verify role via database to avoid relying on session payload alone
 	const [user] = await db
-		.select({ role: users.role })
+		.select({ role: users.role, isActive: users.isActive })
 		.from(users)
 		.where(eq(users.id, session.user.id))
 		.limit(1);
 
-	if (!user || user.role !== "admin") {
+	if (!user?.isActive || user.role !== "admin") {
 		throw new AdminAuthError("Unauthorized: Admin access required");
 	}
 

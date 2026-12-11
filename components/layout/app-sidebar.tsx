@@ -33,6 +33,12 @@ import { SidebarThemeToggle } from "./sidebar-theme-toggle";
 const data = {
 	navMain: [
 		{
+			title: "Templat E-mel",
+			url: "/admin/email-templates",
+			icon: "Mail",
+			group: "Manage",
+		},
+		{
 			title: "Dashboard",
 			url: "/admin/dashboard",
 			icon: "LayoutDashboard",

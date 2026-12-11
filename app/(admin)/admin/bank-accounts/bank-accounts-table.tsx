@@ -40,6 +40,7 @@ import {
 	approveBankAccount,
 	type BankAccountReviewState,
 	rejectBankAccount,
+	retryBankAccountApprovalEmail,
 } from "@/lib/features/bank-account/admin-actions";
 import { normalizeInstitutionCategory } from "@/lib/institution-categories";
 import type { BankAccountRow } from "./_lib/queries";
@@ -136,7 +137,7 @@ function PendingRow({ row }: { row: BankAccountRow }) {
 
 	return (
 		<TableRow>
-			<TableCell className="whitespace-normal">
+			<TableCell className="min-w-36 whitespace-normal [overflow-wrap:anywhere]">
 				<Link
 					href={`/${normalizeInstitutionCategory(row.institutionCategory)}/${row.institutionSlug}`}
 					target="_blank"
@@ -394,6 +395,63 @@ function RejectApprovedDialog({ row }: { row: BankAccountRow }) {
 	);
 }
 
+const emailStatusLabels = {
+	pending: "Menunggu",
+	sending: "Menunggu",
+	accepted: "Diterima MailerSend",
+	delivered: "Dihantar",
+	bounced: "Dipulangkan",
+	failed: "Gagal",
+	unknown: "Tidak diketahui",
+};
+
+function ApprovalEmailCell({ row }: { row: BankAccountRow }) {
+	const [, action, pending] = useActionState<BankAccountReviewState, FormData>(
+		async (prev, form) => {
+			const result = await retryBankAccountApprovalEmail(prev, form);
+			if (result.status === "success")
+				toast.success("E-mel diterima oleh MailerSend.");
+			if (result.status === "error") toast.error(result.message);
+			return result;
+		},
+		{ status: "idle" },
+	);
+
+	if (!row.emailStatus)
+		return <span className="text-sm text-muted-foreground">—</span>;
+	return (
+		<div className="grid justify-items-start gap-2">
+			<Badge
+				variant={
+					row.emailStatus === "failed" || row.emailStatus === "bounced"
+						? "destructive"
+						: "secondary"
+				}
+			>
+				{emailStatusLabels[row.emailStatus]}
+			</Badge>
+			{row.emailStatus === "failed" && row.emailAttemptToken && (
+				<form action={action}>
+					<input type="hidden" name="id" value={row.id} />
+					<input
+						type="hidden"
+						name="attemptToken"
+						value={row.emailAttemptToken}
+					/>
+					<Button
+						size="sm"
+						variant="outline"
+						disabled={pending}
+						aria-label={`Cuba semula e-mel untuk ${row.institutionName}`}
+					>
+						{pending ? "Menghantar…" : "Cuba semula"}
+					</Button>
+				</form>
+			)}
+		</div>
+	);
+}
+
 export function BankAccountsTable({ accounts, status, latestHref }: Props) {
 	if (accounts.length === 0) {
 		return (
@@ -421,8 +479,14 @@ export function BankAccountsTable({ accounts, status, latestHref }: Props) {
 		);
 	}
 
+	/* oxlint-disable jsx-a11y/no-noninteractive-tabindex -- Keyboard users need focus to scroll the table. */
 	return (
-		<div className="overflow-hidden rounded-xl border border-border bg-card">
+		<div
+			role="region"
+			aria-label="Jadual akaun bank"
+			tabIndex={0}
+			className="overflow-x-auto rounded-xl border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&>div]:overflow-visible"
+		>
 			<Table>
 				<TableHeader>
 					<TableRow>
@@ -431,6 +495,7 @@ export function BankAccountsTable({ accounts, status, latestHref }: Props) {
 						<TableHead>Bukti</TableHead>
 						<TableHead>Penghantar</TableHead>
 						<TableHead>Tarikh</TableHead>
+						{status === "approved" && <TableHead>E-mel kelulusan</TableHead>}
 					</TableRow>
 				</TableHeader>
 				<TableBody>
@@ -439,7 +504,7 @@ export function BankAccountsTable({ accounts, status, latestHref }: Props) {
 							<PendingRow key={row.id} row={row} />
 						) : (
 							<TableRow key={row.id}>
-								<TableCell className="whitespace-normal">
+								<TableCell className="min-w-36 whitespace-normal [overflow-wrap:anywhere]">
 									<Link
 										href={`/${normalizeInstitutionCategory(row.institutionCategory)}/${row.institutionSlug}`}
 										target="_blank"
@@ -448,7 +513,7 @@ export function BankAccountsTable({ accounts, status, latestHref }: Props) {
 										{row.institutionName}
 									</Link>
 								</TableCell>
-								<TableCell className="whitespace-normal">
+								<TableCell className="min-w-36 whitespace-normal [overflow-wrap:anywhere]">
 									<p className="text-sm font-medium text-foreground">
 										{bankName(row.bankId)}
 									</p>
@@ -487,7 +552,7 @@ export function BankAccountsTable({ accounts, status, latestHref }: Props) {
 										)}
 									</div>
 								</TableCell>
-								<TableCell className="text-sm text-muted-foreground">
+								<TableCell className="min-w-28 whitespace-normal text-sm text-muted-foreground [overflow-wrap:anywhere]">
 									{row.submitterName || row.submitterEmail || "-"}
 								</TableCell>
 								<TableCell className="whitespace-nowrap text-sm text-muted-foreground">
@@ -498,6 +563,11 @@ export function BankAccountsTable({ accounts, status, latestHref }: Props) {
 										</div>
 									)}
 								</TableCell>
+								{status === "approved" && (
+									<TableCell>
+										<ApprovalEmailCell row={row} />
+									</TableCell>
+								)}
 							</TableRow>
 						),
 					)}
@@ -506,3 +576,4 @@ export function BankAccountsTable({ accounts, status, latestHref }: Props) {
 		</div>
 	);
 }
+/* oxlint-enable jsx-a11y/no-noninteractive-tabindex */
