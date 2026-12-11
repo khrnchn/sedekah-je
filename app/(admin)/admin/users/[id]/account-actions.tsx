@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useActionState, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
-	removeAdminRole,
 	resetUserOnboardingTour,
 	setUserRole,
 } from "@/app/(admin)/admin/users/_lib/actions";
@@ -95,7 +94,7 @@ export default function AccountActions({
 			nextAction === "make-admin"
 				? await setUserRole(userId, "admin")
 				: nextAction === "remove-admin"
-					? await removeAdminRole(userId)
+					? await setUserRole(userId, "user")
 					: await resetUserOnboardingTour(userId);
 
 		if (result.success) {

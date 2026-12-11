@@ -7,7 +7,7 @@ import {
 	normalizeUserListParams,
 } from "@/app/(admin)/admin/users/_lib/list-params";
 import {
-	getUserDetail,
+	queryUserDetail,
 	type UserContribution,
 } from "@/app/(admin)/admin/users/_lib/queries";
 import { AdminLayout } from "@/components/layout/admin-layout";
@@ -31,6 +31,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
+import { requireAdminSession } from "@/lib/auth-helpers";
 import { formatDateOnly } from "@/lib/date-utils";
 import { INSTITUTION_STATUSES } from "@/lib/institution-constants";
 
@@ -66,7 +67,8 @@ export default async function UserDetailPage(props: Props) {
 			? rawContributionsPage
 			: 1;
 
-	const detail = await getUserDetail(params.id, contributionsPage);
+	await requireAdminSession();
+	const detail = await queryUserDetail(params.id, contributionsPage);
 	if (!detail) {
 		notFound();
 	}

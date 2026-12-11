@@ -11,7 +11,6 @@ import {
 } from "drizzle-orm";
 import { db } from "@/db";
 import { institutions, users } from "@/db/schema";
-import { requireAdminSession } from "@/lib/auth-helpers";
 import { INSTITUTION_STATUSES } from "@/lib/institution-constants";
 import { clampPage, normalizeUserListParams } from "./list-params";
 
@@ -65,13 +64,6 @@ export const USER_DETAIL_PAGE_SIZE = 10;
  * List accounts with only the fields and aggregate counts the directory shows.
  * Search, role, sort, and pagination are applied across every matching account.
  */
-export async function getUsers(searchParams: {
-	[key: string]: string | string[] | undefined;
-}) {
-	await requireAdminSession();
-	return queryUsers(searchParams);
-}
-
 export async function queryUsers(searchParams: {
 	[key: string]: string | string[] | undefined;
 }) {
@@ -157,18 +149,6 @@ export async function queryUsers(searchParams: {
 		limit,
 		offset,
 	};
-}
-
-/**
- * Fetch one account, its contribution totals, and one page of institution rows.
- * Request-time reads keep status and contributor changes visible immediately.
- */
-export async function getUserDetail(
-	userId: string,
-	contributionsPage = 1,
-): Promise<UserDetail | null> {
-	await requireAdminSession();
-	return queryUserDetail(userId, contributionsPage);
 }
 
 export async function queryUserDetail(

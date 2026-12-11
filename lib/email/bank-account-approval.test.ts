@@ -147,7 +147,7 @@ void local(
 		assert.equal(await status(bank.id), "failed");
 		const failed = await attempt(bank.id);
 		assert.ok(failed?.attemptToken);
-		const expected = { status: "failed", token: failed.attemptToken } as const;
+		const expected = { token: failed.attemptToken } as const;
 		assert.deepEqual(
 			await sendBankAccountApprovalEmail(
 				bank.id,
@@ -166,7 +166,7 @@ void local(
 		);
 		const latest = await attempt(bank.id);
 		assert.ok(latest?.attemptToken);
-		const nextRetry = { status: "failed", token: latest.attemptToken } as const;
+		const nextRetry = { token: latest.attemptToken } as const;
 		assert.equal(
 			(
 				await db.select().from(bankAccounts).where(eq(bankAccounts.id, bank.id))
@@ -286,5 +286,35 @@ void local(
 		]);
 		assert.equal(await status(bank.id), "accepted");
 		assert.equal(sends, 1);
+	},
+);
+
+void local(
+	"an interrupted attempt is reclaimed for an explicit retry",
+	async () => {
+		const { bank, approve } = await seed();
+		assert.equal((await approve())?.queued, true);
+		const token = randomUUID();
+		await db
+			.update(bankAccountApprovalEmails)
+			.set({
+				status: "sending",
+				attemptToken: token,
+				attemptedAt: new Date(Date.now() - 5 * 60_000),
+			})
+			.where(eq(bankAccountApprovalEmails.bankAccountId, bank.id));
+		await drainPendingBankApprovalEmails(async () => failure);
+		assert.equal(await status(bank.id), "unknown");
+		const messageId = randomUUID();
+		messages.push(messageId);
+		let sends = 0;
+		const send = async (): Promise<ApprovalSendResult> => {
+			sends++;
+			return { ok: true, messageId };
+		};
+		const result = await sendBankAccountApprovalEmail(bank.id, { token }, send);
+		assert.equal(result?.ok, true);
+		assert.equal(sends, 1);
+		assert.equal(await status(bank.id), "accepted");
 	},
 );

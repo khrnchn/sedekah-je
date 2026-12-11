@@ -61,10 +61,12 @@ function assignmentVersion(assignment: ActiveAssignment | undefined) {
 	return assignment ? JSON.stringify(assignment) : undefined;
 }
 
-async function findDraft(tx: Tx, reference: DraftReference) {
+type DraftReader = Pick<typeof db, "select">;
+
+async function findDraft(reader: DraftReader, reference: DraftReference) {
 	const { id, templateId } = reference;
 	if (!id && !templateId) return undefined;
-	const [row] = await tx
+	const [row] = await reader
 		.select()
 		.from(drafts)
 		.where(id ? eq(drafts.id, id) : eq(drafts.templateId, templateId ?? ""));
@@ -182,6 +184,14 @@ export async function publishTemplate(
 	mode: PublishMode,
 	actor: string,
 ) {
+	// Read the provider copy before taking the publishing lock so slow MailerSend
+	// calls never block delivery.
+	const snapshot = await findDraft(db, reference);
+	const remote =
+		snapshot?.templateId && (mode === "publish" || mode === "assign")
+			? await getProviderTemplate(snapshot.templateId)
+			: undefined;
+
 	const prepared = await serialized(async (tx) => {
 		const draft = await findDraft(tx, reference);
 		checkRevision(draft, reference);
@@ -199,7 +209,6 @@ export async function publishTemplate(
 				.where(eq(drafts.id, draft.id));
 			return { kind: "update", fresh: false } as const;
 		}
-
 		if (draft.pendingCreation) {
 			if (mode !== "reconcile" && mode !== "release")
 				throw new TemplateEditError(
@@ -213,6 +222,8 @@ export async function publishTemplate(
 		}
 		if (mode === "reconcile")
 			throw new TemplateEditError("Tiada penerbitan untuk disemak.");
+		if (mode === "release")
+			throw new TemplateEditError("Tiada penerbitan untuk dibebaskan.");
 
 		const active = await activeAssignments(tx);
 		if (mode === "assign") {
@@ -220,8 +231,11 @@ export async function publishTemplate(
 				throw new TemplateEditError(
 					"Pilih peristiwa dan templat yang telah diterbitkan.",
 				);
-			const remote = await getProviderTemplate(draft.templateId);
-			if (!remote.html || remote.text == null)
+			if (
+				snapshot?.templateId !== draft.templateId ||
+				!remote?.html ||
+				remote.text == null
+			)
 				throw new TemplateEditError(
 					"Kandungan templat MailerSend tidak lengkap.",
 				);
@@ -258,12 +272,15 @@ export async function publishTemplate(
 					continue;
 				validate({ ...draft, subject: current.subject }, current.event);
 			}
-			const remote = await getProviderTemplate(draft.templateId);
-			if (!remote.html && !remote.text)
+			if (
+				snapshot?.templateId !== draft.templateId ||
+				!remote ||
+				(!remote.html && !remote.text)
+			)
 				throw new TemplateEditError(
 					"Kandungan templat MailerSend tidak tersedia.",
 				);
-			// Keep the previous body available to sends before attempting the remote update.
+			// Sends keep using the stored body until the provider update is confirmed.
 			await tx
 				.update(drafts)
 				.set({
@@ -305,56 +322,70 @@ export async function publishTemplate(
 	if (prepared.kind === "done") return prepared;
 
 	if (prepared.kind === "update") {
-		const updated = await serialized(async (tx) => {
+		const draft = await findDraft(db, reference);
+		if (!draft?.templateId || !draft.pendingUpdate)
+			throw new TemplateEditError(
+				"Status penerbitan telah berubah. Muat semula templat.",
+			);
+		const desired = {
+			name: draft.name,
+			html: draft.html,
+			text: draft.plainText,
+		};
+		const existing = prepared.fresh
+			? undefined
+			: await getProviderTemplate(draft.templateId);
+		if (
+			!existing ||
+			existing.name !== desired.name ||
+			existing.html !== desired.html ||
+			existing.text !== desired.text
+		) {
+			try {
+				await updateProviderTemplate(draft.templateId, desired);
+			} catch (error) {
+				if (
+					error instanceof TemplateProviderError &&
+					error.confirmedRejection &&
+					prepared.fresh &&
+					!draft.pendingUpdate.reconciling
+				) {
+					const needsCopy = error.status === 404 && draft.origin !== "api";
+					if (needsCopy) await getProviderTemplate(draft.templateId);
+					const saved = await serialized(async (tx) => {
+						const current = await findDraft(tx, reference);
+						if (!current?.pendingUpdate)
+							throw new TemplateEditError(
+								"Status penerbitan telah berubah. Muat semula templat.",
+							);
+						const [row] = await tx
+							.update(drafts)
+							.set({
+								pendingUpdate: null,
+								origin: needsCopy ? "dashboard" : current.origin,
+								revision: needsCopy ? current.revision + 1 : current.revision,
+							})
+							.where(eq(drafts.id, current.id))
+							.returning();
+						return row;
+					});
+					if (needsCopy)
+						return {
+							draft: saved,
+							assignmentChanged: false,
+							needsCopy: true,
+						};
+				}
+				throw error;
+			}
+		}
+		return await serialized(async (tx) => {
 			const draft = await findDraft(tx, reference);
 			checkRevision(draft, reference);
 			if (!draft?.templateId || !draft.pendingUpdate)
 				throw new TemplateEditError(
 					"Status penerbitan telah berubah. Muat semula templat.",
 				);
-			const desired = {
-				name: draft.name,
-				html: draft.html,
-				text: draft.plainText,
-			};
-			const remote = prepared.fresh
-				? null
-				: await getProviderTemplate(draft.templateId);
-			if (
-				remote?.name !== desired.name ||
-				remote.html !== desired.html ||
-				remote.text !== desired.text
-			) {
-				try {
-					await updateProviderTemplate(draft.templateId, desired);
-				} catch (error) {
-					if (
-						error instanceof TemplateProviderError &&
-						error.confirmedRejection &&
-						prepared.fresh &&
-						!draft.pendingUpdate.reconciling
-					) {
-						const needsCopy = error.status === 404 && draft.origin !== "api";
-						if (needsCopy) await getProviderTemplate(draft.templateId);
-						const [saved] = await tx
-							.update(drafts)
-							.set({
-								pendingUpdate: null,
-								origin: needsCopy ? "dashboard" : draft.origin,
-								revision: needsCopy ? draft.revision + 1 : draft.revision,
-							})
-							.where(eq(drafts.id, draft.id))
-							.returning();
-						if (needsCopy)
-							return {
-								draft: saved,
-								assignmentChanged: false,
-								needsCopy: true,
-							};
-					}
-					return { error };
-				}
-			}
 			const current = (await activeAssignments(tx)).find(
 				(row) => row.event === draft.event,
 			);
@@ -366,114 +397,128 @@ export async function publishTemplate(
 				assignmentVersion(current) === draft.pendingUpdate.expectedAssignment,
 			);
 		});
-		if ("error" in updated) throw updated.error;
-		return updated;
 	}
 
-	const creation = await serialized(async (tx) => {
-		const draft = await findDraft(tx, reference);
-		const pending = draft?.pendingCreation;
-		if (!draft || !pending || pending.marker !== prepared.marker) {
+	const draft = await findDraft(db, reference);
+	const pending = draft?.pendingCreation;
+	if (!draft || !pending || pending.marker !== prepared.marker)
+		throw new TemplateEditError(
+			"Status penerbitan telah berubah. Muat semula templat.",
+		);
+	let templateId = pending.templateId;
+	if (templateId) {
+		if (mode === "release")
 			throw new TemplateEditError(
-				"Status penerbitan telah berubah. Muat semula templat.",
+				"Salinan ditemui. Semak status penerbitan untuk meneruskannya.",
 			);
+	} else if (prepared.fresh) {
+		const source = draft.templateId
+			? await getProviderTemplate(draft.templateId)
+			: undefined;
+		let created: string;
+		try {
+			created = await createProviderTemplate({
+				name: prepared.marker,
+				html: draft.html,
+				text: draft.plainText,
+				domain_id: source?.domain?.id,
+			});
+		} catch (error) {
+			if (error instanceof TemplateProviderError && error.confirmedRejection)
+				await serialized(async (tx) => {
+					const current = await findDraft(tx, reference);
+					if (current?.pendingCreation?.marker === prepared.marker)
+						await tx
+							.update(drafts)
+							.set({ pendingCreation: null })
+							.where(eq(drafts.id, current.id));
+				});
+			throw error;
 		}
-		if (pending.templateId) {
-			if (mode === "release")
+		templateId = await storeTemplateId(reference, prepared.marker, created);
+	} else {
+		const matches = (await listProviderTemplates()).filter(
+			(item) => item.name === prepared.marker,
+		);
+		if (mode === "release") {
+			if (matches.length)
 				throw new TemplateEditError(
 					"Salinan ditemui. Semak status penerbitan untuk meneruskannya.",
 				);
-			return { templateId: pending.templateId };
-		}
-		let templateId: string | undefined;
-		if (prepared.fresh) {
-			try {
-				const source = draft.templateId
-					? await getProviderTemplate(draft.templateId)
-					: undefined;
-				templateId = await createProviderTemplate({
-					name: pending.marker,
-					html: draft.html,
-					text: draft.plainText,
-					domain_id: source?.domain?.id,
-				});
-			} catch (error) {
-				if (
-					error instanceof TemplateProviderError &&
-					error.confirmedRejection
-				) {
-					await tx
-						.update(drafts)
-						.set({ pendingCreation: null })
-						.where(eq(drafts.id, draft.id));
-				}
-				return { error };
-			}
-		} else {
-			const matches = (await listProviderTemplates()).filter(
-				(item) => item.name === pending.marker,
-			);
-			if (!matches.length && mode === "release") {
+			return await serialized(async (tx) => {
+				const current = await findDraft(tx, reference);
+				if (current?.pendingCreation?.marker !== prepared.marker)
+					throw new TemplateEditError(
+						"Status penerbitan telah berubah. Muat semula templat.",
+					);
 				const [saved] = await tx
 					.update(drafts)
-					.set({ pendingCreation: null, revision: draft.revision + 1 })
-					.where(eq(drafts.id, draft.id))
+					.set({
+						pendingCreation: null,
+						revision: current.revision + 1,
+					})
+					.where(eq(drafts.id, current.id))
 					.returning();
 				return {
-					released: {
-						draft: saved,
-						assignmentChanged: false,
-						releasedDraft: true,
-					},
+					draft: saved,
+					assignmentChanged: false,
+					releasedDraft: true,
 				};
-			}
-			if (mode === "release" && matches.length)
-				throw new TemplateEditError(
-					"Salinan ditemui. Semak status penerbitan untuk meneruskannya.",
-				);
-			if (matches.length !== 1)
-				throw new TemplateEditError(
-					matches.length
-						? "Lebih daripada satu salinan ditemui. Semak salinan di MailerSend."
-						: "Tiada salinan ditemui. Anda boleh membebaskan draf selepas menyemak pustaka MailerSend.",
-				);
-
-			templateId = matches[0].id;
+			});
 		}
+		if (matches.length !== 1)
+			throw new TemplateEditError(
+				matches.length
+					? "Lebih daripada satu salinan ditemui. Semak salinan di MailerSend."
+					: "Tiada salinan ditemui. Anda boleh membebaskan draf selepas menyemak pustaka MailerSend.",
+			);
+		templateId = await storeTemplateId(
+			reference,
+			prepared.marker,
+			matches[0].id,
+		);
+	}
 
-		// Store the ID before renaming so a lost PUT response can be retried safely.
-		await tx
-			.update(drafts)
-			.set({ pendingCreation: { ...pending, templateId } })
-			.where(eq(drafts.id, draft.id));
-		return { templateId };
+	await updateProviderTemplate(templateId, {
+		name: draft.name,
+		html: draft.html,
+		text: draft.plainText,
 	});
-	if (creation.released) return creation.released;
-	if (!creation.templateId) throw creation.error;
-
-	return serialized(async (tx) => {
-		const draft = await findDraft(tx, reference);
-		const pending = draft?.pendingCreation;
-		if (!draft || !pending || pending.marker !== prepared.marker) {
+	return await serialized(async (tx) => {
+		const current = await findDraft(tx, reference);
+		const pending = current?.pendingCreation;
+		if (!current || !pending || pending.marker !== prepared.marker)
 			throw new TemplateEditError(
 				"Status penerbitan telah berubah. Muat semula templat.",
 			);
-		}
-		const templateId = creation.templateId;
-		await updateProviderTemplate(templateId, {
-			name: draft.name,
-			html: draft.html,
-			text: draft.plainText,
-		});
-		const current = (await activeAssignments(tx)).find(
-			(row) => row.event === draft.event,
+		const assignment = (await activeAssignments(tx)).find(
+			(row) => row.event === current.event,
 		);
 		return finishPublish(
 			tx,
-			draft,
+			current,
 			templateId,
 			actor,
-			assignmentVersion(current) === pending.expectedAssignment,
+			assignmentVersion(assignment) === pending.expectedAssignment,
 		);
+	});
+}
+
+async function storeTemplateId(
+	reference: SavedReference,
+	marker: string,
+	templateId: string,
+) {
+	return serialized(async (tx) => {
+		const draft = await findDraft(tx, reference);
+		if (!draft?.pendingCreation || draft.pendingCreation.marker !== marker)
+			throw new TemplateEditError(
+				"Status penerbitan telah berubah. Muat semula templat.",
+			);
+		await tx
+			.update(drafts)
+			.set({ pendingCreation: { ...draft.pendingCreation, templateId } })
+			.where(eq(drafts.id, draft.id));
+		return templateId;
 	});
 }

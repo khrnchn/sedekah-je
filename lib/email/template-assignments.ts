@@ -15,8 +15,7 @@ export function defaultTemplateAssignment(event: EmailEvent) {
 		institution_received: env.MAILERSEND_SUBMISSION_RECEIPT_TEMPLATE_ID,
 		institution_approved: env.MAILERSEND_APPROVAL_TEMPLATE_ID,
 		institution_rejected: env.MAILERSEND_REJECTION_TEMPLATE_ID,
-		bank_account_approved:
-			env.MAILERSEND_BANK_ACCOUNT_APPROVAL_TEMPLATE_ID ?? "pr9084zz5p84w63d",
+		bank_account_approved: env.MAILERSEND_BANK_ACCOUNT_APPROVAL_TEMPLATE_ID,
 	};
 	return {
 		templateId: templateIds[event],

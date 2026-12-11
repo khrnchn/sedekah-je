@@ -430,24 +430,25 @@ function ApprovalEmailCell({ row }: { row: BankAccountRow }) {
 			>
 				{emailStatusLabels[row.emailStatus]}
 			</Badge>
-			{row.emailStatus === "failed" && row.emailAttemptToken && (
-				<form action={action}>
-					<input type="hidden" name="id" value={row.id} />
-					<input
-						type="hidden"
-						name="attemptToken"
-						value={row.emailAttemptToken}
-					/>
-					<Button
-						size="sm"
-						variant="outline"
-						disabled={pending}
-						aria-label={`Cuba semula e-mel untuk ${row.institutionName}`}
-					>
-						{pending ? "Menghantar…" : "Cuba semula"}
-					</Button>
-				</form>
-			)}
+			{(row.emailStatus === "failed" || row.emailStatus === "unknown") &&
+				row.emailAttemptToken && (
+					<form action={action}>
+						<input type="hidden" name="id" value={row.id} />
+						<input
+							type="hidden"
+							name="attemptToken"
+							value={row.emailAttemptToken}
+						/>
+						<Button
+							size="sm"
+							variant="outline"
+							disabled={pending}
+							aria-label={`Cuba semula e-mel untuk ${row.institutionName}`}
+						>
+							{pending ? "Menghantar…" : "Cuba semula"}
+						</Button>
+					</form>
+				)}
 		</div>
 	);
 }

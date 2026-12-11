@@ -12,17 +12,22 @@ const urlPropertyKeys = [
 ] as const;
 
 function scrubUrl(value: string): string {
-	const absolute = /^https?:\/\//i.test(value);
-	const url = new URL(value, "http://localhost");
-	url.search = "";
-	url.hash = "";
-	url.pathname = url.pathname
-		.replace(/^\/admin\/users\/[^/]+/, "/admin/users/:id")
-		.replace(
-			/^\/admin\/institutions\/[^/]+\/[^/]+/,
-			"/admin/institutions/:status/:id",
-		);
-	return absolute ? url.toString() : url.pathname;
+	if (!value || value === "$direct") return value;
+	try {
+		const absolute = /^https?:\/\//i.test(value);
+		const url = new URL(value, "http://localhost");
+		url.search = "";
+		url.hash = "";
+		url.pathname = url.pathname
+			.replace(/^\/admin\/users\/[^/]+/, "/admin/users/:id")
+			.replace(
+				/^\/admin\/institutions\/[^/]+\/[^/]+/,
+				"/admin/institutions/:status/:id",
+			);
+		return absolute ? url.toString() : url.pathname;
+	} catch {
+		return value;
+	}
 }
 
 // Keep search terms, account ids, and campaign params out of captured URLs.

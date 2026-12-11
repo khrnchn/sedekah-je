@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
 	approvalEmailEvents,
@@ -22,7 +22,7 @@ const confirmedFailure = (error: string): ApprovalSendResult => ({
 
 export async function sendBankAccountApprovalEmail(
 	bankAccountId: number,
-	expected: { status: "pending" } | { status: "failed"; token: string },
+	expected: { status: "pending" } | { token: string },
 	send = sendEventTemplate,
 ) {
 	const token = randomUUID();
@@ -38,10 +38,12 @@ export async function sendBankAccountApprovalEmail(
 		.where(
 			and(
 				eq(emails.bankAccountId, bankAccountId),
-				eq(emails.status, expected.status),
-				expected.status === "failed"
-					? eq(emails.attemptToken, expected.token)
-					: undefined,
+				"token" in expected
+					? and(
+							inArray(emails.status, ["failed", "unknown"]),
+							eq(emails.attemptToken, expected.token),
+						)
+					: eq(emails.status, "pending"),
 			),
 		)
 		.returning({ id: emails.bankAccountId });
@@ -137,6 +139,22 @@ export async function sendBankAccountApprovalEmail(
 }
 
 export async function drainPendingBankApprovalEmails(send = sendEventTemplate) {
+	// An interrupted attempt leaves its row "sending"; mark it retryable once the
+	// provider timeout has certainly passed.
+	await db
+		.update(emails)
+		.set({
+			status: "unknown",
+			lastError:
+				"The previous attempt was interrupted before its outcome was confirmed.",
+			updatedAt: new Date(),
+		})
+		.where(
+			and(
+				eq(emails.status, "sending"),
+				lt(emails.attemptedAt, sql`now() - interval '2 minutes'`),
+			),
+		);
 	const pending = await db
 		.select({ id: emails.bankAccountId })
 		.from(emails)

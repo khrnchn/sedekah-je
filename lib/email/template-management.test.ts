@@ -353,3 +353,26 @@ void local(
 		loseUpdateResponse = false;
 	},
 );
+
+void local(
+	"release without a pending publish leaves the draft untouched",
+	async () => {
+		const draft = await saveTemplateDraft(
+			{ revision: 0 },
+			{ ...content, event: null },
+		);
+		draftIds.push(draft.id);
+		const count = posts;
+		await assert.rejects(
+			publishTemplate(draft, "release", actor),
+			/Tiada penerbitan/,
+		);
+		assert.equal(posts, count);
+		const [saved] = await db
+			.select()
+			.from(emailTemplateDrafts)
+			.where(eq(emailTemplateDrafts.id, draft.id));
+		assert.equal(saved.pendingCreation, null);
+		assert.equal(saved.templateId, null);
+	},
+);

@@ -150,14 +150,14 @@ export async function retryBankAccountApprovalEmail(
 		if (!Number.isSafeInteger(id) || id <= 0 || !token.success)
 			return { status: "error", message: "Rekod tidak sah." };
 		const result = await sendBankAccountApprovalEmail(id, {
-			status: "failed",
 			token: token.data,
 		});
 		revalidatePath("/admin/bank-accounts");
 		if (!result)
 			return {
 				status: "error",
-				message: "Hanya penghantaran yang disahkan gagal boleh dicuba semula.",
+				message:
+					"Hanya penghantaran yang gagal atau tidak disahkan boleh dicuba semula.",
 			};
 		return result.ok
 			? { status: "success" }

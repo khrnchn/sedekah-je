@@ -1,12 +1,10 @@
 "use server";
 
-import { count, eq } from "drizzle-orm";
+import { count, eq, sql } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { AdminAuthError, requireAdminSession } from "@/lib/auth-helpers";
-import { getAuthClient } from "./client";
-import { canRemoveAdminRole } from "./role-rules";
 
 export type UserRole = "user" | "admin";
 
@@ -30,35 +28,37 @@ function errorResult(error: unknown, action: string) {
 
 export async function setUserRole(userId: string, role: UserRole) {
 	try {
-		const { session } = await requireAdminSession();
-		const authClient = await getAuthClient();
-
-		if (role === "user") {
-			const [admins] = await db
-				.select({ count: count() })
-				.from(users)
-				.where(eq(users.role, "admin"));
-
-			if (!canRemoveAdminRole(admins?.count ?? 0, session.user.id, userId)) {
-				return {
-					success: false as const,
-					error:
-						"Cannot remove admin role from yourself as you are the last admin user",
-				};
+		await requireAdminSession();
+		const removesLastAdmin = await db.transaction(async (tx) => {
+			await tx.execute(
+				sql`select pg_advisory_xact_lock(hashtext('admin-role-changes'))`,
+			);
+			if (role === "user") {
+				const [target] = await tx
+					.select({ role: users.role })
+					.from(users)
+					.where(eq(users.id, userId));
+				if (target?.role === "admin") {
+					const [admins] = await tx
+						.select({ count: count() })
+						.from(users)
+						.where(eq(users.role, "admin"));
+					if ((admins?.count ?? 0) <= 1) return true;
+				}
 			}
-		}
-
-		const result = await authClient.admin.setRole({ userId, role });
-		if (result.error) throw result.error;
+			await tx.update(users).set({ role }).where(eq(users.id, userId));
+			return false;
+		});
+		if (removesLastAdmin)
+			return {
+				success: false as const,
+				error: "Cannot remove the last admin user",
+			};
 		revalidateUser(userId);
 		return { success: true as const };
 	} catch (error) {
 		return errorResult(error, "set user role");
 	}
-}
-
-export async function removeAdminRole(userId: string) {
-	return setUserRole(userId, "user");
 }
 
 export async function resetUserOnboardingTour(userId: string) {
