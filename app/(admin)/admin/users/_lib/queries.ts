@@ -1,160 +1,239 @@
 "use server";
 
-import type { User } from "better-auth";
-import { inArray } from "drizzle-orm";
-import { unstable_cache } from "next/cache";
-import { headers } from "next/headers";
+import {
+	and,
+	asc,
+	count,
+	desc,
+	eq,
+	ilike,
+	isNotNull,
+	or,
+	sql,
+} from "drizzle-orm";
 import { db } from "@/db";
-import { institutions } from "@/db/schema";
+import { institutions, users } from "@/db/schema";
 import { requireAdminSession } from "@/lib/auth-helpers";
-import { getAuthClientFromCookie } from "./client";
+import { normalizeUserListParams } from "./list-params";
 
-function normalizeParam(v: string | string[] | undefined): string {
-	if (v === undefined || v === null) return "";
-	if (Array.isArray(v)) return (v[0] ?? "").trim();
-	return String(v).trim();
+/** Escape %, _, and \ for safe use in SQL LIKE patterns (PostgreSQL default escape: \). */
+function escapeLike(term: string): string {
+	return term.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
 }
 
+export type UserContributionStats = {
+	total: number;
+	approved: number;
+	pending: number;
+	rejected: number;
+};
+
+export type UserListItem = {
+	id: string;
+	name: string | null;
+	email: string;
+	role: string;
+	createdAt: Date;
+	contributionStats: Pick<UserContributionStats, "total" | "pending">;
+};
+
+export type UserContribution = {
+	id: number;
+	name: string;
+	category: string;
+	status: "pending" | "approved" | "rejected";
+	createdAt: Date;
+};
+
+export type UserDetail = {
+	user: {
+		id: string;
+		name: string | null;
+		email: string;
+		role: string;
+		createdAt: Date;
+	};
+	contributionStats: UserContributionStats;
+	contributions: UserContribution[];
+	total: number;
+	page: number;
+	limit: number;
+};
+
+export const USER_DETAIL_PAGE_SIZE = 10;
+
+/**
+ * List accounts with only the fields and aggregate counts the directory shows.
+ * Search, role, sort, and pagination are applied across every matching account.
+ */
 export async function getUsers(searchParams: {
 	[key: string]: string | string[] | undefined;
 }) {
 	await requireAdminSession();
 
-	const headersList = await headers();
-	const cookie = headersList.get("cookie") ?? "";
-	const forwardedProto = headersList.get("x-forwarded-proto");
-	const forwardedHost = headersList.get("x-forwarded-host");
-	const host = headersList.get("host");
-	const baseHost = forwardedHost ?? host ?? "";
-	const baseURL = baseHost
-		? `${forwardedProto ?? (baseHost.includes("localhost") ? "http" : "https")}://${baseHost}`
-		: undefined;
-	const qNorm = normalizeParam(searchParams.q);
-	const pageNorm = String(Number(searchParams.page) || 1);
-	const limitNorm = String(Number(searchParams.limit) || 10);
-	const sortByNorm = normalizeParam(searchParams.sortBy);
-	const sortDirNorm = normalizeParam(searchParams.sortDirection);
+	const { q, role, sort, page, limit } = normalizeUserListParams(searchParams);
+	const offset = (page - 1) * limit;
 
-	return unstable_cache(
-		async () => {
-			const authClient = getAuthClientFromCookie(cookie, baseURL);
-			const pageNumber = Number(pageNorm) || 1;
-			const pageLimit = Number(limitNorm) || 10;
-			const offset = (pageNumber - 1) * pageLimit;
+	const contributionStats = db
+		.select({
+			contributorId: institutions.contributorId,
+			total: sql<number>`count(*)`.as("total"),
+			pending:
+				sql<number>`count(*) filter (where ${institutions.status} = 'pending')`.as(
+					"pending",
+				),
+		})
+		.from(institutions)
+		.where(isNotNull(institutions.contributorId))
+		.groupBy(institutions.contributorId)
+		.as("contribution_stats");
 
-			try {
-				const result = await authClient.admin.listUsers({
-					query: {
-						limit: pageLimit,
-						offset,
-						...(qNorm && {
-							searchValue: qNorm,
-							searchField: "email",
-							searchOperator: "contains",
-						}),
-						...(sortByNorm && { sortBy: sortByNorm }),
-						...(sortDirNorm && {
-							sortDirection: sortDirNorm as "asc" | "desc",
-						}),
-					},
-				});
+	const conditions = [];
+	if (q) {
+		const pattern = `%${escapeLike(q)}%`;
+		conditions.push(
+			or(ilike(users.name, pattern), ilike(users.email, pattern)),
+		);
+	}
+	if (role !== "all") {
+		conditions.push(eq(users.role, role));
+	}
+	const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-				if (result.error) {
-					throw result.error;
-				}
+	const orderBy =
+		sort === "oldest"
+			? [asc(users.createdAt), asc(users.id)]
+			: sort === "contributions"
+				? [
+						desc(sql<number>`coalesce(${contributionStats.total}, 0)`),
+						desc(users.createdAt),
+						desc(users.id),
+					]
+				: [desc(users.createdAt), desc(users.id)];
 
-				if (!result.data) {
-					throw new Error("No data returned from listUsers");
-				}
+	const [rows, countRows] = await Promise.all([
+		db
+			.select({
+				id: users.id,
+				name: users.name,
+				email: users.email,
+				role: users.role,
+				createdAt: users.createdAt,
+				total: sql<number>`coalesce(${contributionStats.total}, 0)`.mapWith(
+					Number,
+				),
+				pending: sql<number>`coalesce(${contributionStats.pending}, 0)`.mapWith(
+					Number,
+				),
+			})
+			.from(users)
+			.leftJoin(
+				contributionStats,
+				eq(users.id, contributionStats.contributorId),
+			)
+			.where(whereClause)
+			.orderBy(...orderBy)
+			.offset(offset)
+			.limit(limit),
+		db.select({ count: count() }).from(users).where(whereClause),
+	]);
 
-				const userIds = result.data.users.map((u: User) => u.id);
+	const data: UserListItem[] = rows.map((row) => ({
+		id: row.id,
+		name: row.name,
+		email: row.email,
+		role: row.role,
+		createdAt: row.createdAt,
+		contributionStats: { total: row.total, pending: row.pending },
+	}));
 
-				if (userIds.length === 0) {
-					return {
-						users: [],
-						total: result.data.total,
-						limit: pageLimit,
-						offset,
-					};
-				}
+	return {
+		users: data,
+		total: countRows[0]?.count ?? 0,
+		limit,
+		offset,
+	};
+}
 
-				const allContributions = await db
-					.select({
-						contributorId: institutions.contributorId,
-						id: institutions.id,
-						name: institutions.name,
-						status: institutions.status,
-						category: institutions.category,
-						createdAt: institutions.createdAt,
-					})
-					.from(institutions)
-					.where(inArray(institutions.contributorId, userIds));
+/**
+ * Fetch one account, its contribution totals, and one page of institution rows.
+ * Request-time reads keep status and contributor changes visible immediately.
+ */
+export async function getUserDetail(
+	userId: string,
+	contributionsPage = 1,
+): Promise<UserDetail | null> {
+	await requireAdminSession();
 
-				const contributionsByUser = allContributions.reduce(
-					(acc, contribution) => {
-						if (!contribution.contributorId) return acc;
-						if (!acc[contribution.contributorId]) {
-							acc[contribution.contributorId] = [];
-						}
-						acc[contribution.contributorId].push(contribution);
-						return acc;
-					},
-					{} as Record<string, (typeof allContributions)[0][]>,
-				);
+	const [user] = await db
+		.select({
+			id: users.id,
+			name: users.name,
+			email: users.email,
+			role: users.role,
+			createdAt: users.createdAt,
+		})
+		.from(users)
+		.where(eq(users.id, userId))
+		.limit(1);
 
-				// Enhance users with contribution data
-				const usersWithContributions = result.data.users.map((user: User) => {
-					const userContributions = contributionsByUser[user.id] || [];
-					userContributions.sort(
-						(a, b) =>
-							(b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0),
-					);
+	if (!user) return null;
 
-					const contributionStats = {
-						total: userContributions.length,
-						approved: userContributions.filter((i) => i.status === "approved")
-							.length,
-						pending: userContributions.filter((i) => i.status === "pending")
-							.length,
-						rejected: userContributions.filter((i) => i.status === "rejected")
-							.length,
-					};
+	const page =
+		Number.isFinite(contributionsPage) && contributionsPage > 0
+			? Math.floor(contributionsPage)
+			: 1;
+	const offset = (page - 1) * USER_DETAIL_PAGE_SIZE;
+	const contributionWhere = eq(institutions.contributorId, userId);
 
-					return {
-						...user,
-						createdAt: user.createdAt.toISOString(),
-						contributionStats,
-						institutions: userContributions.map((inst) => ({
-							id: inst.id,
-							name: inst.name,
-							status: inst.status as "pending" | "approved" | "rejected",
-							category: inst.category,
-							createdAt: inst.createdAt?.toISOString() ?? "",
-						})),
-					};
-				});
+	const [statsRows, contributions, totalRows] = await Promise.all([
+		db
+			.select({
+				total: sql<number>`count(*)`.mapWith(Number),
+				approved:
+					sql<number>`count(*) filter (where ${institutions.status} = 'approved')`.mapWith(
+						Number,
+					),
+				pending:
+					sql<number>`count(*) filter (where ${institutions.status} = 'pending')`.mapWith(
+						Number,
+					),
+				rejected:
+					sql<number>`count(*) filter (where ${institutions.status} = 'rejected')`.mapWith(
+						Number,
+					),
+			})
+			.from(institutions)
+			.where(contributionWhere),
+		db
+			.select({
+				id: institutions.id,
+				name: institutions.name,
+				category: institutions.category,
+				status: institutions.status,
+				createdAt: institutions.createdAt,
+			})
+			.from(institutions)
+			.where(contributionWhere)
+			.orderBy(desc(institutions.createdAt), desc(institutions.id))
+			.offset(offset)
+			.limit(USER_DETAIL_PAGE_SIZE),
+		db.select({ count: count() }).from(institutions).where(contributionWhere),
+	]);
 
-				return {
-					users: usersWithContributions,
-					total: result.data.total,
-					limit: pageLimit,
-					offset,
-				};
-			} catch (error) {
-				console.error("Failed to fetch users:", error);
-				// In a real app, you'd want to handle this error more gracefully
-				return {
-					users: [],
-					total: 0,
-					limit: pageLimit,
-					offset,
-				};
-			}
+	const stats = statsRows[0];
+
+	return {
+		user,
+		contributionStats: {
+			total: stats?.total ?? 0,
+			approved: stats?.approved ?? 0,
+			pending: stats?.pending ?? 0,
+			rejected: stats?.rejected ?? 0,
 		},
-		["users-list", qNorm, pageNorm, limitNorm, sortByNorm, sortDirNorm],
-		{
-			tags: ["users-data"],
-			revalidate: 60, // 1 minute
-		},
-	)();
+		contributions,
+		total: totalRows[0]?.count ?? 0,
+		page,
+		limit: USER_DETAIL_PAGE_SIZE,
+	};
 }

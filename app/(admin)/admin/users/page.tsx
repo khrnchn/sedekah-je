@@ -15,7 +15,7 @@ export default async function Page(props: {
 			<SidebarInset>
 				<AdminLayout
 					title="User Management"
-					description="Here you can manage all the users."
+					description="Search accounts, review their contributions, and manage access."
 					breadcrumbs={[
 						{ label: "Dashboard", href: "/admin/dashboard" },
 						{ label: "Users" },

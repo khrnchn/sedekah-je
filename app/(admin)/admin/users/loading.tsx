@@ -3,6 +3,8 @@ import { AppSidebar } from "@/components/layout/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 
+const columnWidths = ["w-40", "w-16", "w-24", "w-36"];
+
 export default function UsersLoading() {
 	return (
 		<SidebarProvider>
@@ -14,54 +16,38 @@ export default function UsersLoading() {
 						{ label: "Users" },
 					]}
 					title="User Management"
-					description="Here you can manage all the users."
+					description="Search accounts, review their contributions, and manage access."
 				>
-					{/* Table loading skeleton */}
 					<div className="space-y-4">
-						{/* Search and filter skeleton */}
-						<div className="flex items-center justify-between">
-							<Skeleton className="h-8 w-64" />
-							<div className="flex items-center gap-2">
-								<Skeleton className="h-8 w-36" />
-								<Skeleton className="h-8 w-36" />
-							</div>
+						<div className="flex flex-wrap items-center gap-2">
+							<Skeleton className="h-8 w-[150px] lg:w-[250px]" />
+							<Skeleton className="h-8 w-[140px]" />
+							<Skeleton className="h-8 w-[180px]" />
 						</div>
 
-						{/* Table skeleton */}
 						<div className="rounded-lg border">
-							{/* Table header */}
 							<div className="border-b p-4">
-								<div className="flex items-center justify-between">
-									<Skeleton className="h-4 w-8" />
-									<Skeleton className="h-4 w-32" /> {/* Name */}
-									<Skeleton className="h-4 w-40" /> {/* Email */}
-									<Skeleton className="h-4 w-16" /> {/* Role */}
-									<Skeleton className="h-4 w-32" /> {/* Contributions */}
-									<Skeleton className="h-4 w-24" /> {/* Created At */}
-									<Skeleton className="h-4 w-8" /> {/* Actions */}
+								<div className="flex items-center justify-between gap-4">
+									{columnWidths.map((width, index) => (
+										<Skeleton key={index} className={`h-4 ${width}`} />
+									))}
 								</div>
 							</div>
 
-							{/* Table rows */}
 							<div className="divide-y">
-								{Array.from({ length: 10 }).map((_, i) => (
+								{Array.from({ length: 10 }).map((_, rowIndex) => (
 									<div
-										key={i}
-										className="flex items-center justify-between p-4"
+										key={rowIndex}
+										className="flex items-center justify-between gap-4 p-4"
 									>
-										<Skeleton className="h-4 w-4" />
-										<Skeleton className="h-4 w-32" /> {/* Name */}
-										<Skeleton className="h-4 w-40" /> {/* Email */}
-										<Skeleton className="h-4 w-16" /> {/* Role */}
-										<Skeleton className="h-4 w-32" /> {/* Contributions */}
-										<Skeleton className="h-4 w-24" /> {/* Created At */}
-										<Skeleton className="h-4 w-8" /> {/* Actions */}
+										{columnWidths.map((width, columnIndex) => (
+											<Skeleton key={columnIndex} className={`h-4 ${width}`} />
+										))}
 									</div>
 								))}
 							</div>
 						</div>
 
-						{/* Pagination skeleton */}
 						<div className="flex items-center justify-between">
 							<Skeleton className="h-4 w-48" />
 							<div className="flex items-center gap-2">
