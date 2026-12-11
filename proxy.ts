@@ -1,6 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { eq } from "drizzle-orm";
 import { type NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 
@@ -29,6 +30,23 @@ export async function proxy(request: NextRequest) {
 		// Streaming loading boundaries would otherwise turn an unknown account into a 200.
 		const userDetailMatch = pathname.match(userDetailPath);
 		if (userDetailMatch) {
+			// Check access before the account lookup so roles cannot probe account ids.
+			const session = await auth.api.getSession({
+				headers: request.headers,
+			});
+			if (!session) {
+				return NextResponse.redirect(new URL("/", request.url));
+			}
+
+			const [requester] = await db
+				.select({ role: users.role, isActive: users.isActive })
+				.from(users)
+				.where(eq(users.id, session.user.id))
+				.limit(1);
+			if (!requester?.isActive || requester.role !== "admin") {
+				return NextResponse.redirect(new URL("/", request.url));
+			}
+
 			let userId: string;
 			try {
 				userId = decodeURIComponent(userDetailMatch[1]);
