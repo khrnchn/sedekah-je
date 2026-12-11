@@ -10,10 +10,19 @@ import {
 import { AdminLayout } from "@/components/layout/admin-layout";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { TableSkeleton } from "@/components/shared/table-skeleton";
+import { TableEmptyState } from "@/components/table-empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@/components/ui/table";
 import { db } from "@/db";
 import {
 	emailTemplateAssignments,
@@ -96,58 +105,74 @@ async function TemplateLibrary() {
 					<CardTitle>Event emails</CardTitle>
 				</CardHeader>
 				<CardContent>
-					<ul className="divide-y">
-						{assignments.map((item) => {
-							const template = templates.find(
-								(candidate) => candidate.id === item.templateId,
-							);
-							const draft = drafts.find(
-								(candidate) => candidate.templateId === item.templateId,
-							);
-							const hasChanges =
-								draft && draft.publishedRevision !== draft.revision;
-							return (
-								<li
-									key={item.event}
-									className="flex flex-wrap items-center justify-between gap-3 py-3 [overflow-wrap:anywhere] first:pt-0 last:pb-0"
-								>
-									<div className="grid min-w-0 gap-0.5">
-										<p className="font-medium">
-											{emailEventDetails[item.event].label}
-										</p>
-										<p className="text-sm text-muted-foreground">
-											{item.templateId
-												? (template?.name ?? item.templateId)
-												: "No template assigned"}
-											{" · "}
-											{item.subject}
-										</p>
-										{item.publishedAt && (
-											<p className="text-xs text-muted-foreground">
-												Published {formatDateTime(item.publishedAt)}
-											</p>
-										)}
-									</div>
-									<div className="flex items-center gap-2">
-										{hasChanges && <Badge variant="secondary">Draft</Badge>}
-										{item.templateId && (
-											<Button asChild variant="outline" size="sm">
-												<Link
-													href={
-														draft
-															? `${path}?draft=${draft.id}`
-															: `${path}?template=${encodeURIComponent(item.templateId)}`
-													}
-												>
-													Edit
-												</Link>
-											</Button>
-										)}
-									</div>
-								</li>
-							);
-						})}
-					</ul>
+					<div className="overflow-auto rounded-lg border">
+						<Table>
+							<TableHeader>
+								<TableRow>
+									<TableHead>Event</TableHead>
+									<TableHead>Template</TableHead>
+									<TableHead>Subject</TableHead>
+									<TableHead>Status</TableHead>
+									<TableHead>Published</TableHead>
+									<TableHead className="text-right">Action</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{assignments.map((item) => {
+									const template = templates.find(
+										(candidate) => candidate.id === item.templateId,
+									);
+									const draft = drafts.find(
+										(candidate) => candidate.templateId === item.templateId,
+									);
+									const hasChanges =
+										draft && draft.publishedRevision !== draft.revision;
+									return (
+										<TableRow key={item.event}>
+											<TableCell className="font-medium">
+												{emailEventDetails[item.event].label}
+											</TableCell>
+											<TableCell className="text-muted-foreground">
+												{item.templateId
+													? (template?.name ?? item.templateId)
+													: "Not assigned"}
+											</TableCell>
+											<TableCell className="max-w-[320px] truncate text-muted-foreground">
+												{item.subject}
+											</TableCell>
+											<TableCell>
+												{hasChanges ? (
+													<Badge variant="secondary">Draft</Badge>
+												) : item.templateId ? (
+													<Badge variant="outline">Live</Badge>
+												) : null}
+											</TableCell>
+											<TableCell className="whitespace-nowrap text-muted-foreground">
+												{item.publishedAt
+													? formatDateTime(item.publishedAt)
+													: "-"}
+											</TableCell>
+											<TableCell className="text-right">
+												{item.templateId && (
+													<Button asChild variant="outline" size="sm">
+														<Link
+															href={
+																draft
+																	? `${path}?draft=${draft.id}`
+																	: `${path}?template=${encodeURIComponent(item.templateId)}`
+															}
+														>
+															Edit
+														</Link>
+													</Button>
+												)}
+											</TableCell>
+										</TableRow>
+									);
+								})}
+							</TableBody>
+						</Table>
+					</div>
 				</CardContent>
 			</Card>
 			<Card>
@@ -158,49 +183,65 @@ async function TemplateLibrary() {
 					</Button>
 				</CardHeader>
 				<CardContent>
-					{!provider.error && !unassigned.length && (
-						<p className="text-sm text-muted-foreground">
-							Every MailerSend template is assigned to an event.
-						</p>
+					{!unassigned.length ? (
+						<TableEmptyState
+							title={
+								provider.error
+									? "Templates could not be loaded."
+									: "Every MailerSend template is assigned to an event."
+							}
+						/>
+					) : (
+						<div className="overflow-auto rounded-lg border">
+							<Table>
+								<TableHeader>
+									<TableRow>
+										<TableHead>Template</TableHead>
+										<TableHead>Subject</TableHead>
+										<TableHead>Status</TableHead>
+										<TableHead className="text-right">Action</TableHead>
+									</TableRow>
+								</TableHeader>
+								<TableBody>
+									{unassigned.map((template) => {
+										const draft = drafts.find(
+											(item) => item.templateId === template.id,
+										);
+										const hasChanges =
+											draft && draft.publishedRevision !== draft.revision;
+										return (
+											<TableRow key={template.id}>
+												<TableCell className="font-medium">
+													{template.name}
+												</TableCell>
+												<TableCell className="max-w-[320px] truncate text-muted-foreground">
+													{draft?.publishedSubject ?? "-"}
+												</TableCell>
+												<TableCell>
+													{hasChanges && (
+														<Badge variant="secondary">Draft</Badge>
+													)}
+												</TableCell>
+												<TableCell className="text-right">
+													<Button asChild variant="outline" size="sm">
+														<Link
+															href={
+																draft
+																	? `${path}?draft=${draft.id}`
+																	: `${path}?template=${encodeURIComponent(template.id)}`
+															}
+														>
+															Edit
+														</Link>
+													</Button>
+												</TableCell>
+											</TableRow>
+										);
+									})}
+								</TableBody>
+							</Table>
+						</div>
 					)}
-					<ul className="divide-y">
-						{unassigned.map((template) => {
-							const draft = drafts.find(
-								(item) => item.templateId === template.id,
-							);
-							const hasChanges =
-								draft && draft.publishedRevision !== draft.revision;
-							return (
-								<li
-									key={template.id}
-									className="flex flex-wrap items-center justify-between gap-2 py-3 [overflow-wrap:anywhere] first:pt-0 last:pb-0"
-								>
-									<div className="min-w-0">
-										<p className="font-medium">{template.name}</p>
-										{draft?.publishedSubject && (
-											<p className="text-sm text-muted-foreground">
-												{draft.publishedSubject}
-											</p>
-										)}
-									</div>
-									<div className="flex items-center gap-2">
-										{hasChanges && <Badge variant="secondary">Draft</Badge>}
-										<Button asChild variant="outline" size="sm">
-											<Link
-												href={
-													draft
-														? `${path}?draft=${draft.id}`
-														: `${path}?template=${encodeURIComponent(template.id)}`
-												}
-											>
-												Edit
-											</Link>
-										</Button>
-									</div>
-								</li>
-							);
-						})}
-					</ul>
 				</CardContent>
 			</Card>
 			{drafts.some(
