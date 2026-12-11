@@ -242,7 +242,7 @@ async function TemplateEditorPage({
 	let editor: TemplateEditorProps = {
 		origin: null,
 		revision: 0,
-		creating: false,
+		pendingPublish: null,
 		event: null,
 		name: "",
 		subject: "",
@@ -255,7 +255,11 @@ async function TemplateEditorPage({
 			templateId: draft.templateId ?? undefined,
 			origin: draft.origin,
 			revision: draft.revision,
-			creating: Boolean(draft.pendingCreation),
+			pendingPublish: draft.pendingUpdate
+				? "update"
+				: draft.pendingCreation
+					? "create"
+					: null,
 			event: draft.event,
 			name: draft.name,
 			subject: draft.subject,

@@ -13,7 +13,10 @@ import {
 } from "@/db/schema";
 import { env } from "@/env";
 import type { ApprovalSendResult } from "@/lib/email/approval-result";
-import { sendBankAccountApprovalEmail } from "@/lib/email/bank-account-approval";
+import {
+	drainPendingBankApprovalEmails,
+	sendBankAccountApprovalEmail,
+} from "@/lib/email/bank-account-approval";
 import { approvePendingBankAccount } from "@/lib/features/bank-account/review";
 
 const enabled = process.env.BANK_APPROVAL_LOCAL_TESTS === "true";
@@ -255,5 +258,33 @@ void local(
 		assert.equal(sends, 0);
 		assert.equal(await status(revoked.bank.id), "failed");
 		assert.equal(await status(missing.bank.id), "failed");
+	},
+);
+
+void local(
+	"queue drain recovers an approval committed before its after callback ran",
+	async () => {
+		const { bank, institution, approve } = await seed();
+		assert.equal((await approve())?.queued, true);
+		assert.equal(await status(bank.id), "pending");
+		const messageId = randomUUID();
+		messages.push(messageId);
+		let sends = 0;
+		const send = async ({
+			personalization,
+		}: {
+			personalization: Record<string, string>;
+		}): Promise<ApprovalSendResult> => {
+			if (!personalization.institutionLink.endsWith(institution.slug))
+				return failure;
+			sends++;
+			return { ok: true, messageId };
+		};
+		await Promise.all([
+			drainPendingBankApprovalEmails(send),
+			drainPendingBankApprovalEmails(send),
+		]);
+		assert.equal(await status(bank.id), "accepted");
+		assert.equal(sends, 1);
 	},
 );

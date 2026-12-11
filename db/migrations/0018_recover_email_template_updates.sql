@@ -1,0 +1,1 @@
+ALTER TABLE "email_template_drafts" ADD COLUMN "pending_update" jsonb;

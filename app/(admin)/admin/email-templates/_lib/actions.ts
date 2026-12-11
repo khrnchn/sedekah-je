@@ -49,6 +49,7 @@ const operationSchema = z.enum([
 	"publish",
 	"copy",
 	"reconcile",
+	"release",
 	"assign",
 ]);
 
@@ -57,7 +58,7 @@ export type EditorState = {
 	message?: string;
 	revision?: number;
 	origin?: "api" | "dashboard" | null;
-	creating?: boolean;
+	pendingPublish?: "create" | "update" | null;
 	templateId?: string | null;
 };
 
@@ -113,18 +114,21 @@ export async function editEmailTemplate(
 			);
 			revalidatePath(path);
 			const needsCopy = "needsCopy" in result && result.needsCopy;
+			const released = "releasedDraft" in result && result.releasedDraft;
 			return {
 				status: needsCopy ? "error" : "success",
-				message: needsCopy
-					? "Templat ini perlu diterbitkan sebagai salinan."
-					: result.assignmentChanged
-						? "Templat diterbitkan ke pustaka. Penetapan peristiwa telah berubah semasa penerbitan."
-						: operation.data === "assign"
-							? "Templat ditetapkan kepada peristiwa."
-							: "Templat diterbitkan.",
+				message: released
+					? "Tiada salinan ditemui di MailerSend. Draf boleh disunting semula."
+					: needsCopy
+						? "Templat ini perlu diterbitkan sebagai salinan."
+						: result.assignmentChanged
+							? "Templat diterbitkan ke pustaka. Penetapan peristiwa telah berubah semasa penerbitan."
+							: operation.data === "assign"
+								? "Templat ditetapkan kepada peristiwa."
+								: "Templat diterbitkan.",
 				revision: result.draft.revision,
 				origin: result.draft.origin,
-				creating: false,
+				pendingPublish: null,
 				templateId: result.draft.templateId,
 			};
 		}
@@ -136,6 +140,7 @@ export async function editEmailTemplate(
 				? await db
 						.select({
 							pendingCreation: emailTemplateDrafts.pendingCreation,
+							pendingUpdate: emailTemplateDrafts.pendingUpdate,
 							revision: emailTemplateDrafts.revision,
 						})
 						.from(emailTemplateDrafts)
@@ -149,9 +154,13 @@ export async function editEmailTemplate(
 				error instanceof TemplateProviderError
 					? error.message
 					: "Perubahan tidak dapat disahkan. Muat semula templat untuk menyemak status.",
-			creating:
+			pendingPublish:
 				parsed.success && draft?.revision === parsed.data.revision
-					? Boolean(draft?.pendingCreation)
+					? draft?.pendingUpdate
+						? "update"
+						: draft?.pendingCreation
+							? "create"
+							: null
 					: undefined,
 		};
 	}

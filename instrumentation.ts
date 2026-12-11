@@ -25,6 +25,31 @@ async function getPostHogServer(): Promise<PostHog | null> {
 	return posthogServer;
 }
 
+export async function register() {
+	if (
+		process.env.NEXT_RUNTIME !== "nodejs" ||
+		process.env.NODE_ENV !== "production" ||
+		process.env.NEXT_PHASE === "phase-production-build" ||
+		!process.env.MAILERSEND_API_KEY
+	)
+		return;
+	const { drainPendingBankApprovalEmails } =
+		await import("@/lib/email/bank-account-approval");
+	let running = false;
+	const timer = setInterval(async () => {
+		if (running) return;
+		running = true;
+		try {
+			await drainPendingBankApprovalEmails();
+		} catch {
+			console.error("[bank account email] Pending queue scan failed");
+		} finally {
+			running = false;
+		}
+	}, 30_000);
+	timer.unref();
+}
+
 // Next.js calls this when a Server Component, Route Handler, or Server Action throws.
 export async function onRequestError(
 	err: unknown,

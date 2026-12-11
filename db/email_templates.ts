@@ -32,6 +32,12 @@ export const emailTemplateDrafts = pgTable("email_template_drafts", {
 	publishedSubject: text("published_subject"),
 	publishedBy: text("published_by"),
 	publishedAt: timestamp("published_at", { withTimezone: true }),
+	pendingUpdate: jsonb("pending_update").$type<{
+		html: string | null;
+		text: string | null;
+		reconciling?: boolean;
+		expectedAssignment?: string;
+	}>(),
 	pendingCreation: jsonb("pending_creation").$type<{
 		marker: string;
 		templateId?: string;

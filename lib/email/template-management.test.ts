@@ -55,7 +55,9 @@ const provider = new Map([
 ]);
 const sends: Record<string, unknown>[] = [];
 let posts = 0;
-let postMode: "normal" | "quota" | "timeout" = "normal";
+let postMode: "normal" | "quota" | "timeout" | "before-create" = "normal";
+let loseUpdateResponse = false;
+let updates = 0;
 const realFetch = globalThis.fetch;
 
 before(() => {
@@ -80,6 +82,8 @@ before(() => {
 					{ message: "Template quota exceeded" },
 					{ status: 422 },
 				);
+			if (postMode === "before-create")
+				throw new DOMException("Timed out before write", "TimeoutError");
 			const assigned = `stub-${posts}`;
 			provider.set(assigned, { ...body, id: assigned, origin: "api" });
 			if (postMode === "timeout")
@@ -87,9 +91,12 @@ before(() => {
 			return Response.json({ data: { id: assigned } }, { status: 201 });
 		}
 		if (method === "PUT") {
+			updates++;
 			if (provider.get(id)?.origin !== "api")
 				return new Response(null, { status: 404 });
 			provider.set(id, { ...body, id, origin: "api" });
+			if (loseUpdateResponse)
+				throw new DOMException("Timed out after update", "TimeoutError");
 			return Response.json({ data: { id } });
 		}
 		if (id === "templates")
@@ -245,5 +252,104 @@ void local(
 			await resolveTemplateAssignment("bank_account_approved"),
 			defaultTemplateAssignment("bank_account_approved"),
 		);
+	},
+);
+
+void local(
+	"a timeout before creation can release the draft without retrying POST",
+	async () => {
+		const draft = await saveTemplateDraft(
+			{ revision: 0 },
+			{ ...content, event: null },
+		);
+		draftIds.push(draft.id);
+		postMode = "before-create";
+		await assert.rejects(
+			publishTemplate(draft, "publish", actor),
+			/Tiada respons/,
+		);
+		const count = posts;
+		await assert.rejects(
+			publishTemplate(draft, "reconcile", actor),
+			/Tiada salinan/,
+		);
+		const released = await publishTemplate(draft, "release", actor);
+		assert.equal(posts, count);
+		assert.equal(released.draft.pendingCreation, null);
+		const edited = await saveTemplateDraft(
+			{ id: draft.id, revision: released.draft.revision },
+			{
+				...content,
+				event: null,
+				name: "Recovered draft",
+			},
+		);
+		postMode = "normal";
+		const published = await publishTemplate(edited, "publish", actor);
+		assert.equal(posts, count + 1);
+		assert.equal(
+			provider.get(published.draft.templateId ?? "")?.name,
+			"Recovered draft",
+		);
+	},
+);
+
+void local(
+	"a lost update response preserves the previous subject and body until reconciliation",
+	async () => {
+		const source = {
+			id: "api-lost-response",
+			name: "Previous provider template",
+			html: "<p>Previous HTML</p>",
+			text: "Previous text",
+			origin: "api",
+		};
+		provider.set(source.id, source);
+		const saved = await saveTemplateDraft(
+			{ templateId: source.id, revision: 0 },
+			{
+				...content,
+				event: "institution_approved",
+				subject: "Previous subject",
+			},
+		);
+		draftIds.push(saved.id);
+		const { draft } = await publishTemplate(saved, "assign", actor);
+		const current = await resolveTemplateAssignment("institution_approved");
+		const edited = await saveTemplateDraft(
+			{ id: draft.id, revision: draft.revision },
+			{
+				...content,
+				event: "institution_approved",
+				subject: "A new subject",
+				html: "<strong>New body</strong>",
+				plainText: "New text",
+			},
+		);
+		loseUpdateResponse = true;
+		await assert.rejects(
+			publishTemplate(edited, "publish", actor),
+			/Tiada respons/,
+		);
+		assert.equal(provider.get(source.id)?.html, edited.html);
+		const send = () =>
+			sendEventTemplate({
+				event: "institution_approved",
+				recipientEmail: "test@example.test",
+				recipientName: "Example",
+				personalization: { institutionName: "Test mosque" },
+			});
+		assert.equal((await send()).ok, true);
+		assert.equal(sends.at(-1)?.subject, current.subject);
+		assert.equal(sends.at(-1)?.html, source.html);
+		assert.equal(sends.at(-1)?.text, source.text);
+		assert.equal(sends.at(-1)?.template_id, undefined);
+		const count = updates;
+		await publishTemplate(edited, "reconcile", actor);
+		assert.equal(updates, count);
+		assert.equal((await send()).ok, true);
+		assert.equal(sends.at(-1)?.subject, edited.subject);
+		assert.equal(sends.at(-1)?.template_id, source.id);
+		loseUpdateResponse = false;
 	},
 );

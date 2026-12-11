@@ -1,6 +1,9 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { emailTemplateAssignments } from "@/db/email_templates";
+import {
+	emailTemplateAssignments,
+	emailTemplateDrafts,
+} from "@/db/email_templates";
 import { env } from "@/env";
 import {
 	type EmailEvent,
@@ -32,4 +35,35 @@ export async function resolveTemplateAssignment(
 		.from(emailTemplateAssignments)
 		.where(eq(emailTemplateAssignments.event, event));
 	return assignment ?? defaultTemplateAssignment(event);
+}
+
+// Publishing takes the exclusive lock. Sends hold the shared lock until MailerSend replies.
+export type TemplateTransaction = Parameters<
+	Parameters<typeof db.transaction>[0]
+>[0];
+
+export function lockTemplatePublishing(
+	tx: TemplateTransaction,
+	mode: "publish" | "send",
+) {
+	return tx.execute(
+		mode === "publish"
+			? sql`select pg_advisory_xact_lock(680412, 1)`
+			: sql`select pg_advisory_xact_lock_shared(680412, 1)`,
+	);
+}
+
+export async function resolveTemplateDelivery(
+	event: EmailEvent,
+	tx: TemplateTransaction,
+) {
+	await lockTemplatePublishing(tx, "send");
+	const assignment = await resolveTemplateAssignment(event, tx);
+	const [draft] = assignment.templateId
+		? await tx
+				.select({ pendingUpdate: emailTemplateDrafts.pendingUpdate })
+				.from(emailTemplateDrafts)
+				.where(eq(emailTemplateDrafts.templateId, assignment.templateId))
+		: [];
+	return { ...assignment, fallback: draft?.pendingUpdate };
 }

@@ -24,7 +24,7 @@ export type TemplateEditorProps = {
 	templateId?: string;
 	origin: "api" | "dashboard" | null;
 	revision: number;
-	creating: boolean;
+	pendingPublish: "create" | "update" | null;
 	event: EmailEvent | null;
 	name: string;
 	subject: string;
@@ -51,7 +51,10 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 				...prev,
 				...result,
 				revision: result.revision ?? prev.revision,
-				creating: result.creating ?? prev.creating,
+				pendingPublish:
+					result.pendingPublish === undefined
+						? prev.pendingPublish
+						: result.pendingPublish,
 			};
 		},
 		{ status: "idle" },
@@ -62,7 +65,10 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 	);
 	const preview = showPreview ? previewTemplate(content, content.event) : null;
 	const revision = state.revision ?? initial.revision;
-	const creating = state.creating ?? initial.creating;
+	const pendingPublish =
+		state.pendingPublish === undefined
+			? initial.pendingPublish
+			: state.pendingPublish;
 	const origin = state.origin ?? initial.origin;
 	const templateId = state.templateId ?? initial.templateId;
 	const notice = showPreview
@@ -86,7 +92,7 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 						)}
 						<input type="hidden" name="revision" value={revision} />
 						<fieldset
-							disabled={pending || creating}
+							disabled={pending || Boolean(pendingPublish)}
 							className="grid min-w-0 gap-4"
 						>
 							<div className="grid gap-2">
@@ -182,7 +188,7 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 								/>
 							</div>
 						</fieldset>
-						{creating && (
+						{pendingPublish && (
 							<p className="text-sm text-muted-foreground">
 								Semak hasil penerbitan untuk meneruskan draf ini.
 							</p>
@@ -200,10 +206,22 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 							</p>
 						)}
 						<div className="flex flex-wrap gap-2">
-							{creating ? (
-								<Button name="operation" value="reconcile" disabled={pending}>
-									Semak status penerbitan
-								</Button>
+							{pendingPublish ? (
+								<>
+									<Button name="operation" value="reconcile" disabled={pending}>
+										Semak status penerbitan
+									</Button>
+									{pendingPublish === "create" && (
+										<Button
+											name="operation"
+											value="release"
+											variant="outline"
+											disabled={pending}
+										>
+											Bebaskan draf jika tiada salinan
+										</Button>
+									)}
+								</>
 							) : (
 								<>
 									<Button
@@ -265,8 +283,8 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 							title="Pratonton HTML e-mel"
 							sandbox=""
 							srcDoc={preview.html}
-							tabIndex={-1}
-							className="pointer-events-none h-96 w-full rounded-md border bg-white"
+							referrerPolicy="no-referrer"
+							className="h-96 w-full rounded-md border bg-white focus-visible:ring-2 focus-visible:ring-ring"
 						/>
 						<div className="grid gap-2">
 							<p className="text-sm font-medium">Teks biasa</p>

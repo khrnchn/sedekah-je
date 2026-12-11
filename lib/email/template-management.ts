@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
 	emailTemplateAssignments as assignments,
@@ -12,7 +12,11 @@ import {
 	TemplateProviderError,
 	updateProviderTemplate,
 } from "@/lib/email/mailersend-templates";
-import { defaultTemplateAssignment } from "@/lib/email/template-assignments";
+import {
+	defaultTemplateAssignment,
+	lockTemplatePublishing,
+	type TemplateTransaction,
+} from "@/lib/email/template-assignments";
 import {
 	emailEvents,
 	type EmailEvent,
@@ -20,20 +24,25 @@ import {
 } from "@/lib/email/template-content";
 
 type Draft = typeof drafts.$inferSelect;
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type Tx = TemplateTransaction;
 type DraftContent = Pick<
 	Draft,
 	"event" | "name" | "subject" | "html" | "plainText"
 >;
 type DraftReference = { id?: string; templateId?: string; revision: number };
 type SavedReference = { id: string; revision: number };
-export type PublishMode = "publish" | "copy" | "reconcile" | "assign";
+export type PublishMode =
+	| "publish"
+	| "copy"
+	| "reconcile"
+	| "release"
+	| "assign";
 
 export class TemplateEditError extends Error {}
 
 function serialized<T>(operation: (tx: Tx) => Promise<T>) {
 	return db.transaction(async (tx) => {
-		await tx.execute(sql`select pg_advisory_xact_lock(680412, 1)`);
+		await lockTemplatePublishing(tx, "publish");
 		return operation(tx);
 	});
 }
@@ -77,7 +86,7 @@ export async function saveTemplateDraft(
 	return serialized(async (tx) => {
 		const draft = await findDraft(tx, reference);
 		checkRevision(draft, reference);
-		if (draft?.pendingCreation)
+		if (draft?.pendingCreation || draft?.pendingUpdate)
 			throw new TemplateEditError(
 				"Semak hasil penerbitan sebelum mengubah draf.",
 			);
@@ -152,6 +161,7 @@ async function finishPublish(
 			templateId,
 			origin: "api",
 			pendingCreation: null,
+			pendingUpdate: null,
 			publishedSubject: draft.subject,
 			publishedBy: actor,
 			publishedAt: new Date(),
@@ -176,8 +186,22 @@ export async function publishTemplate(
 		const draft = await findDraft(tx, reference);
 		checkRevision(draft, reference);
 		if (!draft) throw new TemplateEditError("Simpan draf dahulu.");
-		if (draft.pendingCreation) {
+		if (draft.pendingUpdate) {
 			if (mode !== "reconcile")
+				throw new TemplateEditError(
+					"Semak hasil penerbitan di MailerSend dahulu.",
+				);
+			await tx
+				.update(drafts)
+				.set({
+					pendingUpdate: { ...draft.pendingUpdate, reconciling: true },
+				})
+				.where(eq(drafts.id, draft.id));
+			return { kind: "update", fresh: false } as const;
+		}
+
+		if (draft.pendingCreation) {
+			if (mode !== "reconcile" && mode !== "release")
 				throw new TemplateEditError(
 					"Semak hasil penerbitan di MailerSend dahulu.",
 				);
@@ -234,33 +258,25 @@ export async function publishTemplate(
 					continue;
 				validate({ ...draft, subject: current.subject }, current.event);
 			}
-			try {
-				await updateProviderTemplate(draft.templateId, {
-					name: draft.name,
-					html: draft.html,
-					text: draft.plainText,
-				});
-			} catch (error) {
-				if (
-					!(error instanceof TemplateProviderError) ||
-					error.status !== 404 ||
-					draft.origin === "api"
-				)
-					throw error;
-				await getProviderTemplate(draft.templateId);
-				const [saved] = await tx
-					.update(drafts)
-					.set({ origin: "dashboard", revision: draft.revision + 1 })
-					.where(eq(drafts.id, draft.id))
-					.returning();
-				return {
-					kind: "done",
-					draft: saved,
-					assignmentChanged: false,
-					needsCopy: true,
-				} as const;
-			}
-			return finishPublish(tx, draft, draft.templateId, actor);
+			const remote = await getProviderTemplate(draft.templateId);
+			if (!remote.html && !remote.text)
+				throw new TemplateEditError(
+					"Kandungan templat MailerSend tidak tersedia.",
+				);
+			// Keep the previous body available to sends before attempting the remote update.
+			await tx
+				.update(drafts)
+				.set({
+					pendingUpdate: {
+						html: remote.html ?? null,
+						text: remote.text ?? null,
+						expectedAssignment: assignmentVersion(
+							active.find((row) => row.event === draft.event),
+						),
+					},
+				})
+				.where(eq(drafts.id, draft.id));
+			return { kind: "update", fresh: true } as const;
 		}
 
 		if (
@@ -288,6 +304,72 @@ export async function publishTemplate(
 	});
 	if (prepared.kind === "done") return prepared;
 
+	if (prepared.kind === "update") {
+		const updated = await serialized(async (tx) => {
+			const draft = await findDraft(tx, reference);
+			checkRevision(draft, reference);
+			if (!draft?.templateId || !draft.pendingUpdate)
+				throw new TemplateEditError(
+					"Status penerbitan telah berubah. Muat semula templat.",
+				);
+			const desired = {
+				name: draft.name,
+				html: draft.html,
+				text: draft.plainText,
+			};
+			const remote = prepared.fresh
+				? null
+				: await getProviderTemplate(draft.templateId);
+			if (
+				remote?.name !== desired.name ||
+				remote.html !== desired.html ||
+				remote.text !== desired.text
+			) {
+				try {
+					await updateProviderTemplate(draft.templateId, desired);
+				} catch (error) {
+					if (
+						error instanceof TemplateProviderError &&
+						error.confirmedRejection &&
+						prepared.fresh &&
+						!draft.pendingUpdate.reconciling
+					) {
+						const needsCopy = error.status === 404 && draft.origin !== "api";
+						if (needsCopy) await getProviderTemplate(draft.templateId);
+						const [saved] = await tx
+							.update(drafts)
+							.set({
+								pendingUpdate: null,
+								origin: needsCopy ? "dashboard" : draft.origin,
+								revision: needsCopy ? draft.revision + 1 : draft.revision,
+							})
+							.where(eq(drafts.id, draft.id))
+							.returning();
+						if (needsCopy)
+							return {
+								draft: saved,
+								assignmentChanged: false,
+								needsCopy: true,
+							};
+					}
+					return { error };
+				}
+			}
+			const current = (await activeAssignments(tx)).find(
+				(row) => row.event === draft.event,
+			);
+			return finishPublish(
+				tx,
+				draft,
+				draft.templateId,
+				actor,
+				assignmentVersion(current) === draft.pendingUpdate.expectedAssignment,
+			);
+		});
+		if ("error" in updated) throw updated.error;
+		return updated;
+	}
+
 	const creation = await serialized(async (tx) => {
 		const draft = await findDraft(tx, reference);
 		const pending = draft?.pendingCreation;
@@ -296,7 +378,13 @@ export async function publishTemplate(
 				"Status penerbitan telah berubah. Muat semula templat.",
 			);
 		}
-		if (pending.templateId) return { templateId: pending.templateId };
+		if (pending.templateId) {
+			if (mode === "release")
+				throw new TemplateEditError(
+					"Salinan ditemui. Semak status penerbitan untuk meneruskannya.",
+				);
+			return { templateId: pending.templateId };
+		}
 		let templateId: string | undefined;
 		if (prepared.fresh) {
 			try {
@@ -325,10 +413,31 @@ export async function publishTemplate(
 			const matches = (await listProviderTemplates()).filter(
 				(item) => item.name === pending.marker,
 			);
+			if (!matches.length && mode === "release") {
+				const [saved] = await tx
+					.update(drafts)
+					.set({ pendingCreation: null, revision: draft.revision + 1 })
+					.where(eq(drafts.id, draft.id))
+					.returning();
+				return {
+					released: {
+						draft: saved,
+						assignmentChanged: false,
+						releasedDraft: true,
+					},
+				};
+			}
+			if (mode === "release" && matches.length)
+				throw new TemplateEditError(
+					"Salinan ditemui. Semak status penerbitan untuk meneruskannya.",
+				);
 			if (matches.length !== 1)
 				throw new TemplateEditError(
-					"Hasil penciptaan belum dapat disahkan. Semak pustaka MailerSend dan cuba semak status semula.",
+					matches.length
+						? "Lebih daripada satu salinan ditemui. Semak salinan di MailerSend."
+						: "Tiada salinan ditemui. Anda boleh membebaskan draf selepas menyemak pustaka MailerSend.",
 				);
+
 			templateId = matches[0].id;
 		}
 
@@ -339,6 +448,7 @@ export async function publishTemplate(
 			.where(eq(drafts.id, draft.id));
 		return { templateId };
 	});
+	if (creation.released) return creation.released;
 	if (!creation.templateId) throw creation.error;
 
 	return serialized(async (tx) => {

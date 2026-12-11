@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
 	approvalEmailEvents,
@@ -134,4 +134,24 @@ export async function sendBankAccountApprovalEmail(
 			.where(scope);
 	});
 	return result;
+}
+
+export async function drainPendingBankApprovalEmails(send = sendEventTemplate) {
+	const pending = await db
+		.select({ id: emails.bankAccountId })
+		.from(emails)
+		.where(eq(emails.status, "pending"))
+		.orderBy(asc(emails.bankAccountId))
+		.limit(10);
+	await Promise.all(
+		pending.map(async ({ id }) => {
+			try {
+				await sendBankAccountApprovalEmail(id, { status: "pending" }, send);
+			} catch {
+				console.error("[bank account email] Processing failed", {
+					bankAccountId: id,
+				});
+			}
+		}),
+	);
 }
