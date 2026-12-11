@@ -1,5 +1,6 @@
 import { Check, Pencil, X } from "lucide-react";
 import Link from "next/link";
+import { TableEmptyState } from "@/components/table-empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +22,7 @@ import { normalizeInstitutionCategory } from "@/lib/institution-categories";
 import type { QrReportRow } from "./_lib/queries";
 
 type Props = {
+	latestHref?: string;
 	reports: QrReportRow[];
 	status: QrReportStatus;
 };
@@ -54,17 +56,30 @@ function EditInstitutionButton({ report }: { report: QrReportRow }) {
 	);
 }
 
-export function ReportsTable({ reports, status }: Props) {
+export function ReportsTable({ reports, status, latestHref }: Props) {
 	if (reports.length === 0) {
 		return (
-			<div className="rounded-xl border border-dashed border-border p-10 text-center">
-				<p className="text-sm font-medium text-foreground">
-					{status === "open" ? "Tiada laporan terbuka." : "Tiada laporan."}
-				</p>
-				<p className="mt-1 text-sm text-muted-foreground">
-					Laporan yang dihantar melalui halaman institusi akan muncul di sini.
-				</p>
-			</div>
+			<TableEmptyState
+				title={
+					latestHref
+						? "Tiada laporan lebih lama."
+						: status === "open"
+							? "Tiada laporan terbuka."
+							: "Tiada laporan."
+				}
+				description={
+					latestHref
+						? undefined
+						: "Laporan yang dihantar melalui halaman institusi akan muncul di sini."
+				}
+				action={
+					latestHref && (
+						<Button asChild variant="outline" size="sm">
+							<Link href={latestHref}>Kembali ke terbaru</Link>
+						</Button>
+					)
+				}
+			/>
 		);
 	}
 

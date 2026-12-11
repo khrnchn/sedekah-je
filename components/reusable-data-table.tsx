@@ -23,10 +23,10 @@ import {
 	ChevronsLeftIcon,
 	ChevronsRightIcon,
 	ColumnsIcon,
-	InboxIcon,
 	SearchIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { TableEmptyState } from "@/components/table-empty-state";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -64,6 +64,10 @@ interface DataTableProps<TData, TValue> {
 	enablePagination?: boolean;
 	pageSize?: number;
 	emptyStateMessage?: string;
+	noMatchesMessage?: string;
+	clearFiltersLabel?: string;
+	hasActiveFilters?: boolean;
+	onClearFilters?: () => void;
 	enableRowSelection?: boolean;
 	onSelectionChange?: (selectedRows: TData[]) => void;
 	leftToolbarContent?: React.ReactNode;
@@ -88,6 +92,10 @@ export function ReusableDataTable<TData, TValue>({
 	enablePagination = true,
 	pageSize = 10,
 	emptyStateMessage = "No results found.",
+	noMatchesMessage = "No results match your filters.",
+	clearFiltersLabel = "Clear filters",
+	hasActiveFilters = false,
+	onClearFilters,
 	enableRowSelection = false,
 	onSelectionChange,
 	leftToolbarContent,
@@ -99,6 +107,7 @@ export function ReusableDataTable<TData, TValue>({
 	onPaginationChange,
 	initialSorting = [],
 }: DataTableProps<TData, TValue>) {
+	const searchInput = useRef<HTMLInputElement>(null);
 	const [sorting, setSorting] = useState<SortingState>(initialSorting);
 	const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 	const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
@@ -154,6 +163,24 @@ export function ReusableDataTable<TData, TValue>({
 	}, [rowSelection]);
 	// oxlint-enable react/exhaustive-deps
 
+	const rows = table.getRowModel().rows;
+	const isEmpty = !isLoading && rows.length === 0;
+	const isEmptyServerPage = isEmpty && (pageCount ?? 0) > 0;
+	const hasFilters =
+		hasActiveFilters ||
+		columnFilters.length > 0 ||
+		!!controlledSearchValue?.trim();
+
+	function clearFilters() {
+		table.resetColumnFilters();
+		if (onClearFilters) {
+			onClearFilters();
+		} else {
+			onSearchChange?.("");
+		}
+		searchInput.current?.focus();
+	}
+
 	return (
 		<div className="space-y-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
@@ -161,6 +188,7 @@ export function ReusableDataTable<TData, TValue>({
 					{searchKey && (
 						<div className="w-[150px] lg:w-[250px]">
 							<Input
+								ref={searchInput}
 								placeholder={searchPlaceholder}
 								aria-label={searchPlaceholder}
 								startIcon={SearchIcon}
@@ -219,67 +247,92 @@ export function ReusableDataTable<TData, TValue>({
 					)}
 				</div>
 			</div>
-			<div className="overflow-auto rounded-lg border">
-				<Table>
-					<TableHeader>
-						{table.getHeaderGroups().map((headerGroup) => (
-							<TableRow key={headerGroup.id}>
-								{headerGroup.headers.map((header) => {
-									return (
-										<TableHead key={header.id} colSpan={header.colSpan}>
-											{header.isPlaceholder
-												? null
-												: flexRender(
-														header.column.columnDef.header,
-														header.getContext(),
+			{isEmpty ? (
+				<TableEmptyState
+					title={
+						isEmptyServerPage
+							? "No results on this page."
+							: hasFilters
+								? noMatchesMessage
+								: emptyStateMessage
+					}
+					action={
+						isEmptyServerPage ? (
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={() => {
+									table.setPageIndex(0);
+									searchInput.current?.focus();
+								}}
+							>
+								Back to first page
+							</Button>
+						) : hasFilters ? (
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={clearFilters}
+							>
+								{clearFiltersLabel}
+							</Button>
+						) : null
+					}
+				/>
+			) : (
+				<div className="overflow-auto rounded-lg border">
+					<Table>
+						<TableHeader>
+							{table.getHeaderGroups().map((headerGroup) => (
+								<TableRow key={headerGroup.id}>
+									{headerGroup.headers.map((header) => {
+										return (
+											<TableHead key={header.id} colSpan={header.colSpan}>
+												{header.isPlaceholder
+													? null
+													: flexRender(
+															header.column.columnDef.header,
+															header.getContext(),
+														)}
+											</TableHead>
+										);
+									})}
+								</TableRow>
+							))}
+						</TableHeader>
+						<TableBody>
+							{isLoading
+								? Array.from({ length: loadingRowCount }).map((_, index) => (
+										<TableRow key={`loading-${index}`}>
+											{columns.map((_, colIndex) => (
+												<TableCell key={`loading-cell-${colIndex}`}>
+													<Skeleton className="h-4 w-full" />
+												</TableCell>
+											))}
+										</TableRow>
+									))
+								: rows.map((row) => (
+										<TableRow
+											key={row.id}
+											data-state={row.getIsSelected() && "selected"}
+										>
+											{row.getVisibleCells().map((cell) => (
+												<TableCell key={cell.id}>
+													{flexRender(
+														cell.column.columnDef.cell,
+														cell.getContext(),
 													)}
-										</TableHead>
-									);
-								})}
-							</TableRow>
-						))}
-					</TableHeader>
-					<TableBody>
-						{isLoading ? (
-							Array.from({ length: loadingRowCount }).map((_, index) => (
-								<TableRow key={`loading-${index}`}>
-									{columns.map((_, colIndex) => (
-										<TableCell key={`loading-cell-${colIndex}`}>
-											<Skeleton className="h-4 w-full" />
-										</TableCell>
+												</TableCell>
+											))}
+										</TableRow>
 									))}
-								</TableRow>
-							))
-						) : table.getRowModel().rows?.length ? (
-							table.getRowModel().rows.map((row) => (
-								<TableRow
-									key={row.id}
-									data-state={row.getIsSelected() && "selected"}
-								>
-									{row.getVisibleCells().map((cell) => (
-										<TableCell key={cell.id}>
-											{flexRender(
-												cell.column.columnDef.cell,
-												cell.getContext(),
-											)}
-										</TableCell>
-									))}
-								</TableRow>
-							))
-						) : (
-							<TableRow className="hover:bg-transparent">
-								<TableCell colSpan={columns.length} className="h-40">
-									<div className="flex flex-col items-center justify-center gap-3 text-muted-foreground">
-										<InboxIcon className="h-8 w-8 opacity-40" />
-										<p className="text-sm">{emptyStateMessage}</p>
-									</div>
-								</TableCell>
-							</TableRow>
-						)}
-					</TableBody>
-				</Table>
-			</div>
-			{enablePagination && (
+						</TableBody>
+					</Table>
+				</div>
+			)}
+			{enablePagination && !isEmpty && (
 				<div className="flex items-center justify-between px-2">
 					<div className="flex-1 text-sm text-muted-foreground">
 						{enableRowSelection

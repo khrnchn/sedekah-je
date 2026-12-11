@@ -4,6 +4,7 @@ import { Check, Loader2, Pencil, X } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { toast } from "sonner";
+import { TableEmptyState } from "@/components/table-empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,6 +45,7 @@ import { normalizeInstitutionCategory } from "@/lib/institution-categories";
 import type { BankAccountRow } from "./_lib/queries";
 
 type Props = {
+	latestHref?: string;
 	accounts: BankAccountRow[];
 	status: "pending" | "approved" | "rejected";
 };
@@ -392,18 +394,30 @@ function RejectApprovedDialog({ row }: { row: BankAccountRow }) {
 	);
 }
 
-export function BankAccountsTable({ accounts, status }: Props) {
+export function BankAccountsTable({ accounts, status, latestHref }: Props) {
 	if (accounts.length === 0) {
 		return (
-			<div className="rounded-xl border border-dashed border-border p-10 text-center">
-				<p className="text-sm font-medium text-foreground">
-					{status === "pending" ? "Tiada akaun menunggu." : "Tiada rekod."}
-				</p>
-				<p className="mt-1 text-sm text-muted-foreground">
-					Maklumat akaun bank yang dihantar melalui halaman institusi akan
-					muncul di sini.
-				</p>
-			</div>
+			<TableEmptyState
+				title={
+					latestHref
+						? "Tiada rekod lebih lama."
+						: status === "pending"
+							? "Tiada akaun menunggu."
+							: "Tiada rekod."
+				}
+				description={
+					latestHref
+						? undefined
+						: "Maklumat akaun bank yang dihantar melalui halaman institusi akan muncul di sini."
+				}
+				action={
+					latestHref && (
+						<Button asChild variant="outline" size="sm">
+							<Link href={latestHref}>Kembali ke terbaru</Link>
+						</Button>
+					)
+				}
+			/>
 		);
 	}
 

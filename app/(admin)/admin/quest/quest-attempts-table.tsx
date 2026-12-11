@@ -4,6 +4,7 @@ import { Check, Loader2, X } from "lucide-react";
 import Link from "next/link";
 import { useActionState } from "react";
 import { toast } from "sonner";
+import { TableEmptyState } from "@/components/table-empty-state";
 import { Button } from "@/components/ui/button";
 import {
 	Table,
@@ -21,15 +22,10 @@ import type { QuestAttemptRow as QuestAttempt } from "./_lib/queries";
 export function QuestAttemptsTable({ attempts }: { attempts: QuestAttempt[] }) {
 	if (attempts.length === 0) {
 		return (
-			<div className="rounded-xl border border-dashed border-border p-10 text-center">
-				<p className="text-sm font-medium text-foreground">
-					No quest attempts to review.
-				</p>
-				<p className="mt-1 text-sm text-muted-foreground">
-					When a hunter matches a mosque to an existing sedekah.je listing, it
-					appears here for review.
-				</p>
-			</div>
+			<TableEmptyState
+				title="No quest attempts to review."
+				description="When a hunter matches a mosque to an existing sedekah.je listing, it appears here for review."
+			/>
 		);
 	}
 

@@ -125,7 +125,13 @@ export default function RejectedInstitutionsTable({
 				data={filteredData}
 				searchKey="name"
 				searchPlaceholder="Search institutions..."
-				emptyStateMessage="No rejected institutions found."
+				emptyStateMessage="No rejected institutions."
+				hasActiveFilters={category !== ALL || state !== ALL || reason !== ALL}
+				onClearFilters={() => {
+					setCategory(ALL);
+					setState(ALL);
+					setReason(ALL);
+				}}
 				leftToolbarContent={filterControls}
 			/>
 		</>
