@@ -67,7 +67,7 @@ const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 			? { padding: "4.5%", paddingBottom: 0 }
 			: {
 					width: size,
-					height: Math.round(size * 1.15),
+					minHeight: Math.round(size * 1.15),
 					padding: Math.round(size * 0.045),
 					paddingBottom: 0,
 				}),
@@ -76,8 +76,8 @@ const QrCodeDisplay = forwardRef<HTMLButtonElement, Props>((props, ref) => {
 	};
 
 	const frameClassName = cn(
-		"relative flex flex-col items-center justify-between overflow-hidden rounded-xl [container-type:inline-size]",
-		fluid && "aspect-[6/7] w-full",
+		"relative flex max-w-full flex-col items-center justify-between overflow-hidden rounded-xl [container-type:inline-size]",
+		fluid && "w-full",
 		className,
 		isDuitNow && "rounded-bl-none",
 	);

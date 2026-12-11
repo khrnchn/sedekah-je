@@ -76,7 +76,7 @@ export default function QrPanel({
 			<CardContent className="flex flex-col items-center gap-4 p-5 pt-0">
 				{qrContent ? (
 					<>
-						<div className="flex justify-center">
+						<div className="flex w-full justify-center">
 							<QrCodeDisplay
 								qrContent={qrContent}
 								supportedPayment={supportedPayment ?? []}
