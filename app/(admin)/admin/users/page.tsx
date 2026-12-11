@@ -1,9 +1,9 @@
 import { Suspense } from "react";
+import AsyncUsersData from "@/app/(admin)/admin/users/async-users-data";
 import { AdminLayout } from "@/components/layout/admin-layout";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { TableSkeleton } from "@/components/shared/table-skeleton";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import AsyncUsersData from "./async-users-data";
 
 export default async function Page(props: {
 	searchParams: Promise<{ [key: string]: string | string[] | undefined }>;

@@ -1,5 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import AccountActions from "@/app/(admin)/admin/users/[id]/account-actions";
+import {
+	buildUserDetailHref,
+	buildUserListHref,
+	normalizeUserListParams,
+} from "@/app/(admin)/admin/users/_lib/list-params";
+import {
+	getUserDetail,
+	type UserContribution,
+} from "@/app/(admin)/admin/users/_lib/queries";
 import { AdminLayout } from "@/components/layout/admin-layout";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { TableEmptyState } from "@/components/table-empty-state";
@@ -22,13 +32,7 @@ import {
 	TableRow,
 } from "@/components/ui/table";
 import { formatDateOnly } from "@/lib/date-utils";
-import {
-	buildUserDetailHref,
-	buildUserListHref,
-	normalizeUserListParams,
-} from "../_lib/list-params";
-import { getUserDetail, type UserContribution } from "../_lib/queries";
-import AccountActions from "./account-actions";
+import { INSTITUTION_STATUSES } from "@/lib/institution-constants";
 
 interface Props {
 	params: Promise<{ id: string }>;
@@ -36,8 +40,8 @@ interface Props {
 }
 
 function statusVariant(status: UserContribution["status"]) {
-	if (status === "approved") return "default" as const;
-	if (status === "pending") return "secondary" as const;
+	if (status === INSTITUTION_STATUSES.APPROVED) return "default" as const;
+	if (status === INSTITUTION_STATUSES.PENDING) return "secondary" as const;
 	return "destructive" as const;
 }
 
@@ -197,7 +201,8 @@ export default async function UserDetailPage(props: Props) {
 															<Badge
 																variant={statusVariant(institution.status)}
 																className={`capitalize ${
-																	institution.status === "approved"
+																	institution.status ===
+																	INSTITUTION_STATUSES.APPROVED
 																		? "bg-green-600 hover:bg-green-600"
 																		: ""
 																}`}

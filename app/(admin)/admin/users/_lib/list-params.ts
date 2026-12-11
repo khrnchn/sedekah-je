@@ -71,6 +71,16 @@ export function userListSearchParams(params: UserListParams): URLSearchParams {
 	return search;
 }
 
+export function clampPage(
+	page: number,
+	total: number,
+	pageSize: number,
+): number {
+	const pageCount = Math.max(1, Math.ceil(total / pageSize));
+	if (!Number.isFinite(page) || page < 1) return 1;
+	return Math.min(Math.floor(page), pageCount);
+}
+
 export function buildUserListHref(
 	params: UserListParams,
 	pathname = "/admin/users",

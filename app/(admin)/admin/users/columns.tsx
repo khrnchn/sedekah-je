@@ -2,9 +2,12 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
+import {
+	buildUserDetailHref,
+	type UserListParams,
+} from "@/app/(admin)/admin/users/_lib/list-params";
 import { Badge } from "@/components/ui/badge";
 import { formatDateOnly } from "@/lib/date-utils";
-import { buildUserDetailHref, type UserListParams } from "./_lib/list-params";
 
 export type User = {
 	id: string;

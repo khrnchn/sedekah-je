@@ -1,5 +1,3 @@
-"use server";
-
 import {
 	and,
 	asc,
@@ -14,7 +12,8 @@ import {
 import { db } from "@/db";
 import { institutions, users } from "@/db/schema";
 import { requireAdminSession } from "@/lib/auth-helpers";
-import { normalizeUserListParams } from "./list-params";
+import { INSTITUTION_STATUSES } from "@/lib/institution-constants";
+import { clampPage, normalizeUserListParams } from "./list-params";
 
 /** Escape %, _, and \ for safe use in SQL LIKE patterns (PostgreSQL default escape: \). */
 function escapeLike(term: string): string {
@@ -79,7 +78,7 @@ export async function getUsers(searchParams: {
 			contributorId: institutions.contributorId,
 			total: sql<number>`count(*)`.as("total"),
 			pending:
-				sql<number>`count(*) filter (where ${institutions.status} = 'pending')`.as(
+				sql<number>`count(*) filter (where ${institutions.status} = ${INSTITUTION_STATUSES.PENDING})`.as(
 					"pending",
 				),
 		})
@@ -179,47 +178,47 @@ export async function getUserDetail(
 
 	if (!user) return null;
 
-	const page =
-		Number.isFinite(contributionsPage) && contributionsPage > 0
-			? Math.floor(contributionsPage)
-			: 1;
-	const offset = (page - 1) * USER_DETAIL_PAGE_SIZE;
 	const contributionWhere = eq(institutions.contributorId, userId);
 
-	const [statsRows, contributions, totalRows] = await Promise.all([
+	const [statsRows, totalRows] = await Promise.all([
 		db
 			.select({
 				total: sql<number>`count(*)`.mapWith(Number),
 				approved:
-					sql<number>`count(*) filter (where ${institutions.status} = 'approved')`.mapWith(
+					sql<number>`count(*) filter (where ${institutions.status} = ${INSTITUTION_STATUSES.APPROVED})`.mapWith(
 						Number,
 					),
 				pending:
-					sql<number>`count(*) filter (where ${institutions.status} = 'pending')`.mapWith(
+					sql<number>`count(*) filter (where ${institutions.status} = ${INSTITUTION_STATUSES.PENDING})`.mapWith(
 						Number,
 					),
 				rejected:
-					sql<number>`count(*) filter (where ${institutions.status} = 'rejected')`.mapWith(
+					sql<number>`count(*) filter (where ${institutions.status} = ${INSTITUTION_STATUSES.REJECTED})`.mapWith(
 						Number,
 					),
 			})
 			.from(institutions)
 			.where(contributionWhere),
-		db
-			.select({
-				id: institutions.id,
-				name: institutions.name,
-				category: institutions.category,
-				status: institutions.status,
-				createdAt: institutions.createdAt,
-			})
-			.from(institutions)
-			.where(contributionWhere)
-			.orderBy(desc(institutions.createdAt), desc(institutions.id))
-			.offset(offset)
-			.limit(USER_DETAIL_PAGE_SIZE),
 		db.select({ count: count() }).from(institutions).where(contributionWhere),
 	]);
+
+	const total = totalRows[0]?.count ?? 0;
+	const page = clampPage(contributionsPage, total, USER_DETAIL_PAGE_SIZE);
+	const offset = (page - 1) * USER_DETAIL_PAGE_SIZE;
+
+	const contributions = await db
+		.select({
+			id: institutions.id,
+			name: institutions.name,
+			category: institutions.category,
+			status: institutions.status,
+			createdAt: institutions.createdAt,
+		})
+		.from(institutions)
+		.where(contributionWhere)
+		.orderBy(desc(institutions.createdAt), desc(institutions.id))
+		.offset(offset)
+		.limit(USER_DETAIL_PAGE_SIZE);
 
 	const stats = statsRows[0];
 
@@ -232,7 +231,7 @@ export async function getUserDetail(
 			rejected: stats?.rejected ?? 0,
 		},
 		contributions,
-		total: totalRows[0]?.count ?? 0,
+		total,
 		page,
 		limit: USER_DETAIL_PAGE_SIZE,
 	};

@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button";
 
 export default function UsersError({
 	error,
-	reset,
+	retry,
 }: {
 	error: Error & { digest?: string };
-	reset: () => void;
+	retry: () => void;
 }) {
 	useEffect(() => {
 		posthog.captureException(error);
@@ -26,7 +26,7 @@ export default function UsersError({
 					There was an error loading the users data. Please try again.
 				</p>
 			</div>
-			<Button onClick={reset} variant="outline">
+			<Button onClick={retry} variant="outline">
 				Try again
 			</Button>
 		</div>

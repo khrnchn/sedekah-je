@@ -10,6 +10,14 @@ import {
 	useState,
 	useTransition,
 } from "react";
+import {
+	normalizeUserListParams,
+	type UserListParams,
+	type UserRoleFilter,
+	type UserSort,
+	userListSearchParams,
+} from "@/app/(admin)/admin/users/_lib/list-params";
+import { createColumns, type User } from "@/app/(admin)/admin/users/columns";
 import { ReusableDataTable } from "@/components/reusable-data-table";
 import {
 	Select,
@@ -18,15 +26,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import {
-	normalizeUserListParams,
-	type UserListParams,
-	type UserRoleFilter,
-	type UserSort,
-	userListSearchParams,
-} from "./_lib/list-params";
-import type { User } from "./columns";
-import { createColumns } from "./columns";
 
 type UsersData = {
 	users: User[];
@@ -140,10 +139,12 @@ export function UsersTable({ data }: { data: UsersData }) {
 			};
 			const next = typeof updater === "function" ? updater(current) : updater;
 			const pageSizeChanged = next.pageSize !== current.pageSize;
+			const trimmedDraft = draft.trim();
+			const searchChanged = trimmedDraft !== listParamsRef.current.q;
 			updateList({
 				...listParamsRef.current,
-				q: draft.trim(),
-				page: pageSizeChanged ? 1 : next.pageIndex + 1,
+				q: trimmedDraft,
+				page: pageSizeChanged || searchChanged ? 1 : next.pageIndex + 1,
 				limit: next.pageSize,
 			});
 		},

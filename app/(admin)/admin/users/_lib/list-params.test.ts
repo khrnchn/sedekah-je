@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
 	buildUserDetailHref,
 	buildUserListHref,
+	clampPage,
 	DEFAULT_USER_LIST_PARAMS,
 	normalizeUserListParams,
 } from "@/app/(admin)/admin/users/_lib/list-params";
@@ -74,5 +75,21 @@ test("detail href defaults to the first contributions page", () => {
 	assert.equal(
 		buildUserDetailHref("abc", DEFAULT_USER_LIST_PARAMS),
 		"/admin/users/abc",
+	);
+});
+
+test("clamps contribution pages to the available range", () => {
+	assert.equal(clampPage(1, 25, 10), 1);
+	assert.equal(clampPage(3, 25, 10), 3);
+	assert.equal(clampPage(9, 25, 10), 3);
+	assert.equal(clampPage(0, 25, 10), 1);
+	assert.equal(clampPage(2, 0, 10), 1);
+});
+
+test("keeps the first page out of the detail href query", () => {
+	const params = normalizeUserListParams({ q: "fatimah" });
+	assert.equal(
+		buildUserDetailHref("abc", params, 1),
+		"/admin/users/abc?q=fatimah",
 	);
 });

@@ -2,6 +2,28 @@ import posthog from "posthog-js";
 
 const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim();
 
+const urlPropertyKeys = [
+	"$current_url",
+	"$pathname",
+	"$referrer",
+	"$session_entry_url",
+] as const;
+
+function scrubUrl(value: string): string {
+	const absolute = /^https?:\/\//i.test(value);
+	const url = new URL(value, "http://localhost");
+	url.search = "";
+	url.hash = "";
+	url.pathname = url.pathname
+		.replace(/^\/admin\/users\/[^/]+/, "/admin/users/:id")
+		.replace(
+			/^\/admin\/institutions\/[^/]+\/[^/]+/,
+			"/admin/institutions/:status/:id",
+		);
+	return absolute ? url.toString() : url.pathname;
+}
+
+// Keep search terms, account ids, and campaign params out of captured URLs.
 // PostHog only records explicit product events and errors. Traffic comes from
 // Cloudflare Web Analytics, and memory persistence keeps PostHog cookieless.
 if (token) {
@@ -21,5 +43,14 @@ if (token) {
 		disable_session_recording: true,
 		disable_surveys: true,
 		capture_exceptions: true,
+		before_send: (event) => {
+			for (const key of urlPropertyKeys) {
+				const value = event.properties?.[key];
+				if (typeof value === "string") {
+					event.properties[key] = scrubUrl(value);
+				}
+			}
+			return event;
+		},
 	});
 }
