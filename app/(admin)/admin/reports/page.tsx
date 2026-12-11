@@ -69,8 +69,14 @@ export default async function ReportsPage(props: {
 								</Button>
 							))}
 						</div>
-						<ReportsTable reports={reports} status={status} />
-						{(before || olderHref) && (
+						<ReportsTable
+							reports={reports}
+							status={status}
+							latestHref={
+								before ? `/admin/reports?status=${status}` : undefined
+							}
+						/>
+						{reports.length > 0 && (before || olderHref) && (
 							<div className="flex flex-wrap items-center justify-center gap-2">
 								{before && (
 									<Button asChild variant="outline" size="sm">

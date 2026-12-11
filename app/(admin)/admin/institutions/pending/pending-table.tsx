@@ -179,6 +179,21 @@ export default function PendingInstitutionsTable({
 		setParam(INCLUDE_AUTOMATED_QUERY, hide ? null : "true");
 	};
 
+	const hasHiddenImports = hideAutomated && automatedCount > 0;
+
+	function clearFilters() {
+		const params = new URLSearchParams(searchParams.toString());
+		params.delete(CATEGORY_QUERY);
+		params.delete(STATE_QUERY);
+		params.delete(READINESS_QUERY);
+		if (hasHiddenImports) params.set(INCLUDE_AUTOMATED_QUERY, "true");
+		const query = params.toString();
+		router.replace(query ? `${pathname}?${query}` : pathname, {
+			scroll: false,
+		});
+		setSelectedIds([]);
+	}
+
 	const doBulk = async (action: "approve" | "reject", notes: string) => {
 		try {
 			if (selectedIds.length > 100) {
@@ -320,6 +335,13 @@ export default function PendingInstitutionsTable({
 				searchKey="name"
 				searchPlaceholder="Search institutions..."
 				emptyStateMessage="All caught up! No pending institutions."
+				hasActiveFilters={
+					category !== ALL ||
+					state !== ALL ||
+					readiness !== ALL ||
+					hasHiddenImports
+				}
+				onClearFilters={clearFilters}
 				enableRowSelection
 				onSelectionChange={(rows: PendingInstitutionRow[]) =>
 					setSelectedIds(rows.map((r) => r.id))

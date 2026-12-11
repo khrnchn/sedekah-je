@@ -73,8 +73,14 @@ export default async function BankAccountsPage(props: {
 								</Button>
 							))}
 						</div>
-						<BankAccountsTable accounts={accounts} status={status} />
-						{(before || olderHref) && (
+						<BankAccountsTable
+							accounts={accounts}
+							status={status}
+							latestHref={
+								before ? `/admin/bank-accounts?status=${status}` : undefined
+							}
+						/>
+						{accounts.length > 0 && (before || olderHref) && (
 							<div className="flex flex-wrap items-center justify-center gap-2">
 								{before && (
 									<Button asChild variant="outline" size="sm">

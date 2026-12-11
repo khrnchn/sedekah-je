@@ -109,6 +109,19 @@ export function ClaimRequestsTable({ data }: { data: PaginatedData }) {
 		}
 	}, []);
 
+	function clearFilters() {
+		clearPendingSearch();
+		setDraft("");
+		const params = new URLSearchParams(searchParams.toString());
+		params.delete("q");
+		params.delete("status");
+		params.delete("page");
+		const query = params.toString();
+		startTransition(() => {
+			router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+		});
+	}
+
 	const handlePaginationChange = useCallback(
 		(updater: Updater<{ pageIndex: number; pageSize: number }>) => {
 			clearPendingSearch();
@@ -240,7 +253,11 @@ export function ClaimRequestsTable({ data }: { data: PaginatedData }) {
 					searchPlaceholder="Cari institusi atau pemohon..."
 					searchValue={draft}
 					onSearchChange={handleSearchChange}
-					emptyStateMessage="Tiada tuntutan dijumpai."
+					emptyStateMessage="Tiada tuntutan direkodkan."
+					noMatchesMessage="Tiada tuntutan yang sepadan dengan penapis."
+					clearFiltersLabel="Kosongkan penapis"
+					hasActiveFilters={statusParam !== ALL}
+					onClearFilters={clearFilters}
 					pageCount={pageCount}
 					pagination={pagination}
 					onPaginationChange={handlePaginationChange}

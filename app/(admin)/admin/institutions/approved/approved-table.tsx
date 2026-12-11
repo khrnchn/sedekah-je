@@ -136,6 +136,21 @@ export default function ApprovedInstitutionsTable({
 		}
 	}, []);
 
+	function clearFilters() {
+		clearPendingSearch();
+		setDraft("");
+		const params = new URLSearchParams(searchParams.toString());
+		params.delete("q");
+		params.delete("category");
+		params.delete("state");
+		params.delete("page");
+		const query = params.toString();
+		startTransition(() => {
+			router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+		});
+		setSelectedIds([]);
+	}
+
 	const handlePaginationChange = useCallback(
 		(updater: Updater<{ pageIndex: number; pageSize: number }>) => {
 			clearPendingSearch();
@@ -307,7 +322,9 @@ export default function ApprovedInstitutionsTable({
 					searchPlaceholder="Search institutions..."
 					searchValue={draft}
 					onSearchChange={handleSearchChange}
-					emptyStateMessage="No approved institutions found."
+					emptyStateMessage="No approved institutions."
+					hasActiveFilters={categoryParam !== ALL || stateParam !== ALL}
+					onClearFilters={clearFilters}
 					enableRowSelection
 					onSelectionChange={(rows: ApprovedInstitution[]) =>
 						setSelectedIds(rows.map((r) => r.id))
