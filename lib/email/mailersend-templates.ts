@@ -57,10 +57,7 @@ async function request<T>(
 		});
 		data = await response.json().catch(() => null);
 	} catch {
-		throw new TemplateProviderError(
-			null,
-			"Tiada respons yang dapat disahkan daripada MailerSend.",
-		);
+		throw new TemplateProviderError(null, "No valid response from MailerSend.");
 	}
 	if (!response.ok) {
 		const raw = JSON.stringify(data);
@@ -68,7 +65,7 @@ async function request<T>(
 		const explanation =
 			/quota|limit|max(?:imum)? number|upgrade/i.test(raw) ||
 			response.status === 429
-				? "Had MailerSend telah dicapai. Semak kuota templat dan had permintaan dalam MailerSend."
+				? "MailerSend limit reached. Check the template quota and rate limit in MailerSend."
 				: `MailerSend menolak permintaan (HTTP ${response.status}).`;
 		throw new TemplateProviderError(
 			response.status,
@@ -79,7 +76,7 @@ async function request<T>(
 	if (!result.success)
 		throw new TemplateProviderError(
 			null,
-			"Respons templat MailerSend tidak dapat disahkan.",
+			"Could not validate the MailerSend template response.",
 		);
 	return result.data;
 }
@@ -128,6 +125,6 @@ export async function updateProviderTemplate(
 	if (result.data.id !== id)
 		throw new TemplateProviderError(
 			null,
-			"ID templat MailerSend tidak sepadan.",
+			"MailerSend template ID does not match.",
 		);
 }

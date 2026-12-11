@@ -76,7 +76,7 @@ export async function editEmailTemplate(
 	try {
 		const { session } = await requireAdminSession();
 		if (!parsed.success || !operation.success)
-			return { status: "error", message: "Permintaan tidak sah." };
+			return { status: "error", message: "Invalid request." };
 		const reference = {
 			id: parsed.data.id ?? undefined,
 			templateId: parsed.data.templateId ?? undefined,
@@ -93,20 +93,20 @@ export async function editEmailTemplate(
 			if (!content.success)
 				return {
 					status: "error",
-					message: "Semak nama, subjek, kandungan HTML dan teks biasa.",
+					message: "Check the name, subject, HTML and plain text.",
 				};
 			const saved = await saveTemplateDraft(reference, content.data);
 			revalidatePath(path);
 			if (reference.id)
 				return {
 					status: "success",
-					message: "Draf disimpan.",
+					message: "Draft saved.",
 					revision: saved.revision,
 				};
 			createdDraft = saved.id;
 		} else {
 			if (!reference.id)
-				return { status: "error", message: "Simpan draf dahulu." };
+				return { status: "error", message: "Save the draft first." };
 			const result = await publishTemplate(
 				{ id: reference.id, revision: reference.revision },
 				operation.data,
@@ -118,14 +118,14 @@ export async function editEmailTemplate(
 			return {
 				status: needsCopy ? "error" : "success",
 				message: released
-					? "Tiada salinan ditemui di MailerSend. Draf boleh disunting semula."
+					? "No copy found in MailerSend. The draft can be edited again."
 					: needsCopy
-						? "Templat ini perlu diterbitkan sebagai salinan."
+						? "This template must be published as a copy."
 						: result.assignmentChanged
-							? "Templat diterbitkan ke pustaka. Penetapan peristiwa telah berubah semasa penerbitan."
+							? "Template published to the library. The event assignment changed while publishing."
 							: operation.data === "assign"
-								? "Templat ditetapkan kepada peristiwa."
-								: "Templat diterbitkan.",
+								? "Template assigned to the event."
+								: "Template published.",
 				revision: result.draft.revision,
 				origin: result.draft.origin,
 				pendingPublish: null,
@@ -153,7 +153,7 @@ export async function editEmailTemplate(
 				error instanceof TemplateEditError ||
 				error instanceof TemplateProviderError
 					? error.message
-					: "Perubahan tidak dapat disahkan. Muat semula templat untuk menyemak status.",
+					: "Could not confirm the change. Reload the template to check its status.",
 			pendingPublish:
 				parsed.success && draft?.revision === parsed.data.revision
 					? draft?.pendingUpdate
@@ -165,5 +165,5 @@ export async function editEmailTemplate(
 		};
 	}
 	if (createdDraft) redirect(`${path}?draft=${createdDraft}`);
-	return { status: "error", message: "Draf tidak dapat disimpan." };
+	return { status: "error", message: "Draft could not be saved." };
 }

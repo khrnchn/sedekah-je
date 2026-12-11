@@ -29,9 +29,9 @@ void test("bank templates require both placeholders in the body and reject other
 	);
 	assert.match(
 		validate({ ...bankContent, html: "{{ institutionName | raw }}" }) ?? "",
-		/ringkas/,
+		/simple variables/,
 	);
-	assert.match(validate({ ...bankContent, subject: "" }) ?? "", /subjek/);
+	assert.match(validate({ ...bankContent, subject: "" }) ?? "", /subject/);
 });
 
 void test("preview renders sample subject, HTML and text in a restricted document", () => {

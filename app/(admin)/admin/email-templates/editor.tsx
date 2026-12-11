@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { toast } from "sonner";
 import {
 	type EditorState,
 	editEmailTemplate,
@@ -41,12 +42,14 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 		plainText: initial.plainText,
 	});
 	const [saved, setSaved] = useState(content);
-	const [showPreview, setShowPreview] = useState(false);
+	const [showPreview, setShowPreview] = useState(true);
 	const [state, action, pending] = useActionState<EditorState, FormData>(
 		async (prev, form) => {
 			const result = await editEmailTemplate(prev, form);
-			if (result.status === "success" && form.get("operation") === "save")
-				setSaved(content);
+			if (result.status === "success") {
+				if (form.get("operation") === "save") setSaved(content);
+				if (result.message) toast.success(result.message);
+			}
 			return {
 				...prev,
 				...result,
@@ -82,7 +85,7 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 		<div className="grid min-w-0 gap-4 xl:grid-cols-2">
 			<Card className="min-w-0">
 				<CardHeader>
-					<CardTitle>Kandungan templat</CardTitle>
+					<CardTitle>Template content</CardTitle>
 				</CardHeader>
 				<CardContent>
 					<form action={action} className="grid min-w-0 gap-4">
@@ -96,7 +99,7 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 							className="grid min-w-0 gap-4"
 						>
 							<div className="grid gap-2">
-								<Label htmlFor="template-event">Peristiwa</Label>
+								<Label htmlFor="template-event">Event</Label>
 								<select
 									id="template-event"
 									name="event"
@@ -118,7 +121,7 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 										});
 									}}
 								>
-									<option value="">Tiada penetapan peristiwa</option>
+									<option value="">No event assigned</option>
 									{emailEvents.map((event) => (
 										<option key={event} value={event}>
 											{emailEventDetails[event].label}
@@ -133,7 +136,7 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 								)}
 							</div>
 							<div className="grid gap-2">
-								<Label htmlFor="template-name">Nama</Label>
+								<Label htmlFor="template-name">Name</Label>
 								<Input
 									id="template-name"
 									name="name"
@@ -147,7 +150,7 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 								/>
 							</div>
 							<div className="grid gap-2">
-								<Label htmlFor="template-subject">Subjek</Label>
+								<Label htmlFor="template-subject">Subject</Label>
 								<Input
 									id="template-subject"
 									name="subject"
@@ -174,7 +177,7 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 								/>
 							</div>
 							<div className="grid gap-2">
-								<Label htmlFor="template-text">Teks biasa</Label>
+								<Label htmlFor="template-text">Plain text</Label>
 								<Textarea
 									id="template-text"
 									name="plainText"
@@ -190,7 +193,7 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 						</fieldset>
 						{pendingPublish && (
 							<p className="text-sm text-muted-foreground">
-								Semak hasil penerbitan untuk meneruskan draf ini.
+								Check the publish result to continue with this draft.
 							</p>
 						)}
 						{state.message && (
@@ -209,7 +212,7 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 							{pendingPublish ? (
 								<>
 									<Button name="operation" value="reconcile" disabled={pending}>
-										Semak status penerbitan
+										Check publish status
 									</Button>
 									{pendingPublish === "create" && (
 										<Button
@@ -218,7 +221,7 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 											variant="outline"
 											disabled={pending}
 										>
-											Bebaskan draf jika tiada salinan
+											Release draft if no copy exists
 										</Button>
 									)}
 								</>
@@ -231,7 +234,7 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 										variant="outline"
 										disabled={pending || (Boolean(initial.id) && !dirty)}
 									>
-										Simpan draf
+										Save draft
 									</Button>
 									<Button
 										type="submit"
@@ -239,9 +242,7 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 										value={origin === "dashboard" ? "copy" : "publish"}
 										disabled={pending || dirty || !initial.id}
 									>
-										{origin === "dashboard"
-											? "Terbitkan sebagai salinan"
-											: "Terbitkan"}
+										{origin === "dashboard" ? "Publish as copy" : "Publish"}
 									</Button>
 									{templateId && content.event && (
 										<Button
@@ -251,7 +252,7 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 											variant="outline"
 											disabled={pending || dirty || !initial.id}
 										>
-											Tetapkan templat sedia ada
+											Use existing template for this event
 										</Button>
 									)}
 								</>
@@ -263,16 +264,26 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 								aria-controls="template-preview"
 								onClick={() => setShowPreview(!showPreview)}
 							>
-								{showPreview ? "Tutup pratonton" : "Pratonton"}
+								{showPreview ? "Close preview" : "Preview"}
 							</Button>
 						</div>
+						{!pendingPublish && (
+							<p className="text-sm text-muted-foreground">
+								Saving a draft only stores your edits here. Publishing sends
+								them to MailerSend
+								{origin === "dashboard"
+									? " as a new copy, because dashboard templates cannot be edited in place."
+									: "."}{" "}
+								Save before publishing.
+							</p>
+						)}
 					</form>
 				</CardContent>
 			</Card>
 			{preview && (
 				<Card id="template-preview" className="min-w-0 self-start">
 					<CardHeader>
-						<CardTitle>Pratonton dengan data contoh</CardTitle>
+						<CardTitle>Preview with sample data</CardTitle>
 					</CardHeader>
 					<CardContent className="grid min-w-0 gap-4">
 						{notice && <p className="text-sm text-destructive">{notice}</p>}
@@ -280,14 +291,14 @@ export function TemplateEditor(initial: TemplateEditorProps) {
 							{preview.subject}
 						</p>
 						<iframe
-							title="Pratonton HTML e-mel"
+							title="Email HTML preview"
 							sandbox=""
 							srcDoc={preview.html}
 							referrerPolicy="no-referrer"
 							className="h-96 w-full rounded-md border bg-white focus-visible:ring-2 focus-visible:ring-ring"
 						/>
 						<div className="grid gap-2">
-							<p className="text-sm font-medium">Teks biasa</p>
+							<p className="text-sm font-medium">Plain text</p>
 							<pre className="whitespace-pre-wrap rounded-md border bg-muted p-3 text-sm [overflow-wrap:anywhere]">
 								{preview.plainText}
 							</pre>

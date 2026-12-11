@@ -76,7 +76,7 @@ async function findDraft(reader: DraftReader, reference: DraftReference) {
 function checkRevision(row: Draft | undefined, reference: DraftReference) {
 	if ((row?.revision ?? 0) !== reference.revision || (reference.id && !row)) {
 		throw new TemplateEditError(
-			"Draf telah berubah. Muat semula templat untuk mendapatkan versi terkini.",
+			"The draft has changed. Reload the template to get the latest version.",
 		);
 	}
 }
@@ -90,7 +90,7 @@ export async function saveTemplateDraft(
 		checkRevision(draft, reference);
 		if (draft?.pendingCreation || draft?.pendingUpdate)
 			throw new TemplateEditError(
-				"Semak hasil penerbitan sebelum mengubah draf.",
+				"Check the publish result before editing the draft.",
 			);
 		if (draft) {
 			const [saved] = await tx
@@ -195,11 +195,11 @@ export async function publishTemplate(
 	const prepared = await serialized(async (tx) => {
 		const draft = await findDraft(tx, reference);
 		checkRevision(draft, reference);
-		if (!draft) throw new TemplateEditError("Simpan draf dahulu.");
+		if (!draft) throw new TemplateEditError("Save the draft first.");
 		if (draft.pendingUpdate) {
 			if (mode !== "reconcile")
 				throw new TemplateEditError(
-					"Semak hasil penerbitan di MailerSend dahulu.",
+					"Check the publish result in MailerSend first.",
 				);
 			await tx
 				.update(drafts)
@@ -212,7 +212,7 @@ export async function publishTemplate(
 		if (draft.pendingCreation) {
 			if (mode !== "reconcile" && mode !== "release")
 				throw new TemplateEditError(
-					"Semak hasil penerbitan di MailerSend dahulu.",
+					"Check the publish result in MailerSend first.",
 				);
 			return {
 				kind: "create",
@@ -221,15 +221,15 @@ export async function publishTemplate(
 			} as const;
 		}
 		if (mode === "reconcile")
-			throw new TemplateEditError("Tiada penerbitan untuk disemak.");
+			throw new TemplateEditError("No publish to check.");
 		if (mode === "release")
-			throw new TemplateEditError("Tiada penerbitan untuk dibebaskan.");
+			throw new TemplateEditError("No publish to release.");
 
 		const active = await activeAssignments(tx);
 		if (mode === "assign") {
 			if (!draft.templateId || !draft.event)
 				throw new TemplateEditError(
-					"Pilih peristiwa dan templat yang telah diterbitkan.",
+					"Choose an event and a published template.",
 				);
 			if (
 				snapshot?.templateId !== draft.templateId ||
@@ -237,7 +237,7 @@ export async function publishTemplate(
 				remote.text == null
 			)
 				throw new TemplateEditError(
-					"Kandungan templat MailerSend tidak lengkap.",
+					"The MailerSend template content is incomplete.",
 				);
 			validate(
 				{ subject: draft.subject, html: remote.html, plainText: remote.text },
@@ -261,9 +261,7 @@ export async function publishTemplate(
 		validate(draft, draft.event);
 		if (draft.templateId && mode === "publish") {
 			if (draft.origin === "dashboard")
-				throw new TemplateEditError(
-					"Pilih Terbitkan sebagai salinan untuk templat ini.",
-				);
+				throw new TemplateEditError("Use Publish as copy for this template.");
 			for (const current of active) {
 				if (
 					current.templateId !== draft.templateId ||
@@ -278,7 +276,7 @@ export async function publishTemplate(
 				(!remote.html && !remote.text)
 			)
 				throw new TemplateEditError(
-					"Kandungan templat MailerSend tidak tersedia.",
+					"The MailerSend template content is unavailable.",
 				);
 			// Sends keep using the stored body until the provider update is confirmed.
 			await tx
@@ -301,7 +299,7 @@ export async function publishTemplate(
 			(!draft.templateId || draft.origin !== "dashboard")
 		) {
 			throw new TemplateEditError(
-				"Templat ini boleh diterbitkan tanpa membuat salinan.",
+				"This template can be published without making a copy.",
 			);
 		}
 		const marker = `sedekahje-${randomUUID()}`;
@@ -325,7 +323,7 @@ export async function publishTemplate(
 		const draft = await findDraft(db, reference);
 		if (!draft?.templateId || !draft.pendingUpdate)
 			throw new TemplateEditError(
-				"Status penerbitan telah berubah. Muat semula templat.",
+				"The publish status has changed. Reload the template.",
 			);
 		const desired = {
 			name: draft.name,
@@ -356,7 +354,7 @@ export async function publishTemplate(
 						const current = await findDraft(tx, reference);
 						if (!current?.pendingUpdate)
 							throw new TemplateEditError(
-								"Status penerbitan telah berubah. Muat semula templat.",
+								"The publish status has changed. Reload the template.",
 							);
 						const [row] = await tx
 							.update(drafts)
@@ -384,7 +382,7 @@ export async function publishTemplate(
 			checkRevision(draft, reference);
 			if (!draft?.templateId || !draft.pendingUpdate)
 				throw new TemplateEditError(
-					"Status penerbitan telah berubah. Muat semula templat.",
+					"The publish status has changed. Reload the template.",
 				);
 			const current = (await activeAssignments(tx)).find(
 				(row) => row.event === draft.event,
@@ -403,13 +401,13 @@ export async function publishTemplate(
 	const pending = draft?.pendingCreation;
 	if (!draft || !pending || pending.marker !== prepared.marker)
 		throw new TemplateEditError(
-			"Status penerbitan telah berubah. Muat semula templat.",
+			"The publish status has changed. Reload the template.",
 		);
 	let templateId = pending.templateId;
 	if (templateId) {
 		if (mode === "release")
 			throw new TemplateEditError(
-				"Salinan ditemui. Semak status penerbitan untuk meneruskannya.",
+				"Copy found. Check the publish status to continue.",
 			);
 	} else if (prepared.fresh) {
 		const source = draft.templateId
@@ -443,13 +441,13 @@ export async function publishTemplate(
 		if (mode === "release") {
 			if (matches.length)
 				throw new TemplateEditError(
-					"Salinan ditemui. Semak status penerbitan untuk meneruskannya.",
+					"Copy found. Check the publish status to continue.",
 				);
 			return await serialized(async (tx) => {
 				const current = await findDraft(tx, reference);
 				if (current?.pendingCreation?.marker !== prepared.marker)
 					throw new TemplateEditError(
-						"Status penerbitan telah berubah. Muat semula templat.",
+						"The publish status has changed. Reload the template.",
 					);
 				const [saved] = await tx
 					.update(drafts)
@@ -469,8 +467,8 @@ export async function publishTemplate(
 		if (matches.length !== 1)
 			throw new TemplateEditError(
 				matches.length
-					? "Lebih daripada satu salinan ditemui. Semak salinan di MailerSend."
-					: "Tiada salinan ditemui. Anda boleh membebaskan draf selepas menyemak pustaka MailerSend.",
+					? "More than one copy found. Check the copies in MailerSend."
+					: "No copy found. You can release the draft after checking the MailerSend library.",
 			);
 		templateId = await storeTemplateId(
 			reference,
@@ -489,7 +487,7 @@ export async function publishTemplate(
 		const pending = current?.pendingCreation;
 		if (!current || !pending || pending.marker !== prepared.marker)
 			throw new TemplateEditError(
-				"Status penerbitan telah berubah. Muat semula templat.",
+				"The publish status has changed. Reload the template.",
 			);
 		const assignment = (await activeAssignments(tx)).find(
 			(row) => row.event === current.event,
@@ -513,7 +511,7 @@ async function storeTemplateId(
 		const draft = await findDraft(tx, reference);
 		if (!draft?.pendingCreation || draft.pendingCreation.marker !== marker)
 			throw new TemplateEditError(
-				"Status penerbitan telah berubah. Muat semula templat.",
+				"The publish status has changed. Reload the template.",
 			);
 		await tx
 			.update(drafts)

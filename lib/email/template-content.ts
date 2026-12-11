@@ -16,12 +16,12 @@ const institutionSample = {
 
 export const emailEventDetails = {
 	institution_received: {
-		label: "Permohonan institusi diterima",
+		label: "Institution submission received",
 		subject: "Submission anda telah diterima – SedekahJe",
 		sample: institutionSample,
 	},
 	institution_approved: {
-		label: "Institusi diluluskan",
+		label: "Institution approved",
 		subject: "Submission anda telah diluluskan – SedekahJe",
 		sample: {
 			...institutionSample,
@@ -32,7 +32,7 @@ export const emailEventDetails = {
 		},
 	},
 	institution_rejected: {
-		label: "Institusi ditolak",
+		label: "Institution rejected",
 		subject: "Submission anda tidak diluluskan – SedekahJe",
 		sample: {
 			...institutionSample,
@@ -41,7 +41,7 @@ export const emailEventDetails = {
 		},
 	},
 	bank_account_approved: {
-		label: "Akaun bank diluluskan",
+		label: "Bank account approved",
 		subject: "Akaun bank yang anda hantar telah diluluskan – SedekahJe",
 		sample: {
 			...institutionSample,
@@ -65,7 +65,7 @@ export function validateTemplateContent(
 		!content.html.trim() ||
 		!content.plainText.trim()
 	) {
-		return "Isi subjek, HTML dan teks biasa sebelum menerbitkan.";
+		return "Fill in the subject, HTML and plain text before publishing.";
 	}
 	const body = [content.html, content.plainText].join("\n");
 	const source = [content.subject, body].join("\n");
@@ -73,15 +73,14 @@ export function validateTemplateContent(
 		[...source.matchAll(placeholderPattern)].map((match) => match[1]),
 	);
 	if (/{[{%#]/.test(source.replaceAll(placeholderPattern, ""))) {
-		return "Gunakan pemboleh ubah ringkas seperti {{ institutionName }}.";
+		return "Use simple variables such as {{ institutionName }}.";
 	}
 	if (!event) return null;
 	const allowed = emailEventDetails[event].sample;
 	const invalid = [...placeholders].filter(
 		(key) => !Object.hasOwn(allowed, key),
 	);
-	if (invalid.length)
-		return `Pemboleh ubah yang tidak tersedia: ${invalid.join(", ")}.`;
+	if (invalid.length) return `Unavailable variables: ${invalid.join(", ")}.`;
 	if (event === "bank_account_approved") {
 		const bodyPlaceholders = new Set(
 			[...body.matchAll(placeholderPattern)].map((match) => match[1]),
@@ -89,8 +88,7 @@ export function validateTemplateContent(
 		const missing = ["institutionName", "institutionLink"].filter(
 			(key) => !bodyPlaceholders.has(key),
 		);
-		if (missing.length)
-			return `Pemboleh ubah diperlukan: ${missing.join(", ")}.`;
+		if (missing.length) return `Required variables: ${missing.join(", ")}.`;
 	}
 	return null;
 }

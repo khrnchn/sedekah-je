@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 import { z } from "zod";
 import {
 	TemplateEditor,
@@ -8,6 +9,7 @@ import {
 } from "@/app/(admin)/admin/email-templates/editor";
 import { AdminLayout } from "@/components/layout/admin-layout";
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { TableSkeleton } from "@/components/shared/table-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -68,7 +70,7 @@ async function TemplateLibrary() {
 				error:
 					error instanceof TemplateProviderError
 						? error.message
-						: "Pustaka MailerSend tidak dapat dimuatkan.",
+						: "The MailerSend library could not be loaded.",
 			})),
 	]);
 	const pendingNames = new Set(
@@ -84,12 +86,12 @@ async function TemplateLibrary() {
 		<div className="grid max-w-5xl gap-4">
 			<div>
 				<Button asChild>
-					<Link href={`${path}?new=1`}>Templat baharu</Link>
+					<Link href={`${path}?new=1`}>New template</Link>
 				</Button>
 			</div>
 			<Card>
 				<CardHeader>
-					<CardTitle>Penetapan peristiwa</CardTitle>
+					<CardTitle>Event assignments</CardTitle>
 				</CardHeader>
 				<CardContent>
 					<ul className="divide-y">
@@ -133,7 +135,7 @@ async function TemplateLibrary() {
 			</Card>
 			<Card>
 				<CardHeader>
-					<CardTitle>Pustaka MailerSend</CardTitle>
+					<CardTitle>MailerSend library</CardTitle>
 				</CardHeader>
 				<CardContent className="grid gap-3">
 					{provider.error && (
@@ -143,7 +145,7 @@ async function TemplateLibrary() {
 					)}
 					{!provider.error && !templates.length && (
 						<p className="text-sm text-muted-foreground">
-							Tiada templat dalam pustaka.
+							No templates in the library.
 						</p>
 					)}
 					<ul className="divide-y">
@@ -175,7 +177,7 @@ async function TemplateLibrary() {
 											</p>
 										)}
 									</div>
-									{hasChanges && <Badge variant="secondary">Draf</Badge>}
+									{hasChanges && <Badge variant="secondary">Draft</Badge>}
 								</li>
 							);
 						})}
@@ -188,7 +190,7 @@ async function TemplateLibrary() {
 			) && (
 				<Card>
 					<CardHeader>
-						<CardTitle>Draf tersimpan</CardTitle>
+						<CardTitle>Saved drafts</CardTitle>
 					</CardHeader>
 					<CardContent>
 						<ul className="divide-y">
@@ -297,7 +299,7 @@ async function TemplateEditorPage({
 				<p role="alert" className="text-sm text-destructive">
 					{error instanceof TemplateProviderError
 						? error.message
-						: "Templat tidak dapat dimuatkan."}
+						: "The template could not be loaded."}
 				</p>
 			);
 		}
@@ -330,19 +332,30 @@ export default async function EmailTemplatesPage({
 					title={
 						editing
 							? query.new
-								? "Templat baharu"
-								: "Sunting templat"
-							: "Templat E-mel"
+								? "New template"
+								: "Edit template"
+							: "Email Templates"
+					}
+					description={
+						editing
+							? "Edit the content, save a draft, then publish it to MailerSend."
+							: "Choose which MailerSend template each email event sends, and edit their content."
 					}
 					breadcrumbs={[
 						{ label: "Dashboard", href: "/admin/dashboard" },
-						{ label: "Templat E-mel", href: editing ? path : undefined },
+						{ label: "Email Templates", href: editing ? path : undefined },
 						...(editing
-							? [{ label: query.new ? "Templat baharu" : "Sunting templat" }]
+							? [{ label: query.new ? "New template" : "Edit template" }]
 							: []),
 					]}
 				>
-					{editing ? <TemplateEditorPage query={query} /> : <TemplateLibrary />}
+					{editing ? (
+						<TemplateEditorPage query={query} />
+					) : (
+						<Suspense fallback={<TableSkeleton columns={2} rows={6} />}>
+							<TemplateLibrary />
+						</Suspense>
+					)}
 				</AdminLayout>
 			</SidebarInset>
 		</SidebarProvider>
