@@ -19,14 +19,16 @@ export default function ApprovedInstitutionDetailLoading() {
 					title="Loading..."
 					description="View and edit approved institution"
 				>
-					<div className="mb-6 flex flex-wrap items-center gap-2 border-b py-4">
-						<Skeleton className="mr-auto h-5 w-20 rounded-md" />
-						<Skeleton className="h-10 w-36 rounded-md" />
-						<Skeleton className="h-10 w-20 rounded-md" />
+					<div className="sticky top-0 z-10 mb-6 flex flex-wrap items-center gap-2 border-b bg-background/95 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+						<Skeleton className="h-10 w-44 rounded-md" />
+						<div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+							<Skeleton className="h-10 w-[9.5rem] rounded-md" />
+							<Skeleton className="h-10 w-16 rounded-md" />
+						</div>
 					</div>
 
-					<div className="grid gap-6 lg:grid-cols-3">
-						<div className="space-y-4 lg:col-span-2">
+					<div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+						<div className="min-w-0 space-y-4 lg:col-span-2">
 							<Card>
 								<CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 p-5 pb-4">
 									<Skeleton className="h-5 w-32" />
@@ -121,6 +123,16 @@ export default function ApprovedInstitutionDetailLoading() {
 									</div>
 								</CardContent>
 							</Card>
+							<Card>
+								<CardHeader className="p-5 pb-4">
+									<Skeleton className="h-5 w-28" />
+								</CardHeader>
+								<CardContent className="space-y-2 p-5 pt-0">
+									<Skeleton className="h-4 w-32" />
+									<Skeleton className="h-4 w-44" />
+									<Skeleton className="h-4 w-40" />
+								</CardContent>
+							</Card>
 						</div>
 
 						<div className="lg:col-span-1">
@@ -129,7 +141,7 @@ export default function ApprovedInstitutionDetailLoading() {
 									<Skeleton className="h-5 w-28" />
 								</CardHeader>
 								<CardContent className="flex flex-col items-center gap-4 p-5 pt-0">
-									<Skeleton className="h-[280px] w-[280px] rounded-md" />
+									<Skeleton className="aspect-square w-full max-w-[280px] rounded-md" />
 									<Skeleton className="h-4 w-48" />
 									<Skeleton className="h-16 w-full rounded-md" />
 									<div className="w-full border-t pt-4">

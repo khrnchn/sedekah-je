@@ -8,7 +8,10 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { db } from "@/db";
 import { approvalEmails } from "@/db/schema";
 import { submissionVersion } from "@/lib/features/institution-review/submission-version";
+import { normalizeInstitutionCategory } from "@/lib/institution-categories";
+import { getInstitutionBankAccountsForAdmin } from "../../../bank-accounts/_lib/queries";
 import { getApprovedInstitutionById } from "../../_lib/queries";
+import BankAccountsCard from "./bank-accounts-card";
 import ClientSection from "./client-section";
 
 interface Props {
@@ -28,11 +31,15 @@ export default async function ApprovedInstitutionDetailPage(props: Props) {
 	if (!institution) {
 		notFound();
 	}
-	const [email] = await db
-		.select()
-		.from(approvalEmails)
-		.where(eq(approvalEmails.institutionId, idNum))
-		.limit(1);
+	const [[email], bankAccounts] = await Promise.all([
+		db
+			.select()
+			.from(approvalEmails)
+			.where(eq(approvalEmails.institutionId, institution.id))
+			.limit(1),
+		getInstitutionBankAccountsForAdmin(institution.id),
+	]);
+	const publicPath = `/${normalizeInstitutionCategory(institution.category)}/${encodeURIComponent(institution.slug)}`;
 	return (
 		<SidebarProvider>
 			<AppSidebar variant="inset" />
@@ -50,8 +57,11 @@ export default async function ApprovedInstitutionDetailPage(props: Props) {
 					<ClientSection
 						institution={institution}
 						approvalEmail={email ?? null}
+						publicPath={publicPath}
 						version={submissionVersion(institution)}
-					/>
+					>
+						<BankAccountsCard accounts={bankAccounts} />
+					</ClientSection>
 				</AdminLayout>
 			</SidebarInset>
 		</SidebarProvider>

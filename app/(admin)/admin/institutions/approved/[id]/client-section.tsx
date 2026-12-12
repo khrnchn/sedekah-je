@@ -1,11 +1,10 @@
 "use client";
 
-import { Loader2, Undo2Icon } from "lucide-react";
+import { ExternalLink, Loader2, Undo2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { toast } from "sonner";
 import { GoogleMapsProvider } from "@/components/map/google-maps-provider";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { env } from "@/env";
 import type { ApprovalEmailSummary } from "@/lib/email/approval-status";
@@ -34,13 +33,17 @@ type Props = {
 		[key: string]: unknown;
 	};
 	approvalEmail: ApprovalEmailSummary | null;
+	publicPath: string;
 	version: string;
+	children: ReactNode;
 };
 
 export default function ClientSection({
 	institution,
 	approvalEmail,
+	publicPath,
 	version,
+	children,
 }: Props) {
 	const router = useRouter();
 	const formRef = useRef<ReviewFormHandle | null>(null);
@@ -62,31 +65,37 @@ export default function ClientSection({
 		<>
 			<div className="sticky top-0 z-10 mb-6 border-b bg-background/95 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
 				<div className="flex flex-wrap items-center gap-2">
-					<Badge className="mr-auto bg-green-600 hover:bg-green-600">
-						Approved
-					</Badge>
-					<UndoApprovalDialog
-						institutionId={institution.id}
-						institutionName={institution.name}
-						onSuccess={() => router.push("/admin/institutions/approved")}
-						trigger={
-							<Button variant="destructive" disabled={isSaving}>
-								<Undo2Icon className="mr-2 h-4 w-4" />
-								Undo approval
-							</Button>
-						}
-					/>
-					<Button onClick={save} disabled={isSaving}>
-						{isSaving ? (
-							<Loader2 className="mr-2 h-4 w-4 animate-spin" />
-						) : null}
-						Save
+					<Button asChild variant="outline" className="gap-2">
+						<a href={publicPath} target="_blank" rel="noopener noreferrer">
+							<ExternalLink className="h-4 w-4" aria-hidden />
+							View public page
+							<span className="sr-only"> (opens in a new tab)</span>
+						</a>
 					</Button>
+					<div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+						<UndoApprovalDialog
+							institutionId={institution.id}
+							institutionName={institution.name}
+							onSuccess={() => router.push("/admin/institutions/approved")}
+							trigger={
+								<Button variant="destructive" disabled={isSaving}>
+									<Undo2Icon className="mr-2 h-4 w-4" />
+									Undo approval
+								</Button>
+							}
+						/>
+						<Button onClick={save} disabled={isSaving}>
+							{isSaving ? (
+								<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+							) : null}
+							Save
+						</Button>
+					</div>
 				</div>
 			</div>
 
 			<div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-				<div className="lg:col-span-2">
+				<div className="min-w-0 lg:col-span-2">
 					<InstitutionReviewForm
 						institution={{
 							...institution,
@@ -97,6 +106,7 @@ export default function ClientSection({
 						version={version}
 						editableQrContent
 					>
+						{children}
 						<ReviewInfoCard
 							status="approved"
 							reviewerName={institution.reviewerName ?? institution.reviewedBy}

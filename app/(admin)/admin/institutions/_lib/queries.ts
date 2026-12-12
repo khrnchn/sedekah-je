@@ -556,6 +556,7 @@ export async function getApprovedInstitutionById(id: number) {
 		.select({
 			id: institutions.id,
 			name: institutions.name,
+			slug: institutions.slug,
 			description: institutions.description,
 			category: institutions.category,
 			state: institutions.state,

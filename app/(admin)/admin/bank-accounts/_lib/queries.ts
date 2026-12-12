@@ -32,6 +32,29 @@ export async function getPendingBankAccountsCount() {
 	return getPendingBankAccountsCountInternal();
 }
 
+export async function getInstitutionBankAccountsForAdmin(
+	institutionId: number,
+) {
+	await requireAdminSession();
+
+	return db
+		.select({
+			id: bankAccounts.id,
+			bankId: bankAccounts.bankId,
+			accountNumber: bankAccounts.accountNumber,
+			accountHolder: bankAccounts.accountHolder,
+			purpose: bankAccounts.purpose,
+			status: bankAccounts.status,
+		})
+		.from(bankAccounts)
+		.where(eq(bankAccounts.institutionId, institutionId))
+		.orderBy(
+			sql`case ${bankAccounts.status} when 'approved' then 0 when 'pending' then 1 else 2 end`,
+			desc(bankAccounts.createdAt),
+			desc(bankAccounts.id),
+		);
+}
+
 export type BankAccountRow = {
 	id: number;
 	institutionId: number;
