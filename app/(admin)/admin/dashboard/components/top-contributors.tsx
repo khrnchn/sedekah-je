@@ -1,7 +1,13 @@
-import { Trophy, User } from "lucide-react";
+import { User } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@/components/ui/card";
 
 interface TopContributorsProps {
 	data: Array<{
@@ -15,10 +21,8 @@ export function TopContributors({ data: contributors }: TopContributorsProps) {
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle className="flex items-center gap-2">
-					<Trophy className="h-5 w-5" />
-					Top Contributors
-				</CardTitle>
+				<CardTitle className="text-lg">Top contributors</CardTitle>
+				<CardDescription>Ranked by approved submissions</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<div className="space-y-4">

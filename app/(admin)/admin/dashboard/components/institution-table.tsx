@@ -1,7 +1,6 @@
-import { Building2, Eye, User } from "lucide-react";
 import Link from "next/link";
+import { TableEmptyState } from "@/components/table-empty-state";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
 	Table,
@@ -12,12 +11,13 @@ import {
 	TableRow,
 } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/date-utils";
+import { getInstitutionCategoryLabel } from "@/lib/institution-categories";
 
 interface InstitutionTableProps {
 	data: Array<{
 		id: number;
 		name: string;
-		status: string;
+		status: "pending" | "approved" | "rejected";
 		category: string;
 		state: string;
 		city: string;
@@ -43,60 +43,59 @@ export function InstitutionTable({
 		}
 	};
 
-	const getCategoryIcon = (_category: string) => {
-		return <Building2 className="h-4 w-4" />;
-	};
-
+	/* oxlint-disable jsx-a11y/no-noninteractive-tabindex -- Keyboard users need focus to scroll the table. */
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle className="flex items-center gap-2">
-					<Building2 className="h-5 w-5" />
-					Recent Institutions
-				</CardTitle>
+				<CardTitle className="text-lg">Recent institutions</CardTitle>
 			</CardHeader>
 			<CardContent>
-				<div className="rounded-md border">
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>Institution</TableHead>
-								<TableHead>Category</TableHead>
-								<TableHead>Location</TableHead>
-								<TableHead>Status</TableHead>
-								<TableHead>Contributor</TableHead>
-								<TableHead>Created</TableHead>
-								<TableHead className="text-right">Actions</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{institutions.length === 0 ? (
+				{institutions.length === 0 ? (
+					<TableEmptyState title="No institutions found" />
+				) : (
+					<section
+						aria-label="Recent institutions table"
+						tabIndex={0}
+						className="overflow-x-auto rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&>div]:overflow-visible"
+					>
+						<Table className="min-w-[42rem]">
+							<TableHeader>
 								<TableRow>
-									<TableCell
-										colSpan={7}
-										className="py-8 text-center text-muted-foreground"
-									>
-										<Building2 className="mx-auto mb-4 h-12 w-12 opacity-50" />
-										<p>No institutions found</p>
-									</TableCell>
+									<TableHead className="min-w-36">Institution</TableHead>
+									<TableHead>Status</TableHead>
+									<TableHead>Category</TableHead>
+									<TableHead>Location</TableHead>
+									<TableHead>Contributor</TableHead>
+									<TableHead>Created</TableHead>
 								</TableRow>
-							) : (
-								institutions.slice(0, 10).map((institution) => (
+							</TableHeader>
+							<TableBody>
+								{institutions.map((institution) => (
 									<TableRow key={institution.id}>
 										<TableCell>
-											<div className="flex items-center gap-2">
-												{getCategoryIcon(institution.category)}
-												<div>
-													<div className="font-medium">{institution.name}</div>
-													<div className="text-xs text-muted-foreground">
-														ID: {institution.id}
-													</div>
+											<div>
+												<Link
+													href={`/admin/institutions/${institution.status}/${institution.id}`}
+													className="rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+												>
+													{institution.name}
+												</Link>
+												<div className="text-xs text-muted-foreground">
+													ID: {institution.id}
 												</div>
 											</div>
 										</TableCell>
 										<TableCell>
+											<Badge
+												variant={getStatusColor(institution.status)}
+												className="text-xs"
+											>
+												{institution.status}
+											</Badge>
+										</TableCell>
+										<TableCell>
 											<Badge variant="outline" className="text-xs">
-												{institution.category}
+												{getInstitutionCategoryLabel(institution.category)}
 											</Badge>
 										</TableCell>
 										<TableCell>
@@ -107,25 +106,9 @@ export function InstitutionTable({
 												</div>
 											</div>
 										</TableCell>
-										<TableCell>
-											<Badge
-												variant={
-													getStatusColor(institution.status) as
-														| "default"
-														| "secondary"
-														| "destructive"
-														| "warning"
-														| "success"
-														| "outline"
-												}
-												className="text-xs"
-											>
-												{institution.status}
-											</Badge>
-										</TableCell>
+
 										<TableCell>
 											<div className="flex items-center gap-2">
-												<User className="h-4 w-4 text-muted-foreground" />
 												<span className="text-sm">
 													{institution.contributorName || "Anonymous"}
 												</span>
@@ -136,28 +119,12 @@ export function InstitutionTable({
 												{formatDateTime(institution.createdAt)}
 											</span>
 										</TableCell>
-										<TableCell className="text-right">
-											<Button variant="outline" size="sm" asChild>
-												<Link
-													href={`/admin/institutions/${
-														institution.status === "pending"
-															? "pending"
-															: institution.status === "approved"
-																? "approved"
-																: "rejected"
-													}/${institution.id}`}
-												>
-													<Eye className="mr-1 h-4 w-4" />
-													View
-												</Link>
-											</Button>
-										</TableCell>
 									</TableRow>
-								))
-							)}
-						</TableBody>
-					</Table>
-				</div>
+								))}
+							</TableBody>
+						</Table>
+					</section>
+				)}
 			</CardContent>
 		</Card>
 	);

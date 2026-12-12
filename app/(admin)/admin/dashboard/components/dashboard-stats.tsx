@@ -1,5 +1,4 @@
 import { Building2, CheckCircle, Clock, XCircle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface DashboardStatsProps {
@@ -13,66 +12,27 @@ interface DashboardStatsProps {
 
 export function DashboardStats({ data: stats }: DashboardStatsProps) {
 	const statCards = [
-		{
-			title: "Total Institutions",
-			value: stats.total,
-			icon: Building2,
-			color: "default" as const,
-			description: "All registered institutions",
-		},
-		{
-			title: "Pending Review",
-			value: stats.pending,
-			icon: Clock,
-			color: "warning" as const,
-			description: "Awaiting admin approval",
-		},
-		{
-			title: "Approved",
-			value: stats.approved,
-			icon: CheckCircle,
-			color: "success" as const,
-			description: "Live on the platform",
-		},
-		{
-			title: "Rejected",
-			value: stats.rejected,
-			icon: XCircle,
-			color: "destructive" as const,
-			description: "Did not meet criteria",
-		},
+		{ title: "Total institutions", value: stats.total, icon: Building2 },
+		{ title: "Pending review", value: stats.pending, icon: Clock },
+		{ title: "Approved", value: stats.approved, icon: CheckCircle },
+		{ title: "Rejected", value: stats.rejected, icon: XCircle },
 	];
 
 	return (
-		<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+		<div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
 			{statCards.map((stat) => (
-				<Card key={stat.title}>
-					<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-						<CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-						<stat.icon className="h-4 w-4 text-muted-foreground" />
+				<Card key={stat.title} className="min-w-0">
+					<CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 p-4 pb-2">
+						<CardTitle className="text-sm font-medium leading-snug text-muted-foreground">
+							{stat.title}
+						</CardTitle>
+						<stat.icon
+							aria-hidden="true"
+							className="size-4 shrink-0 text-muted-foreground"
+						/>
 					</CardHeader>
-					<CardContent>
-						<div className="text-2xl font-bold">{stat.value}</div>
-						<p className="text-xs text-muted-foreground">{stat.description}</p>
-						<div className="mt-2">
-							<Badge
-								variant={
-									stat.color as
-										| "default"
-										| "secondary"
-										| "destructive"
-										| "warning"
-										| "success"
-										| "outline"
-								}
-								className="text-xs"
-							>
-								{stat.color === "warning" && "In Progress"}
-								{stat.color === "success" && "Active"}
-								{stat.color === "destructive" && "Declined"}
-								{stat.color === "default" && "Total"}
-							</Badge>
-						</div>
+					<CardContent className="p-4 pt-0 text-2xl font-semibold tabular-nums">
+						{stat.value.toLocaleString("en-MY")}
 					</CardContent>
 				</Card>
 			))}

@@ -7,7 +7,6 @@ import {
 	getMonthlyGrowth,
 	getTopContributors,
 } from "../queries";
-import { ActivityFeed } from "./activity-feed";
 import { DashboardCharts } from "./dashboard-charts";
 import { DashboardMap } from "./dashboard-map";
 import { DashboardStats } from "./dashboard-stats";
@@ -47,11 +46,6 @@ export async function AsyncDashboardMap() {
 export async function AsyncTopContributors() {
 	const topContributors = await getTopContributors();
 	return <TopContributors data={topContributors} />;
-}
-
-export async function AsyncActivityFeed() {
-	const latestActivities = await getLatestActivities();
-	return <ActivityFeed data={latestActivities} />;
 }
 
 export async function AsyncInstitutionTable() {

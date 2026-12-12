@@ -246,9 +246,15 @@ const getMonthlyGrowthInternal = unstable_cache(
 			.select({
 				month: sql<string>`TO_CHAR(${institutions.createdAt}, 'YYYY-MM')`,
 				total: count(),
-				pending: sql<number>`COUNT(CASE WHEN ${institutions.status} = 'pending' THEN 1 END)`,
-				approved: sql<number>`COUNT(CASE WHEN ${institutions.status} = 'approved' THEN 1 END)`,
-				rejected: sql<number>`COUNT(CASE WHEN ${institutions.status} = 'rejected' THEN 1 END)`,
+				pending: count(
+					sql`CASE WHEN ${institutions.status} = 'pending' THEN 1 END`,
+				),
+				approved: count(
+					sql`CASE WHEN ${institutions.status} = 'approved' THEN 1 END`,
+				),
+				rejected: count(
+					sql`CASE WHEN ${institutions.status} = 'rejected' THEN 1 END`,
+				),
 			})
 			.from(institutions)
 			.groupBy(sql`TO_CHAR(${institutions.createdAt}, 'YYYY-MM')`)

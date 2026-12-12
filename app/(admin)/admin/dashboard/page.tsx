@@ -1,9 +1,6 @@
 import { Suspense } from "react";
-import { AppSidebar } from "@/components/layout/app-sidebar";
-import { SiteHeader } from "@/components/layout/site-header";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
-	AsyncActivityFeed,
 	AsyncDashboardCharts,
 	AsyncDashboardMap,
 	AsyncDashboardStats,
@@ -19,60 +16,24 @@ import {
 
 export default function DashboardPage() {
 	return (
-		<SidebarProvider>
-			<AppSidebar variant="inset" />
-			<SidebarInset>
-				<SiteHeader />
-				<div className="@container/main flex flex-1 flex-col gap-2">
-					<div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-						{/* Critical Data - Load First */}
-						<div className="px-4 lg:px-6">
-							<Suspense fallback={<StatsSkeleton />}>
-								<AsyncDashboardStats />
-							</Suspense>
-						</div>
-
-						{/* Recent Activity - High Priority */}
-						<div className="px-4 lg:px-6">
-							<Suspense fallback={<TableSkeleton />}>
-								<AsyncInstitutionTable />
-							</Suspense>
-						</div>
-
-						{/* Secondary Data - Load After Critical */}
-						<div className="grid gap-4 px-4 lg:grid-cols-3 lg:px-6">
-							<div className="space-y-4 lg:col-span-2">
-								{/* Charts - Lower Priority */}
-								<Suspense fallback={<ChartSkeleton />}>
-									<AsyncDashboardCharts />
-								</Suspense>
-
-								{/* Map - Lowest Priority */}
-								<Suspense fallback={<MapSkeleton />}>
-									<AsyncDashboardMap />
-								</Suspense>
-							</div>
-
-							<div className="space-y-4">
-								<Suspense
-									fallback={
-										<div className="h-56 animate-pulse rounded-lg bg-muted" />
-									}
-								>
-									<AsyncTopContributors />
-								</Suspense>
-								<Suspense
-									fallback={
-										<div className="h-56 animate-pulse rounded-lg bg-muted" />
-									}
-								>
-									<AsyncActivityFeed />
-								</Suspense>
-							</div>
-						</div>
-					</div>
-				</div>
-			</SidebarInset>
-		</SidebarProvider>
+		<div className="grid grid-cols-1 gap-4 md:gap-6">
+			<Suspense fallback={<StatsSkeleton />}>
+				<AsyncDashboardStats />
+			</Suspense>
+			<Suspense fallback={<ChartSkeleton />}>
+				<AsyncDashboardCharts />
+			</Suspense>
+			<Suspense fallback={<TableSkeleton />}>
+				<AsyncInstitutionTable />
+			</Suspense>
+			<div className="grid grid-cols-1 items-start gap-4 md:gap-6 xl:grid-cols-2">
+				<Suspense fallback={<MapSkeleton />}>
+					<AsyncDashboardMap />
+				</Suspense>
+				<Suspense fallback={<Skeleton className="h-56 rounded-xl" />}>
+					<AsyncTopContributors />
+				</Suspense>
+			</div>
+		</div>
 	);
 }
