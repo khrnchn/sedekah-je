@@ -45,17 +45,11 @@ const navigation = {
 		},
 	],
 	partners: [
-		{ name: "Cari Fatwa", href: "https://carifatwa.com" },
 		{ name: "GetDoa", href: "https://getdoa.com" },
-		{ name: "Kelas Mengaji Online", href: "https://kelasmengaji.online" },
-		{ name: "Saham Akhirat", href: "https://sahamakhirat.org" },
 		{ name: "Belasungkawa", href: "https://belasungkawa.my" },
 		{ name: "Quran Manzil", href: "https://quran-manzil.com" },
-		{ name: "Quran Sunnah AI", href: "https://quran-sunnah-ai.com" },
 		{ name: "Meem", href: "https://usemeem.com" },
-		{ name: "duaa.my", href: "https://duaa.my" },
 		{ name: "SemakHadis.com", href: "https://semakhadis.com" },
-		{ name: "CariTadika.my", href: "https://caritadika.my" },
 		{ name: "e-Masjid.my", href: "https://e-masjid.my" },
 	],
 	resources: [
@@ -66,12 +60,15 @@ const navigation = {
 		{ name: "Logo", href: "https://www.flaticon.com/free-icons/holy" },
 	],
 	projects: [
-		{
-			name: "mnasrullah.com",
-			href: "https://mnasrullah.com",
-		},
+		{ name: "mnasrullah.com", href: "https://mnasrullah.com" },
+		{ name: "aldarimiacademy.com", href: "https://aldarimiacademy.com" },
+		{ name: "Jejak Masjid", href: "https://jejakmasjid.my" },
+		{ name: "Qiyam App", href: "https://qiyam.com.my/ms/qiyam" },
+		{ name: "Taubat App", href: "https://taubat.app" },
 	],
 };
+
+const partnerSplit = Math.ceil(navigation.partners.length / 2);
 
 export default function PageFooter() {
 	return (
@@ -129,7 +126,7 @@ export default function PageFooter() {
 					</div>
 
 					{/* Links Section */}
-					<div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 xl:col-span-2 xl:mt-0">
+					<div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 xl:col-span-2 xl:mt-0">
 						<div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
 							{/* Resources */}
 							<div>
@@ -159,7 +156,7 @@ export default function PageFooter() {
 									Projek Komuniti
 								</h3>
 								<ul className="space-y-3">
-									{navigation.partners.slice(0, 6).map((item) => (
+									{navigation.partners.slice(0, partnerSplit).map((item) => (
 										<li key={item.name}>
 											<a
 												href={`${item.href}?ref=sedekah.je`}
@@ -183,7 +180,7 @@ export default function PageFooter() {
 									Lagi Projek
 								</h3>
 								<ul className="space-y-3">
-									{navigation.partners.slice(6).map((item) => (
+									{navigation.partners.slice(partnerSplit).map((item) => (
 										<li key={item.name}>
 											<a
 												href={`${item.href}?ref=sedekah.je`}
