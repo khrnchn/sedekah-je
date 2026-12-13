@@ -38,6 +38,11 @@ const data = {
 			icon: "LayoutDashboard",
 		},
 		{
+			title: "Homepage",
+			url: "/",
+			icon: "Home",
+		},
+		{
 			title: "Email Templates",
 			url: "/admin/email-templates",
 			icon: "Mail",
