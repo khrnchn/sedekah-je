@@ -24,13 +24,13 @@ import {
 	useMap,
 	useMapEvents,
 } from "react-leaflet";
-import { clusterMapPoints } from "@/app/quest/_lib/map-clusters";
 import type {
 	QuestMosqueView,
 	QuestStatusFilter,
 } from "@/app/quest/_lib/types";
 import { districtBoundary } from "@/lib/features/quest/districts";
 import type { QuestStatus } from "@/lib/features/quest/rules";
+import { clusterMapPoints } from "@/lib/map-clusters";
 import { cn } from "@/lib/utils";
 
 export const STREET_TILE_URL =

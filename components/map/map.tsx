@@ -11,16 +11,10 @@ import "leaflet.fullscreen";
 
 import { createLeafletContext, LeafletProvider } from "@react-leaflet/core";
 import L, { Icon, type LatLngExpression } from "leaflet";
-import { useRouter } from "next/navigation";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Marker, TileLayer, Tooltip, useMap } from "react-leaflet";
-import type { Institution } from "@/app/types/institutions";
-import {
-	getInstitutionCategoryColor,
-	normalizeInstitutionCategory,
-} from "@/lib/institution-categories";
-import { slugify } from "@/lib/utils";
-
+import { DirectoryMarkers, type DirectoryProps } from "./directory-markers";
 type MarkerColor =
 	| "blue"
 	| "gold"
@@ -38,11 +32,10 @@ export type MapMarker = {
 	color?: MarkerColor;
 };
 
-type MapLocationProps = {
+export type MapLocationProps = Partial<DirectoryProps> & {
 	center?: LatLngExpression;
 	zoom?: number;
 	marker?: MapMarker;
-	filteredInstitutions?: Institution[];
 };
 
 const DEFAULT_CENTER: LatLngExpression = [4.2, 108.0];
@@ -141,8 +134,8 @@ export default function MapLocation({
 	zoom = DEFAULT_ZOOM,
 	marker,
 	filteredInstitutions,
+	onPreview,
 }: MapLocationProps) {
-	const router = useRouter();
 	const mapRef = useRef<L.Map | null>(null);
 	const contextRef = useRef<ReturnType<typeof createLeafletContext> | null>(
 		null,
@@ -151,53 +144,12 @@ export default function MapLocation({
 		typeof createLeafletContext
 	> | null>(null);
 
-	const markerClickHandler = useCallback(
-		(institution: Institution) => {
-			const slug = institution.slug ?? slugify(institution.name);
-			router.push(
-				`/${normalizeInstitutionCategory(institution.category)}/${slug}`,
-			);
-		},
-		[router],
-	);
-
-	const renderMarkers = useMemo(() => {
-		if (marker) {
-			// Render single marker
-			return (
-				<Marker
-					position={marker.coords as LatLngExpression}
-					icon={getMarkerIcon(marker.color)}
-				>
-					<Tooltip>{marker.name}</Tooltip>
-				</Marker>
-			);
-		}
-
-		// Render filtered markers
-		return filteredInstitutions?.map((institution) => {
-			if (!institution.coords) return null;
-
-			return (
-				<Marker
-					key={institution.id}
-					position={institution.coords as LatLngExpression}
-					icon={getMarkerIcon(
-						getInstitutionCategoryColor(institution.category),
-					)}
-					eventHandlers={{ click: () => markerClickHandler(institution) }}
-				>
-					<Tooltip>{institution.name}</Tooltip>
-				</Marker>
-			);
-		});
-	}, [marker, filteredInstitutions, markerClickHandler]);
-
 	const mapOptions = useMemo(
 		() => ({
 			scrollWheelZoom: true,
+			zoomSnap: marker ? 1 : 0.25,
 		}),
-		[],
+		[marker],
 	);
 
 	const handleMapRef = useCallback(
@@ -245,7 +197,11 @@ export default function MapLocation({
 	return (
 		<div
 			ref={handleMapRef}
-			className="z-0 h-auto min-h-[240px] w-full min-w-full overflow-clip rounded-md"
+			className={
+				marker
+					? "z-0 h-full w-full overflow-clip rounded-md"
+					: "directory-map z-0 h-full w-full overflow-clip rounded-xl border border-border"
+			}
 		>
 			{context ? (
 				<LeafletProvider value={context}>
@@ -253,10 +209,24 @@ export default function MapLocation({
 						attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 						url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
 					/>
-					{renderMarkers}
+					{marker ? (
+						<Marker position={marker.coords} icon={getMarkerIcon(marker.color)}>
+							<Tooltip>{marker.name}</Tooltip>
+						</Marker>
+					) : (
+						filteredInstitutions &&
+						onPreview && (
+							<DirectoryMarkers
+								filteredInstitutions={filteredInstitutions}
+								onPreview={onPreview}
+							/>
+						)
+					)}
 					<AddControls />
 					<SyncMapSize />
-					<FlyToMarker marker={marker} center={center} zoom={zoom} />
+					{marker && (
+						<FlyToMarker marker={marker} center={center} zoom={zoom} />
+					)}
 				</LeafletProvider>
 			) : null}
 		</div>

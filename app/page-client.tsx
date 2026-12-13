@@ -183,7 +183,7 @@ export function PageClient({
 			if (!res.ok) throw new Error("Failed to fetch map institutions");
 			return res.json() as Promise<PublicInstitution[]>;
 		},
-		enabled: false,
+		enabled: isMapVisible,
 	});
 
 	const mapInstitutions = useMemo(
@@ -406,11 +406,6 @@ export function PageClient({
 		getLocation,
 	]);
 
-	useEffect(() => {
-		if (!isMapVisible || markersQuery.isFetching || markersQuery.data) return;
-		void markersQuery.refetch();
-	}, [isMapVisible, markersQuery]);
-
 	const paneInstitution =
 		[closestInstitution, ...adaptedInstitutions].find(
 			(institution) => institution && institution.id === selectedId,
@@ -425,14 +420,18 @@ export function PageClient({
 		? `institution-qr-sheet-${sheetInstitution.id}`
 		: undefined;
 
+	const showQr = (institution: NormalizedInstitution) => {
+		setSheetInstitution(institution);
+		setIsSheetOpen(true);
+	};
+
 	const openInstitution = (institution: NormalizedInstitution) => {
 		// Desktop shows the QR in the side pane; smaller screens open a bottom sheet.
 		if (window.matchMedia("(min-width: 1024px)").matches) {
 			setSelectedId(institution.id);
 			return;
 		}
-		setSheetInstitution(institution);
-		setIsSheetOpen(true);
+		showQr(institution);
 	};
 
 	const toggleCategory = (category: CanonicalInstitutionCategory) => {
@@ -625,14 +624,27 @@ export function PageClient({
 				</fieldset>
 			</div>
 
-			{banner && <div className="mt-1">{banner}</div>}
+			{banner && (
+				<div className={cn("mt-1", isMapVisible && "mb-4 empty:hidden")}>
+					{banner}
+				</div>
+			)}
 
 			<CollapsibleCustomMap
 				isVisible={isMapVisible}
-				showAll={true}
+				onPreview={showQr}
 				filteredInstitutions={mapInstitutions}
 			/>
 
+			{isMapVisible && markersQuery.isError && (
+				<button
+					type="button"
+					className="mt-3 text-sm text-primary underline"
+					onClick={() => void refetchMarkers()}
+				>
+					Peta gagal dimuatkan. Cuba lagi
+				</button>
+			)}
 			{isMapLoading && isMapVisible && (
 				<p className="mt-3 text-xs text-muted-foreground">
 					Peta sedang memuatkan institusi...

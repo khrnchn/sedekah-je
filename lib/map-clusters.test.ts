@@ -51,3 +51,13 @@ test("zooming in separates nearby mosques back into individual markers", () => {
 test("unmapped mosques do not create fake map locations", () => {
 	assert.deepEqual(clusterMapPoints([{ id: 1, coords: null }], project), []);
 });
+
+test("directory targets stay selectable when a growing cluster moves over another pin", () => {
+	const points = [0, 55, ...Array(12).fill(50)].map((x, id) => ({
+		id,
+		coords: [x, 0] as [number, number],
+	}));
+	const groups = clusterMapPoints(points, project, 54, 48);
+	assert.equal(groups.length, 1);
+	assert.equal(groups[0].points.length, points.length);
+});

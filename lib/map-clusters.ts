@@ -7,6 +7,7 @@ export function clusterMapPoints<T extends MapPoint>(
 	points: T[],
 	project: (coords: [number, number]) => { x: number; y: number },
 	distance = 54,
+	minimumSeparation = 0,
 ): { points: T[]; coords: [number, number] }[] {
 	const groups: {
 		points: (T & { coords: [number, number] })[];
@@ -29,6 +30,28 @@ export function clusterMapPoints<T extends MapPoint>(
 		const n = group.points.length;
 		group.x += (pixel.x - group.x) / n;
 		group.y += (pixel.y - group.y) / n;
+	}
+	// In a dense directory, growing groups can drift over earlier neighbours.
+	// Recheck the merged centre until every remaining target is selectable.
+	if (minimumSeparation > 0) {
+		for (let i = 0; i < groups.length; i++) {
+			const group = groups[i];
+			for (let j = 0; j < i; j++) {
+				const other = groups[j];
+				if (
+					Math.hypot(group.x - other.x, group.y - other.y) >= minimumSeparation
+				)
+					continue;
+				const weight =
+					other.points.length / (group.points.length + other.points.length);
+				group.x += (other.x - group.x) * weight;
+				group.y += (other.y - group.y) * weight;
+				group.points.push(...other.points);
+				groups.splice(j, 1);
+				i--;
+				j = -1;
+			}
+		}
 	}
 	return groups.map((group) => ({
 		points: group.points,

@@ -1,69 +1,46 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
-import type { Institution } from "@/app/types/institutions";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import type { MapMarker } from "./map";
 
-interface CollapsibleCustomMapProps {
-	marker?: MapMarker;
-	showAll?: boolean;
+import { Skeleton } from "@/components/ui/skeleton";
+import type { MapLocationProps } from "./map";
+
+interface CollapsibleCustomMapProps extends MapLocationProps {
 	isVisible: boolean;
-	filteredInstitutions?: Institution[];
 }
 
+const LeafletMap = dynamic(() => import("@/components/map/map"), {
+	ssr: false,
+	loading: () => (
+		<Skeleton className="flex h-full items-center justify-center rounded-xl text-sm text-muted-foreground">
+			Peta sedang dimuatkan...
+		</Skeleton>
+	),
+});
+
 const CollapsibleCustomMap = ({
-	marker,
-	showAll,
 	isVisible,
-	filteredInstitutions,
+	...props
 }: CollapsibleCustomMapProps) => {
-	const [hasMounted, setHasMounted] = useState(false);
-
-	const LeafletMap = useMemo(
-		() =>
-			dynamic(() => import("@/components/map/map"), {
-				loading: () => (
-					<Card className="h-[240px] min-h-[240px] w-full md:min-h-[240px]">
-						<Skeleton className="flex min-h-full min-w-full items-center justify-center">
-							<CardContent className="italic text-black/50 dark:text-white/50">
-								Peta sedang dimuatkan...
-							</CardContent>
-						</Skeleton>
-					</Card>
-				),
-				ssr: false,
-			}),
-		[],
-	);
-
-	useEffect(() => {
-		if (isVisible) {
-			setHasMounted(true);
-		}
-	}, [isVisible]);
-
 	return (
-		<motion.div
-			className="w-full overflow-hidden"
-			initial={false}
-			animate={
-				isVisible ? { opacity: 1, height: "auto" } : { opacity: 0, height: 0 }
-			}
-			transition={{ duration: 0.3, ease: "easeInOut" }}
-		>
-			{hasMounted ? (
-				showAll ? (
-					<LeafletMap filteredInstitutions={filteredInstitutions} />
-				) : marker ? (
-					<LeafletMap marker={marker} />
-				) : null
-			) : null}
-		</motion.div>
+		<AnimatePresence initial={false}>
+			{isVisible && (
+				<motion.div
+					className="w-full overflow-hidden"
+					initial={{ opacity: 0, height: 0 }}
+					animate={{ opacity: 1, height: "auto" }}
+					exit={{ opacity: 0, height: 0 }}
+					transition={{ duration: 0.3, ease: "easeInOut" }}
+				>
+					<div
+						className={props.marker ? "h-[240px]" : "h-[320px] lg:h-[420px]"}
+					>
+						<LeafletMap {...props} />
+					</div>
+				</motion.div>
+			)}
+		</AnimatePresence>
 	);
 };
-
 export default CollapsibleCustomMap;
