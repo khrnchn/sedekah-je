@@ -1,8 +1,16 @@
 import L from "leaflet";
-import { Scan } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Marker, Popup, useMap, useMapEvents } from "react-leaflet";
+import { Scan, Search } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	Circle,
+	CircleMarker,
+	Marker,
+	Popup,
+	useMap,
+	useMapEvents,
+} from "react-leaflet";
 import type { Institution } from "@/app/types/institutions";
+import { region, type GeoFilter } from "@/lib/directory-geo";
 import {
 	institutionCategoryMeta,
 	type CanonicalInstitutionCategory,
@@ -12,12 +20,13 @@ import { capitalizeWords } from "@/lib/utils";
 
 type Place = Institution & { category: CanonicalInstitutionCategory };
 export type DirectoryProps = {
-	filteredInstitutions: Place[];
+	filteredInstitutions: (Place & { coords: [number, number] })[];
+	allLocations: { coords: [number, number] }[];
+	geo: GeoFilter | null;
+	onGeoChange: (filter: GeoFilter | null) => void;
 	onPreview: (place: Place) => void;
 };
 
-// Guard against placeholder coordinates and geocoding results outside Malaysia.
-const region = L.latLngBounds([0.5, 99], [7.6, 120]);
 const padding: L.PointTuple = [54, 40];
 
 function iconFor(points: Place[]) {
@@ -40,7 +49,10 @@ function iconFor(points: Place[]) {
 }
 
 export function DirectoryMarkers({
-	filteredInstitutions,
+	filteredInstitutions: locations,
+	allLocations,
+	geo,
+	onGeoChange,
 	onPreview,
 }: DirectoryProps) {
 	const map = useMap();
@@ -48,29 +60,61 @@ export function DirectoryMarkers({
 		zoom: map.getZoom(),
 		bounds: map.getBounds(),
 	}));
+	const [popupOpen, setPopupOpen] = useState(false);
+	const [moved, setMoved] = useState(false);
+	const framing = useRef(false);
+	const initial = useRef(true);
 	useMapEvents({
-		moveend: () => setView({ zoom: map.getZoom(), bounds: map.getBounds() }),
+		popupopen: () => setPopupOpen(true),
+		popupclose: () => setPopupOpen(false),
+		moveend: () => {
+			setView({ zoom: map.getZoom(), bounds: map.getBounds() });
+			if (framing.current) setMoved(false);
+		},
+		dragend: () => setMoved(true),
+		zoomend: () => {
+			if (!framing.current) setMoved(true);
+		},
+		keydown: (e) => {
+			if (e.originalEvent.key.startsWith("Arrow")) setMoved(true);
+		},
 	});
-	const locations = useMemo(
-		() =>
-			filteredInstitutions.flatMap((place) =>
-				place.coords && region.contains(place.coords)
-					? [{ ...place, coords: place.coords }]
-					: [],
-			),
-		[filteredInstitutions],
-	);
-	const fit = useCallback(() => {
+	const nearby = geo?.kind === "nearby" ? geo : null;
+	const overview = geo ? null : locations;
+	const frameResults = useCallback(() => {
+		const area = geo?.kind === "area" ? geo : region;
+		const bounds = nearby
+			? L.latLng(...nearby.center).toBounds(nearby.radius * 2000)
+			: overview?.length
+				? L.latLngBounds(overview.map((p) => p.coords))
+				: L.latLngBounds([area.south, area.west], [area.north, area.east]);
+		framing.current = true;
 		map.closePopup();
-		map.fitBounds(
-			locations.length
-				? L.latLngBounds(locations.map((p) => p.coords))
-				: region,
-			{ padding, maxZoom: 15, animate: false },
-		);
-	}, [map, locations]);
-	useEffect(fit, [fit]);
+		map.fitBounds(bounds, {
+			padding: nearby ? [30, 30] : geo ? [0, 0] : padding,
+			maxZoom: geo ? 18 : 15,
+			animate: false,
+		});
+		framing.current = false;
+	}, [map, geo, nearby, overview]);
+	useEffect(() => {
+		// A submitted viewport is already in place. Restore it only after reopening the map.
+		if (geo?.kind !== "area" || initial.current) frameResults();
+		initial.current = false;
+	}, [geo, frameResults]);
 
+	function searchArea() {
+		map.closePopup();
+		const bounds = map.getBounds();
+		setMoved(false);
+		onGeoChange({
+			kind: "area",
+			south: bounds.getSouth(),
+			north: bounds.getNorth(),
+			east: bounds.getEast(),
+			west: bounds.getWest(),
+		});
+	}
 	const groups = useMemo(() => {
 		const visible = view.bounds.pad(0.35);
 		return clusterMapPoints(
@@ -96,10 +140,59 @@ export function DirectoryMarkers({
 				aria-label="Papar semua lokasi"
 				title="Papar semua lokasi"
 				className="absolute bottom-6 left-3 z-[500] grid size-9 place-items-center rounded-lg border border-border bg-card text-foreground shadow-sm hover:bg-accent"
-				onClick={fit}
+				onClick={() => {
+					if (geo) onGeoChange(null);
+					else frameResults();
+				}}
 			>
 				<Scan size={18} />
 			</button>
+			{nearby && (
+				<>
+					<Circle
+						center={nearby.center}
+						radius={nearby.radius * 1000}
+						interactive={false}
+						pathOptions={{
+							color: "oklch(var(--primary))",
+							weight: 2,
+							fillOpacity: 0.1,
+							dashArray: "6 5",
+						}}
+					/>
+					<CircleMarker
+						center={nearby.center}
+						radius={7}
+						interactive={false}
+						pathOptions={{
+							color: "white",
+							weight: 3,
+							fillColor: "#2563eb",
+							fillOpacity: 1,
+						}}
+					/>
+				</>
+			)}
+			{moved && !popupOpen && (
+				<button
+					type="button"
+					onClick={searchArea}
+					aria-label="Cari di kawasan ini"
+					aria-describedby="area-count"
+					className="absolute left-1/2 top-3 z-[501] flex h-10 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-border bg-card px-3 text-xs font-semibold text-primary shadow-md hover:bg-accent sm:text-sm"
+				>
+					<Search className="max-[360px]:hidden" size={15} />
+					Cari di kawasan ini{" "}
+					<span
+						id="area-count"
+						className="rounded-full bg-primary px-2 py-0.5 text-xs tabular-nums text-primary-foreground"
+					>
+						{allLocations
+							.filter((p) => view.bounds.contains(p.coords))
+							.length.toLocaleString("en-MY")}
+					</span>
+				</button>
+			)}
 			{groups.map(({ points, coords }) => {
 				const first = points[0];
 				const bounds = L.latLngBounds(points.map((p) => p.coords));

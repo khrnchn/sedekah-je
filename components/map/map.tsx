@@ -41,7 +41,7 @@ export type MapLocationProps = Partial<DirectoryProps> & {
 const DEFAULT_CENTER: LatLngExpression = [4.2, 108.0];
 const DEFAULT_ZOOM = 5;
 
-function AddControls() {
+function AddControls({ directory }: { directory: boolean }) {
 	const map = useMap();
 	const controlsAddedRef = useRef(false);
 
@@ -49,13 +49,14 @@ function AddControls() {
 		if (controlsAddedRef.current) return;
 
 		// Add locate control (https://github.com/domoritz/leaflet-locatecontrol)
-		L.control
-			.locate({
-				position: "topright",
-				strings: { title: "Tunjukkan lokasi" },
-				locateOptions: { enableHighAccuracy: true },
-			})
-			.addTo(map);
+		if (!directory)
+			L.control
+				.locate({
+					position: "topright",
+					strings: { title: "Tunjukkan lokasi" },
+					locateOptions: { enableHighAccuracy: true },
+				})
+				.addTo(map);
 
 		// Add fullscreen control (https://github.com/brunob/leaflet.fullscreen)
 		L.control
@@ -68,7 +69,7 @@ function AddControls() {
 			.addTo(map);
 
 		controlsAddedRef.current = true;
-	}, [map]);
+	}, [map, directory]);
 
 	return null;
 }
@@ -135,6 +136,9 @@ export default function MapLocation({
 	marker,
 	filteredInstitutions,
 	onPreview,
+	geo,
+	allLocations,
+	onGeoChange,
 }: MapLocationProps) {
 	const mapRef = useRef<L.Map | null>(null);
 	const contextRef = useRef<ReturnType<typeof createLeafletContext> | null>(
@@ -215,14 +219,18 @@ export default function MapLocation({
 						</Marker>
 					) : (
 						filteredInstitutions &&
-						onPreview && (
+						onPreview &&
+						onGeoChange && (
 							<DirectoryMarkers
+								geo={geo ?? null}
+								allLocations={allLocations ?? filteredInstitutions}
+								onGeoChange={onGeoChange}
 								filteredInstitutions={filteredInstitutions}
 								onPreview={onPreview}
 							/>
 						)
 					)}
-					<AddControls />
+					<AddControls directory={!marker} />
 					<SyncMapSize />
 					{marker && (
 						<FlyToMarker marker={marker} center={center} zoom={zoom} />

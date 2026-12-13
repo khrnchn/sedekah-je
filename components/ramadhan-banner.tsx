@@ -56,7 +56,7 @@ export async function RamadhanBanner() {
 				title={
 					<span className="flex items-center gap-2.5">
 						<span
-							className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-foreground/10"
+							className="h-1.5 w-16 min-w-6 overflow-hidden rounded-full bg-foreground/10"
 							role="progressbar"
 							aria-label="Kemajuan Misi Masjid Selangor"
 							aria-valuenow={percent}
@@ -68,7 +68,7 @@ export async function RamadhanBanner() {
 								style={{ width: `${Math.max(percent, 2)}%` }}
 							/>
 						</span>
-						<span className="tabular-nums">
+						<span className="shrink-0 tabular-nums">
 							{hasQr} / {total}
 						</span>
 						<span className="hidden font-normal text-muted-foreground sm:inline">

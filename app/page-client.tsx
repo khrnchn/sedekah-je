@@ -1,27 +1,20 @@
 "use client";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { findNearest, getDistance } from "geolib";
-import type { GeolibInputCoordinates } from "geolib/es/types";
 import {
 	Info,
 	Landmark,
 	LocateFixed,
 	MapIcon,
+	MapPinned,
 	Plus,
 	RotateCcw,
 	Shuffle,
+	X,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-	type ReactNode,
-	useCallback,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import type { Institution as OldInstitution } from "@/app/types/institutions";
 import FilterState from "@/components/filter-state";
 import { FullscreenQrDialog } from "@/components/institution/fullscreen-qr-dialog";
@@ -38,6 +31,7 @@ import {
 	DrawerTitle,
 } from "@/components/ui/drawer";
 import { Skeleton } from "@/components/ui/skeleton";
+import { geographicResults } from "@/lib/directory-geo";
 import {
 	type CanonicalInstitutionCategory,
 	getInstitutionCategoryLabel,
@@ -51,6 +45,7 @@ import {
 	directoryRequestUrl,
 	useDirectoryFilters,
 } from "./_hooks/use-directory-filters";
+import { useDirectoryLocation } from "./_hooks/use-directory-location";
 
 type Props = {
 	initialResult: InstitutionsApiResult;
@@ -59,9 +54,6 @@ type Props = {
 };
 
 const limit = 50;
-
-/** If set in sessionStorage, automatic nearest lookup will not re-run after the user denies location. */
-const GEO_SKIP_AUTO_SESSION_KEY = "sedekah-je-geo-skip-auto";
 
 type NormalizedInstitution = Omit<OldInstitution, "category"> & {
 	category: CanonicalInstitutionCategory;
@@ -86,24 +78,18 @@ export function PageClient({
 	initialSearchParams,
 	banner,
 }: Props) {
-	/** Reset when any filter is applied so clearing filters can trigger auto-locate again. */
-	const autoLocateEligibleRef = useRef(false);
-	const locationRequestId = useRef(0);
-	const latestPermissionResultId = useRef(0);
-
-	const [isLocating, setIsLocating] = useState(false);
-	const [locationError, setLocationError] = useState<string | null>(null);
-	const [closestInstitution, setClosestInstitution] = useState<
-		(NormalizedInstitution & { distanceToCurrentUserInMeter: number }) | null
-	>(null);
-
-	const resetClosestInstitution = useCallback(() => {
-		locationRequestId.current += 1;
-		autoLocateEligibleRef.current = false;
-		setClosestInstitution(null);
-		setIsLocating(false);
-		setLocationError(null);
-	}, []);
+	const {
+		geo,
+		applyGeo,
+		resetPage,
+		isLocating,
+		locationError,
+		locate,
+		toggleMap,
+		isMapVisible,
+		visibleCount,
+		showMore,
+	} = useDirectoryLocation();
 	const {
 		filters,
 		matchesInitialFilters,
@@ -113,7 +99,7 @@ export function PageClient({
 		changeCategories: handleCategoryChange,
 		changeBankAccount: handleBankAccountChange,
 		clearFilters,
-	} = useDirectoryFilters(initialSearchParams, resetClosestInstitution);
+	} = useDirectoryFilters(initialSearchParams, resetPage);
 	const {
 		query: committedQuery,
 		categories: selectedCategories,
@@ -121,7 +107,6 @@ export function PageClient({
 		withBankAccount,
 	} = filters;
 
-	const [isMapVisible, setIsMapVisible] = useState(false);
 	const [selectedId, setSelectedId] = useState<number | null>(null);
 	const [sheetInstitution, setSheetInstitution] =
 		useState<NormalizedInstitution | null>(null);
@@ -168,7 +153,7 @@ export function PageClient({
 	const categoryCounts =
 		infiniteQuery.data?.pages[0]?.facets.categoryCounts ??
 		initialResult.facets.categoryCounts;
-	const isLoading = infiniteQuery.isLoading;
+
 	const isLoadingMore = infiniteQuery.isFetchingNextPage;
 
 	const markersQuery = useQuery({
@@ -183,14 +168,27 @@ export function PageClient({
 			if (!res.ok) throw new Error("Failed to fetch map institutions");
 			return res.json() as Promise<PublicInstitution[]>;
 		},
-		enabled: isMapVisible,
+		enabled: isMapVisible || !!geo,
+		staleTime: 60000,
 	});
 
-	const mapInstitutions = useMemo(
-		() => (markersQuery.data ? adaptInstitutions(markersQuery.data) : []),
+	const allLocations = useMemo(
+		() =>
+			geographicResults(
+				markersQuery.data ? adaptInstitutions(markersQuery.data) : [],
+				null,
+			),
 		[markersQuery.data, adaptInstitutions],
 	);
+	const mapInstitutions = useMemo(
+		() => (geo ? geographicResults(allLocations, geo) : allLocations),
+		[allLocations, geo],
+	);
 	const isMapLoading = markersQuery.isFetching;
+	const isLoading = geo ? markersQuery.isLoading : infiniteQuery.isLoading;
+	const mapFailed = (isMapVisible || !!geo) && markersQuery.isError;
+	const nearby = geo?.kind === "nearby" ? geo : null;
+	const nextRadius = nearby?.radius === 1 ? 5 : 10;
 
 	const adaptedInstitutions = useMemo(
 		() => adaptInstitutions(institutions),
@@ -201,8 +199,9 @@ export function PageClient({
 
 	const lastPostElementRef = useCallback(
 		(node: HTMLDivElement) => {
-			if (isLoading || isLoadingMore || !pagination.hasMore) return;
-			if (observer.current) observer.current.disconnect();
+			observer.current?.disconnect();
+			if (!node || geo || isLoading || isLoadingMore || !pagination.hasMore)
+				return;
 
 			observer.current = new IntersectionObserver((entries) => {
 				if (entries[0].isIntersecting && infiniteQuery.hasNextPage) {
@@ -210,12 +209,14 @@ export function PageClient({
 				}
 			});
 
-			if (node) observer.current.observe(node);
+			observer.current.observe(node);
 		},
-		[isLoading, isLoadingMore, infiniteQuery, pagination.hasMore],
+		[geo, isLoading, isLoadingMore, infiniteQuery, pagination.hasMore],
 	);
 
-	const displayedInstitutions = adaptedInstitutions;
+	const displayedInstitutions: (NormalizedInstitution & {
+		distance?: number;
+	})[] = geo ? mapInstitutions.slice(0, visibleCount) : adaptedInstitutions;
 	const isFiltered = useMemo(
 		() =>
 			committedQuery !== "" ||
@@ -224,196 +225,10 @@ export function PageClient({
 			withBankAccount,
 		[committedQuery, selectedCategories, selectedState, withBankAccount],
 	);
-	const filteredInstitutionsContainsClosest = useMemo(
-		() =>
-			adaptedInstitutions.findIndex((i) => i.id === closestInstitution?.id) !==
-			-1,
-		[adaptedInstitutions, closestInstitution],
-	);
-
-	const filteredDisplayedInstitutions = useMemo(
-		() =>
-			displayedInstitutions.filter((i) =>
-				filteredInstitutionsContainsClosest && closestInstitution
-					? i.id !== closestInstitution.id
-					: true,
-			),
-		[
-			displayedInstitutions,
-			filteredInstitutionsContainsClosest,
-			closestInstitution,
-		],
-	);
-
-	const refetchMarkers = markersQuery.refetch;
-	const resolveClosestInstitution = useCallback(
-		async (coordinate: GeolibInputCoordinates, requestId: number) => {
-			const result = await refetchMarkers();
-			if (requestId !== locationRequestId.current) return;
-			if (!result.data) {
-				setLocationError("Data peta tidak dapat dimuatkan. Cuba sekali lagi.");
-				return;
-			}
-			const filteredWithCoords = adaptInstitutions(result.data);
-			const listOfCoords: (NormalizedInstitution & {
-				latitude: number;
-				longitude: number;
-			})[] = [];
-
-			for (const institution of filteredWithCoords) {
-				if (
-					institution.coords &&
-					Array.isArray(institution.coords) &&
-					institution.coords.length === 2
-				) {
-					listOfCoords.push({
-						...institution,
-						latitude: institution.coords[0],
-						longitude: institution.coords[1],
-					});
-				}
-			}
-
-			if (listOfCoords.length === 0) {
-				setLocationError("Tiada institusi dengan lokasi untuk tapisan ini.");
-				return;
-			}
-
-			const closestCoordinate = findNearest(coordinate, listOfCoords);
-			const distanceToCurrentUserInMeter = getDistance(
-				coordinate,
-				closestCoordinate,
-			);
-
-			setClosestInstitution({
-				...(closestCoordinate as unknown as NormalizedInstitution),
-				distanceToCurrentUserInMeter,
-			} as unknown as NormalizedInstitution & {
-				distanceToCurrentUserInMeter: number;
-			});
-		},
-		[refetchMarkers, adaptInstitutions],
-	);
-
-	const toggleMap = useCallback(() => {
-		setIsMapVisible((current) => !current);
-	}, []);
-
-	const getLocation = useCallback(
-		(opts?: { fromAuto?: boolean }) => {
-			const fromAuto = opts?.fromAuto ?? false;
-			const requestId = ++locationRequestId.current;
-
-			if (!("geolocation" in navigator)) {
-				setLocationError("Lokasi tidak disokong oleh pelayar ini.");
-				return;
-			}
-
-			setIsLocating(true);
-			setLocationError(null);
-
-			navigator.geolocation.getCurrentPosition(
-				(p) => {
-					if (requestId > latestPermissionResultId.current) {
-						latestPermissionResultId.current = requestId;
-						try {
-							sessionStorage.removeItem(GEO_SKIP_AUTO_SESSION_KEY);
-						} catch {
-							/* private / blocked storage */
-						}
-					}
-					if (requestId !== locationRequestId.current) return;
-					const coordinate = {
-						latitude: p.coords.latitude,
-						longitude: p.coords.longitude,
-					};
-					void resolveClosestInstitution(coordinate, requestId).finally(() => {
-						if (requestId === locationRequestId.current) setIsLocating(false);
-					});
-				},
-				(err) => {
-					// Permission results survive filter resets, but older results cannot
-					// overwrite a newer permission result.
-					if (
-						err.code === err.PERMISSION_DENIED &&
-						requestId > latestPermissionResultId.current
-					) {
-						latestPermissionResultId.current = requestId;
-						try {
-							sessionStorage.setItem(GEO_SKIP_AUTO_SESSION_KEY, "1");
-						} catch {
-							/* private / blocked storage */
-						}
-					}
-					if (requestId !== locationRequestId.current) return;
-					setIsLocating(false);
-					// The automatic lookup fails quietly; only a tap on the locate button reports errors.
-					if (fromAuto) return;
-					if (err.code === err.PERMISSION_DENIED) {
-						setLocationError(
-							"Kebenaran lokasi ditolak. Aktifkan lokasi dalam tetapan pelayar untuk cari institusi terdekat.",
-						);
-					} else if (err.code === err.POSITION_UNAVAILABLE) {
-						setLocationError(
-							"Lokasi tidak tersedia buat masa ini. Cuba sekali lagi.",
-						);
-					} else if (err.code === err.TIMEOUT) {
-						setLocationError("Permintaan lokasi tamat masa. Cuba sekali lagi.");
-					} else {
-						setLocationError(
-							"Lokasi tidak dapat diakses. Semak kebenaran lokasi.",
-						);
-					}
-				},
-				{ enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
-			);
-		},
-		[resolveClosestInstitution],
-	);
-
-	useEffect(() => {
-		if (typeof window === "undefined") return;
-		if (!("geolocation" in navigator)) return;
-
-		const noFilters =
-			committedQuery === "" &&
-			selectedCategories.length === 0 &&
-			selectedState === "" &&
-			!withBankAccount;
-
-		if (!noFilters) {
-			autoLocateEligibleRef.current = false;
-			return;
-		}
-
-		try {
-			if (sessionStorage.getItem(GEO_SKIP_AUTO_SESSION_KEY)) return;
-		} catch {
-			/* Storage may be unavailable; still allow geolocation. */
-		}
-
-		if (autoLocateEligibleRef.current) return;
-		autoLocateEligibleRef.current = true;
-
-		// Let the browser reuse its saved permission or prompt when needed.
-		// Start synchronously so a query re-render cannot cancel the lookup.
-		getLocation({ fromAuto: true });
-	}, [
-		committedQuery,
-		selectedCategories,
-		selectedState,
-		withBankAccount,
-		getLocation,
-	]);
-
 	const paneInstitution =
-		[closestInstitution, ...adaptedInstitutions].find(
-			(institution) => institution && institution.id === selectedId,
-		) ??
-		closestInstitution ??
-		adaptedInstitutions[0] ??
+		displayedInstitutions.find((i) => i.id === selectedId) ??
+		displayedInstitutions[0] ??
 		null;
-
 	// The mobile sheet renders outside the page-level dialog, so both sides need
 	// the same shared layout id for the QR expand animation.
 	const sheetQrLayoutId = sheetInstitution
@@ -466,7 +281,7 @@ export function PageClient({
 				aria-label={`Buka kod QR ${name}`}
 				className={cn(
 					"flex min-w-0 flex-col rounded-xl border border-border bg-card p-2 text-left transition-[border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:translate-y-0",
-					distanceInMeter !== undefined && "border-primary/60",
+
 					paneInstitution?.id === institution.id &&
 						"lg:border-primary lg:ring-1 lg:ring-primary",
 				)}
@@ -498,7 +313,6 @@ export function PageClient({
 						<>
 							<LocateFixed className="size-3 shrink-0 text-primary" />
 							<span className="truncate font-semibold text-primary">
-								Terdekat ·{" "}
 								{distanceInMeter >= 1000
 									? `${(distanceInMeter / 1000).toFixed(1)} km`
 									: `${Math.round(distanceInMeter)} m`}
@@ -545,20 +359,21 @@ export function PageClient({
 						initialValue={committedQuery}
 					/>
 					<Button
-						onClick={() => getLocation()}
+						onClick={locate}
+						aria-pressed={!!nearby}
+						title="Berdekatan"
 						variant="outline"
 						size="icon"
 						disabled={isLocating}
-						className="size-11 shrink-0"
+						className="size-11 shrink-0 gap-2 px-3 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary sm:w-auto"
 						aria-label={
-							isLocating
-								? "Mencari institusi terdekat"
-								: "Cari institusi terdekat"
+							isLocating ? "Mencari institusi terdekat" : "Berdekatan"
 						}
 					>
 						<LocateFixed
 							className={cn("size-4", isLocating && "animate-pulse")}
-						/>
+						/>{" "}
+						<span className="hidden sm:inline">Berdekatan</span>
 					</Button>
 					<Button
 						onClick={toggleMap}
@@ -630,50 +445,107 @@ export function PageClient({
 				</div>
 			)}
 
+			{locationError && (
+				<p
+					role="alert"
+					className="my-3 flex items-start gap-1.5 text-sm text-muted-foreground"
+				>
+					<Info className="mt-0.5 size-4 shrink-0" />
+					{locationError}
+				</p>
+			)}
+			{geo && (
+				<div className="my-3 flex flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 p-2 text-sm font-semibold text-primary">
+					<span className="mr-auto flex items-center gap-2 pl-1 max-[359px]:text-xs">
+						{nearby ? (
+							<LocateFixed className="max-[359px]:hidden" size={16} />
+						) : (
+							<MapPinned size={16} />
+						)}
+						{nearby ? "Berdekatan" : "Kawasan dipilih"}
+					</span>
+					{nearby && (
+						<fieldset aria-label="Radius carian" className="flex gap-1">
+							{([1, 5, 10] as const).map((radius) => (
+								<button
+									key={radius}
+									type="button"
+									aria-pressed={nearby.radius === radius}
+									className="h-9 rounded-full px-2 text-xs tabular-nums hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground sm:px-4"
+									onClick={() => applyGeo({ ...nearby, radius })}
+								>
+									{radius} km
+								</button>
+							))}
+						</fieldset>
+					)}
+					<Button
+						size="icon"
+						variant="ghost"
+						className="size-9 rounded-full"
+						aria-label="Buang tapisan lokasi"
+						onClick={() => applyGeo(null)}
+					>
+						<X size={16} />
+					</Button>
+				</div>
+			)}
 			<CollapsibleCustomMap
+				geo={geo}
+				allLocations={allLocations}
+				onGeoChange={applyGeo}
 				isVisible={isMapVisible}
 				onPreview={showQr}
 				filteredInstitutions={mapInstitutions}
 			/>
 
-			{isMapVisible && markersQuery.isError && (
+			{mapFailed && (
 				<button
 					type="button"
 					className="mt-3 text-sm text-primary underline"
-					onClick={() => void refetchMarkers()}
+					onClick={() => void markersQuery.refetch()}
 				>
 					Peta gagal dimuatkan. Cuba lagi
 				</button>
 			)}
-			{isMapLoading && isMapVisible && (
+			{isMapLoading && (isMapVisible || geo) && (
 				<p className="mt-3 text-xs text-muted-foreground">
 					Peta sedang memuatkan institusi...
 				</p>
 			)}
 
 			<div className="flex items-baseline justify-between gap-3 pb-3 pt-5">
-				<h2 className="text-sm font-bold text-foreground">
-					{pagination.total.toLocaleString("en-MY")}{" "}
-					{isFiltered ? "padanan" : "institusi"}
+				<h2 aria-live="polite" className="text-sm font-bold text-foreground">
+					{geo ? (
+						isLoading ? (
+							"Mencari institusi…"
+						) : mapFailed && !markersQuery.data ? (
+							"Lokasi tidak tersedia"
+						) : (
+							<>
+								{" "}
+								{mapInstitutions.length.toLocaleString("en-MY")} institusi{" "}
+								{nearby ? `dalam radius ${nearby.radius} km` : "di kawasan ini"}
+							</>
+						)
+					) : (
+						<>
+							{pagination.total.toLocaleString("en-MY")}{" "}
+							{isFiltered ? "padanan" : "institusi"}
+						</>
+					)}
 				</h2>
 				{isFiltered && (
 					<button
 						type="button"
 						onClick={clearFilters}
-						className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+						className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-primary hover:underline"
 					>
 						<RotateCcw className="size-3.5" />
 						Set semula
 					</button>
 				)}
 			</div>
-
-			{locationError && (
-				<p className="-mt-1 mb-3 flex items-start gap-1.5 text-xs text-muted-foreground">
-					<Info className="mt-px size-3.5 shrink-0" />
-					{locationError}
-				</p>
-			)}
 
 			<div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
 				<div className="min-w-0">
@@ -690,20 +562,47 @@ export function PageClient({
 								</div>
 							))}
 						</div>
-					) : displayedInstitutions.length === 0 ? (
+					) : geo &&
+					  mapFailed &&
+					  !markersQuery.data ? null : displayedInstitutions.length === 0 ? (
 						<div className="flex min-h-48 flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border p-6 text-center">
 							<div className="space-y-1">
 								<p className="text-sm font-semibold text-foreground">
 									Tiada institusi dijumpai.
 								</p>
 								<p className="max-w-sm text-sm text-muted-foreground">
-									Cuba kosongkan carian atau tapis semula senarai QR.
+									{nearby && nearby.radius < 10
+										? "Cuba luaskan radius carian."
+										: geo
+											? "Cuba kawasan lain atau buang tapisan lokasi."
+											: "Cuba kosongkan carian atau tapis semula senarai QR."}
 								</p>
 							</div>
 							<div className="flex flex-wrap justify-center gap-2">
-								<Button type="button" variant="outline" onClick={clearFilters}>
-									Set semula carian
-								</Button>
+								{geo ? (
+									<>
+										{nearby && nearby.radius < 10 && (
+											<Button
+												onClick={() =>
+													applyGeo({ ...nearby, radius: nextRadius })
+												}
+											>
+												Luaskan ke {nextRadius} km
+											</Button>
+										)}
+										<Button variant="outline" onClick={() => applyGeo(null)}>
+											Buang tapisan lokasi
+										</Button>
+									</>
+								) : (
+									<Button
+										type="button"
+										variant="outline"
+										onClick={clearFilters}
+									>
+										Set semula carian
+									</Button>
+								)}
 								<Button asChild variant="outline">
 									<Link href="/contribute">Sumbang QR</Link>
 								</Button>
@@ -711,18 +610,22 @@ export function PageClient({
 						</div>
 					) : (
 						<div className={tileGridClassName}>
-							{closestInstitution &&
-								renderTile(
-									closestInstitution,
-									closestInstitution.distanceToCurrentUserInMeter,
-								)}
-							{filteredDisplayedInstitutions.map((institution) =>
-								renderTile(institution),
+							{displayedInstitutions.map((institution) =>
+								renderTile(institution, institution.distance),
 							)}
 						</div>
 					)}
 
-					{isLoadingMore && pagination.hasMore && (
+					{geo && mapInstitutions.length > visibleCount && (
+						<Button
+							className="mt-4 w-full"
+							variant="outline"
+							onClick={showMore}
+						>
+							Papar lebih banyak
+						</Button>
+					)}
+					{!geo && isLoadingMore && pagination.hasMore && (
 						<div className={cn(tileGridClassName, "mt-3")}>
 							{Array.from({ length: 8 }).map((_, idx) => (
 								<Skeleton key={idx} className="aspect-[4/5] rounded-xl" />
