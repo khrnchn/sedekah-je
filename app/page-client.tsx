@@ -31,7 +31,7 @@ import {
 	DrawerTitle,
 } from "@/components/ui/drawer";
 import { Skeleton } from "@/components/ui/skeleton";
-import { geographicResults } from "@/lib/directory-geo";
+import { geographicResults, nearestInstitution } from "@/lib/directory-geo";
 import {
 	type CanonicalInstitutionCategory,
 	getInstitutionCategoryLabel,
@@ -46,6 +46,7 @@ import {
 	useDirectoryFilters,
 } from "./_hooks/use-directory-filters";
 import { useDirectoryLocation } from "./_hooks/use-directory-location";
+import { useNearestLocation } from "./_hooks/use-nearest-location";
 
 type Props = {
 	initialResult: InstitutionsApiResult;
@@ -156,6 +157,19 @@ export function PageClient({
 
 	const isLoadingMore = infiniteQuery.isFetchingNextPage;
 
+	const isFiltered = useMemo(
+		() =>
+			committedQuery !== "" ||
+			selectedCategories.length > 0 ||
+			selectedState !== "" ||
+			withBankAccount,
+		[committedQuery, selectedCategories, selectedState, withBankAccount],
+	);
+	const nearestLocation = useNearestLocation(
+		!isFiltered && !geo && !isLocating,
+	);
+	const reading =
+		typeof nearestLocation.state === "object" ? nearestLocation.state : null;
 	const markersQuery = useQuery({
 		queryKey: ["institution-markers", filters],
 		queryFn: async () => {
@@ -168,7 +182,7 @@ export function PageClient({
 			if (!res.ok) throw new Error("Failed to fetch map institutions");
 			return res.json() as Promise<PublicInstitution[]>;
 		},
-		enabled: isMapVisible || !!geo,
+		enabled: isMapVisible || !!geo || !!reading,
 		staleTime: 60000,
 	});
 
@@ -214,17 +228,20 @@ export function PageClient({
 		[geo, isLoading, isLoadingMore, infiniteQuery, pagination.hasMore],
 	);
 
+	const nearest = useMemo(
+		() =>
+			reading ? nearestInstitution(allLocations, reading.center) : undefined,
+		[reading, allLocations],
+	);
+	const suggestContribution =
+		nearest && reading && nearest.distance - reading.accuracy > 500;
 	const displayedInstitutions: (NormalizedInstitution & {
 		distance?: number;
-	})[] = geo ? mapInstitutions.slice(0, visibleCount) : adaptedInstitutions;
-	const isFiltered = useMemo(
-		() =>
-			committedQuery !== "" ||
-			selectedCategories.length > 0 ||
-			selectedState !== "" ||
-			withBankAccount,
-		[committedQuery, selectedCategories, selectedState, withBankAccount],
-	);
+	})[] = geo
+		? mapInstitutions.slice(0, visibleCount)
+		: nearest
+			? [nearest, ...adaptedInstitutions.filter((i) => i.id !== nearest.id)]
+			: adaptedInstitutions;
 	const paneInstitution =
 		displayedInstitutions.find((i) => i.id === selectedId) ??
 		displayedInstitutions[0] ??
@@ -272,16 +289,24 @@ export function PageClient({
 		distanceInMeter?: number,
 	) => {
 		const name = capitalizeWords(institution.name);
+		const pinned = nearest?.id === institution.id;
+		const distanceLabel =
+			distanceInMeter === undefined
+				? null
+				: distanceInMeter >= 1000
+					? `${(distanceInMeter / 1000).toFixed(1)} km`
+					: `${Math.round(distanceInMeter)} m`;
 		return (
 			<button
 				key={institution.id}
 				type="button"
 				data-cat={institution.category}
 				onClick={() => openInstitution(institution)}
-				aria-label={`Buka kod QR ${name}`}
+				aria-label={`Buka kod QR ${name}${pinned ? `, terdekat, ${distanceLabel}` : ""}`}
 				className={cn(
 					"flex min-w-0 flex-col rounded-xl border border-border bg-card p-2 text-left transition-[border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:translate-y-0",
 
+					pinned && "border-primary/60",
 					paneInstitution?.id === institution.id &&
 						"lg:border-primary lg:ring-1 lg:ring-primary",
 				)}
@@ -313,9 +338,8 @@ export function PageClient({
 						<>
 							<LocateFixed className="size-3 shrink-0 text-primary" />
 							<span className="truncate font-semibold text-primary">
-								{distanceInMeter >= 1000
-									? `${(distanceInMeter / 1000).toFixed(1)} km`
-									: `${Math.round(distanceInMeter)} m`}
+								{pinned && "Terdekat · "}
+								{distanceLabel}
 							</span>
 						</>
 					) : (
@@ -547,6 +571,42 @@ export function PageClient({
 				)}
 			</div>
 
+			{(nearestLocation.state === "offer" ||
+				nearestLocation.state === "error" ||
+				suggestContribution) && (
+				<div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm">
+					<LocateFixed aria-hidden className="size-4 shrink-0 text-primary" />
+					<p className="min-w-32 flex-1">
+						{suggestContribution
+							? "Masjid anda belum tersenarai?"
+							: nearestLocation.state === "error"
+								? "Lokasi tidak tersedia buat masa ini."
+								: "Guna lokasi anda untuk paparkan QR terdekat dahulu."}
+					</p>
+					{suggestContribution ? (
+						<Button asChild size="sm" variant="outline">
+							<Link href="/contribute">Sumbang QR</Link>
+						</Button>
+					) : (
+						<>
+							<Button size="sm" onClick={nearestLocation.request}>
+								{nearestLocation.state === "error"
+									? "Cuba lagi"
+									: "Guna lokasi"}
+							</Button>
+							<Button
+								size="icon"
+								variant="ghost"
+								className="size-9"
+								aria-label="Tutup cadangan lokasi"
+								onClick={nearestLocation.dismiss}
+							>
+								<X size={16} />
+							</Button>
+						</>
+					)}
+				</div>
+			)}
 			<div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
 				<div className="min-w-0">
 					{isLoading ? (

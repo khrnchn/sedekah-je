@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { geographicResults, type GeoFilter } from "./directory-geo";
+import {
+	geographicResults,
+	nearestInstitution,
+	type GeoFilter,
+} from "./directory-geo";
 
 const places = [0.06, 0.02, 0.005, 0.11, 0].map((delta, id) => ({
 	id,
@@ -27,4 +31,15 @@ test("area includes edges, preserves directory order and excludes invalid locati
 		),
 		[],
 	);
+});
+
+test("nearest card considers the full directory, beyond nearby radii, without reordering it", () => {
+	const other = { id: 51, coords: [3.15, 101] as [number, number] };
+	const list = [...places, other];
+	const nearest = nearestInstitution(list, [3.3, 101]);
+	assert.equal(nearest?.id, 51);
+	assert.ok(nearest && nearest.distance > 10000);
+	assert.equal(list[0].id, 0);
+	assert.equal(nearestInstitution([], [3, 101]), undefined);
+	assert.equal(nearestInstitution(list, [3, 101])?.id, 4);
 });

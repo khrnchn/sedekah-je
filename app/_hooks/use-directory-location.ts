@@ -52,7 +52,7 @@ export function useDirectoryLocation() {
 							: "Lokasi tidak tersedia buat masa ini. Cuba lagi.",
 				);
 			},
-			{ timeout: 8000, maximumAge: 300000 },
+			{ timeout: 8000, maximumAge: 0 },
 		);
 	}
 

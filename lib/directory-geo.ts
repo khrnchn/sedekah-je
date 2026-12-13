@@ -38,13 +38,7 @@ export function geographicResults<T extends { coords?: Coordinates }>(
 		if (!coords || !inside(coords, region)) continue;
 		if (filter?.kind === "area" && !inside(coords, filter)) continue;
 		if (filter?.kind === "nearby") {
-			// Map coordinates are latitude first. Geolib array inputs are longitude first.
-			const [latitude, longitude] = filter.center;
-			const distance = getDistance(
-				{ latitude, longitude },
-				{ latitude: coords[0], longitude: coords[1] },
-				0.01,
-			);
+			const distance = distanceInMetres(filter.center, coords);
 			if (distance <= filter.radius * 1000)
 				results.push({ ...place, coords, distance });
 		} else results.push({ ...place, coords });
@@ -52,4 +46,29 @@ export function geographicResults<T extends { coords?: Coordinates }>(
 	if (filter?.kind === "nearby")
 		results.sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0));
 	return results;
+}
+
+export function nearestInstitution<T extends { coords: Coordinates }>(
+	places: T[],
+	center: Coordinates,
+) {
+	let nearest: (T & { distance: number }) | undefined;
+	for (const place of places) {
+		const distance = distanceInMetres(center, place.coords);
+		if (!nearest || distance < nearest.distance)
+			nearest = { ...place, distance };
+	}
+	return nearest;
+}
+
+function distanceInMetres(
+	[latitude, longitude]: Coordinates,
+	coords: Coordinates,
+) {
+	// Map coordinates are latitude first. Geolib array inputs are longitude first.
+	return getDistance(
+		{ latitude, longitude },
+		{ latitude: coords[0], longitude: coords[1] },
+		0.01,
+	);
 }
