@@ -241,7 +241,14 @@ export const Header = ({ fluid = false }: HeaderProps = {}) => {
 					href="/"
 					className="mr-auto flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:mr-4"
 				>
-					<Image src="/masjid.svg" alt="" width={28} height={28} priority />
+					<Image
+						className="max-[359px]:hidden"
+						src="/masjid.svg"
+						alt=""
+						width={28}
+						height={28}
+						priority
+					/>
 					<span className="text-lg font-extrabold tracking-[-0.035em] text-foreground">
 						sedekah<span className="text-primary">.je</span>
 					</span>

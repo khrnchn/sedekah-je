@@ -62,7 +62,7 @@ export function SaveInstitutionButton({
 						aria-label={`Buang daripada simpanan: ${name}`}
 						className={cn("h-11 gap-2 px-2 text-muted-foreground", className)}
 					>
-						<StarOff className="size-4" aria-hidden /> Buang daripada simpanan
+						<StarOff className="size-4" aria-hidden /> Buang
 					</Button>
 				</DialogTrigger>
 				<DialogContent

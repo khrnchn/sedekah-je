@@ -4,13 +4,13 @@ import { QrCode, Star } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
 import { SaveInstitutionButton } from "@/components/institution/save-button";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { useSavedInstitutions } from "@/hooks/use-saved-institutions";
 import {
 	getInstitutionCategoryLabel,
 	normalizeInstitutionCategory,
 } from "@/lib/institution-categories";
-import { capitalizeWords, cn } from "@/lib/utils";
+import { capitalizeWords } from "@/lib/utils";
 
 export function SavedInstitutionsList() {
 	const saved = useSavedInstitutions();
@@ -64,45 +64,44 @@ export function SavedInstitutionsList() {
 					return (
 						<li
 							key={institution.slug}
-							className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 pb-2"
+							data-cat={category}
+							className="relative flex min-w-0 flex-col rounded-xl border border-border bg-card p-3.5"
 						>
-							{/* Keep full navigation so the service worker requires a fresh QR. */}
-							<a
-								href={href}
-								data-cat={category}
-								aria-label={[`Lihat QR untuk ${name}`, location]
-									.filter(Boolean)
-									.join(", ")}
-								className="group flex flex-1 flex-col rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card"
-							>
-								<h2 className="text-lg font-bold leading-snug text-foreground [overflow-wrap:anywhere]">
-									{name}
-								</h2>
-								<p className="mt-1.5 flex items-start gap-2 pb-5 text-sm text-muted-foreground">
-									<span
-										aria-hidden
-										className="mt-1.5 size-2 shrink-0 rounded-full"
-										style={{ backgroundColor: "var(--cat-text)" }}
-									/>
-									<span className="[overflow-wrap:anywhere]">
-										{getInstitutionCategoryLabel(category)}
-										{location && ` · ${location}`}
-									</span>
-								</p>
+							<h2 className="text-base font-bold leading-snug text-foreground [overflow-wrap:anywhere]">
+								{name}
+							</h2>
+							<p className="mt-1 flex items-start gap-2 pb-3 text-sm text-muted-foreground">
 								<span
-									className={cn(
-										buttonVariants({ size: "lg" }),
-										"mt-auto h-12 w-full gap-2 text-base font-semibold group-hover:bg-primary/90",
-									)}
-								>
-									<QrCode className="size-5" aria-hidden /> Lihat QR
+									aria-hidden
+									className="mt-1.5 size-2 shrink-0 rounded-full"
+									style={{ backgroundColor: "var(--cat-text)" }}
+								/>
+								<span className="[overflow-wrap:anywhere]">
+									{getInstitutionCategoryLabel(category)}
+									{location && ` · ${location}`}
 								</span>
-							</a>
-							<SaveInstitutionButton
-								institution={institution}
-								onRemovedFocus={() => focusAfterRemoval(index)}
-								className="mt-2 self-center"
-							/>
+							</p>
+							<div className="mt-auto flex items-center gap-3">
+								{/* Extend the QR link over the details, leaving the removal action separate. */}
+								<Button
+									asChild
+									size="lg"
+									className="flex-1 gap-2 px-3 text-base font-semibold before:absolute before:inset-x-0 before:bottom-14 before:top-0"
+								>
+									<a
+										href={href}
+										aria-label={[`Lihat QR untuk ${name}`, location]
+											.filter(Boolean)
+											.join(", ")}
+									>
+										<QrCode className="size-5" aria-hidden /> Lihat QR
+									</a>
+								</Button>
+								<SaveInstitutionButton
+									institution={institution}
+									onRemovedFocus={() => focusAfterRemoval(index)}
+								/>
+							</div>
 						</li>
 					);
 				})}
