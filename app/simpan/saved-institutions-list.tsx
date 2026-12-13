@@ -1,18 +1,26 @@
 "use client";
 
-import { Star } from "lucide-react";
+import { QrCode, Star } from "lucide-react";
 import Link from "next/link";
+import { useRef } from "react";
 import { SaveInstitutionButton } from "@/components/institution/save-button";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useSavedInstitutions } from "@/hooks/use-saved-institutions";
 import {
 	getInstitutionCategoryLabel,
 	normalizeInstitutionCategory,
 } from "@/lib/institution-categories";
-import { capitalizeWords } from "@/lib/utils";
+import { capitalizeWords, cn } from "@/lib/utils";
 
 export function SavedInstitutionsList() {
 	const saved = useSavedInstitutions();
+	const listRef = useRef<HTMLUListElement>(null);
+	const findRef = useRef<HTMLAnchorElement>(null);
+	function focusAfterRemoval(index: number) {
+		const links = listRef.current?.querySelectorAll("a");
+		const next = links?.[index] ?? links?.[index - 1] ?? findRef.current;
+		next?.focus();
+	}
 
 	if (saved.length === 0) {
 		return (
@@ -24,11 +32,13 @@ export function SavedInstitutionsList() {
 					Belum ada institusi disimpan.
 				</p>
 				<p className="mx-auto mt-1 max-w-[42ch] text-sm text-muted-foreground">
-					Tekan ikon bintang pada mana-mana institusi untuk menyimpannya di
+					Buka halaman institusi dan tekan ikon bintang untuk menyimpannya di
 					sini.
 				</p>
-				<Button asChild className="mt-5">
-					<Link href="/">Cari institusi</Link>
+				<Button asChild size="lg" className="mt-5 text-base">
+					<Link ref={findRef} href="/">
+						Cari institusi
+					</Link>
 				</Button>
 			</div>
 		);
@@ -40,47 +50,66 @@ export function SavedInstitutionsList() {
 				{saved.length} institusi disimpan pada peranti ini.
 			</p>
 
-			<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-				{saved.map((institution) => {
+			<ul ref={listRef} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+				{saved.map((institution, index) => {
 					const category = normalizeInstitutionCategory(institution.category);
 					const href = `/${category}/${encodeURIComponent(institution.slug)}?from=simpan`;
+
+					const name = capitalizeWords(institution.name);
+					const location = [institution.city, institution.state]
+						.filter(Boolean)
+						.map(capitalizeWords)
+						.join(", ");
 
 					return (
 						<li
 							key={institution.slug}
-							className="rounded-xl border border-border bg-card p-3"
+							className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 pb-2"
 						>
-							<div className="flex items-start gap-3">
-								<span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-									<Star className="size-5" aria-hidden />
-								</span>
-								<div className="min-w-0 flex-1">
-									{/* Use a full navigation so the service worker can require a network response. */}
-									<a
-										href={href}
-										className="line-clamp-2 text-sm font-bold leading-snug text-foreground underline-offset-4 hover:underline"
-									>
-										{capitalizeWords(institution.name)}
-									</a>
-									<p className="mt-1 text-xs text-muted-foreground">
-										{getInstitutionCategoryLabel(category)} ·{" "}
-										{capitalizeWords(institution.city)}
-									</p>
-									<SaveInstitutionButton
-										institution={institution}
-										showLabel
-										className="-ml-2 mt-1.5"
+							{/* Keep full navigation so the service worker requires a fresh QR. */}
+							<a
+								href={href}
+								data-cat={category}
+								aria-label={[`Lihat QR untuk ${name}`, location]
+									.filter(Boolean)
+									.join(", ")}
+								className="group flex flex-1 flex-col rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card"
+							>
+								<h2 className="text-lg font-bold leading-snug text-foreground [overflow-wrap:anywhere]">
+									{name}
+								</h2>
+								<p className="mt-1.5 flex items-start gap-2 pb-5 text-sm text-muted-foreground">
+									<span
+										aria-hidden
+										className="mt-1.5 size-2 shrink-0 rounded-full"
+										style={{ backgroundColor: "var(--cat-text)" }}
 									/>
-								</div>
-							</div>
+									<span className="[overflow-wrap:anywhere]">
+										{getInstitutionCategoryLabel(category)}
+										{location && ` · ${location}`}
+									</span>
+								</p>
+								<span
+									className={cn(
+										buttonVariants({ size: "lg" }),
+										"mt-auto h-12 w-full gap-2 text-base font-semibold group-hover:bg-primary/90",
+									)}
+								>
+									<QrCode className="size-5" aria-hidden /> Lihat QR
+								</span>
+							</a>
+							<SaveInstitutionButton
+								institution={institution}
+								onRemovedFocus={() => focusAfterRemoval(index)}
+								className="mt-2 self-center"
+							/>
 						</li>
 					);
 				})}
 			</ul>
-
-			<p className="text-xs text-muted-foreground">
-				Senarai ini disimpan pada pelayar peranti ini sahaja, bukan pada akaun
-				anda.
+			<p className="text-sm text-muted-foreground">
+				Simpanan hanya tersedia dalam pelayar ini dan tidak disegerakkan dengan
+				akaun anda.
 			</p>
 		</div>
 	);
