@@ -2,7 +2,6 @@
 
 import { AlertTriangle, Loader2, ScanQrCode } from "lucide-react";
 import NextImage from "next/image";
-import { useRouter } from "next/navigation";
 import { type RefObject, useState } from "react";
 import { toast } from "sonner";
 import QrCodeDisplay from "@/components/institution/qr-code-display";
@@ -29,7 +28,6 @@ export default function QrPanel({
 	supportedPayment,
 	formRef,
 }: Props) {
-	const router = useRouter();
 	const [isExtractingQr, setIsExtractingQr] = useState(false);
 
 	/** Re-extract from the stored original so an admin can fix a wrong value. */
@@ -74,6 +72,12 @@ export default function QrPanel({
 				</CardTitle>
 			</CardHeader>
 			<CardContent className="flex flex-col items-center gap-4 p-5 pt-0">
+				<QrReplacementUpload
+					institutionId={institutionId}
+					currentContent={qrContent}
+					formRef={formRef}
+					disabled={isExtractingQr}
+				/>
 				{qrContent ? (
 					<>
 						<div className="flex w-full justify-center">
@@ -152,13 +156,6 @@ export default function QrPanel({
 							)}
 						</Button>
 						<QrImageToolbar imageUrl={qrImage || ""} />
-
-						<div className="w-full border-t pt-4">
-							<QrReplacementUpload
-								institutionId={institutionId}
-								onSuccess={() => router.refresh()}
-							/>
-						</div>
 					</div>
 				)}
 			</CardContent>

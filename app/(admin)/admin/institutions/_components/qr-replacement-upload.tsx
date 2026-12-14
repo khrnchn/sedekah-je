@@ -1,303 +1,216 @@
 "use client";
 
-import { Check, Loader2, Upload, X } from "lucide-react";
-import Image from "next/image";
-import { useRef, useState, useTransition } from "react";
+import { Loader2, Upload } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import { type RefObject, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useQrExtractionLazy } from "@/hooks/use-qr-extraction-lazy";
-import { cn } from "@/lib/utils";
 import {
+	previewQrReplacement,
 	saveQrReplacement,
-	type UploadQrReplacementResult,
-	uploadQrReplacement,
 } from "../_lib/upload-qr-replacement";
+import type { ReviewFormHandle } from "./institution-review-form";
 
 type Props = {
 	institutionId: number;
-	onSuccess?: () => void;
+	currentContent: string | null;
+	formRef: RefObject<ReviewFormHandle | null>;
+	disabled: boolean;
 };
-
-// Opacity-based tints so the same classes read correctly in light and dark.
-const TONE = {
-	muted: "border-border bg-muted",
-	success: "border-primary/40 bg-primary/5",
-	warning: "border-amber-500/40 bg-amber-500/10",
-	destructive: "border-destructive/40 bg-destructive/5",
-} as const;
 
 export default function QrReplacementUpload({
 	institutionId,
-	onSuccess,
+	currentContent,
+	formRef,
+	disabled,
 }: Props) {
-	const [isUploading, startUpload] = useTransition();
-	const [isSaving, startSaving] = useTransition();
-	const [uploadResult, setUploadResult] =
-		useState<UploadQrReplacementResult | null>(null);
-	const [selectedFile, setSelectedFile] = useState<File | null>(null);
-	const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-	const fileInputRef = useRef<HTMLInputElement>(null);
+	const [open, setOpen] = useState(false);
+	const [busy, setBusy] = useState<"reading" | "saving" | null>(null);
+	const [candidate, setCandidate] = useState<{
+		data: FormData;
+		content: string;
+		version: string;
+	} | null>(null);
+	const [verified, setVerified] = useState(false);
+	const [error, setError] = useState("");
 
-	// Use QR extraction hook for real-time preview
-	const {
-		qrContent: extractedData,
-		qrExtracting: isExtracting,
-		handleQrImageChange,
-	} = useQrExtractionLazy();
+	function reset() {
+		setCandidate(null);
+		setVerified(false);
+		setError("");
+	}
 
-	const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-		const file = event.target.files?.[0];
-		if (file) {
-			setSelectedFile(file);
-			setUploadResult(null);
-
-			// Create preview URL
-			const url = URL.createObjectURL(file);
-			setPreviewUrl(url);
-
-			// Trigger QR extraction
-			void handleQrImageChange(event);
-		}
-	};
-
-	const handleUpload = async () => {
-		if (!selectedFile) {
-			toast.error("Please select a QR image file");
+	async function selectImage(file?: File) {
+		reset();
+		if (!file) return;
+		if (file.size > 4 * 1024 * 1024) {
+			setError("Choose an image up to 4 MB.");
 			return;
 		}
+		const data = new FormData();
+		data.set("qrImage", file);
+		const version = formRef.current?.getVersion();
+		if (!version) {
+			setError("Reload the page before replacing the QR.");
+			return;
+		}
+		setBusy("reading");
+		try {
+			const result = await previewQrReplacement(data);
+			if (result.qrContent)
+				setCandidate({ data, content: result.qrContent, version });
+			else setError(result.error ?? "Could not read this QR.");
+		} catch {
+			setError("Could not check the image. Please try again.");
+		} finally {
+			setBusy(null);
+		}
+	}
 
-		startUpload(async () => {
-			const formData = new FormData();
-			formData.append("qrImage", selectedFile);
-
-			try {
-				const result = await uploadQrReplacement(institutionId, formData);
-				setUploadResult(result);
-
-				if (result.success) {
-					toast.success(result.message);
-				} else {
-					toast.error(result.message);
-				}
-			} catch (error) {
-				console.error("Upload failed:", error);
-				toast.error("Failed to upload QR image");
+	async function save() {
+		if (!candidate || !verified || busy) return;
+		setBusy("saving");
+		setError("");
+		try {
+			const result = await saveQrReplacement(
+				institutionId,
+				candidate.data,
+				candidate.content,
+				candidate.version,
+			);
+			if (!result.qrContent) {
+				setError(result.error ?? "Could not save the QR.");
+				return;
 			}
-		});
-	};
-
-	const handleSave = async () => {
-		if (!uploadResult?.success || !uploadResult.qrImageUrl) {
-			toast.error("No uploaded QR image to save");
-			return;
+			// A later form save must not restore the previous payload.
+			formRef.current?.setQrContent(result.qrContent);
+			toast.success("QR code replaced");
+			setOpen(false);
+			reset();
+		} catch {
+			setError("Could not confirm the save. Reload to check the current QR.");
+		} finally {
+			setBusy(null);
 		}
-
-		const qrImageUrl = uploadResult.qrImageUrl;
-		if (!qrImageUrl) {
-			toast.error("Invalid QR image URL");
-			return;
-		}
-
-		startSaving(async () => {
-			try {
-				const result = await saveQrReplacement(
-					institutionId,
-					qrImageUrl,
-					uploadResult.qrContent,
-				);
-
-				if (result.success) {
-					toast.success(result.message);
-					onSuccess?.();
-					handleReset();
-				} else {
-					toast.error(result.message);
-				}
-			} catch (error) {
-				console.error("Save failed:", error);
-				toast.error("Failed to save QR replacement");
-			}
-		});
-	};
-
-	const handleReset = () => {
-		setSelectedFile(null);
-		setUploadResult(null);
-		if (previewUrl) {
-			URL.revokeObjectURL(previewUrl);
-		}
-		setPreviewUrl(null);
-		if (fileInputRef.current) {
-			fileInputRef.current.value = "";
-		}
-	};
-
-	const showPreview = selectedFile && previewUrl;
-	const canUpload = selectedFile && !isUploading && !uploadResult?.success;
-	const canSave = uploadResult?.success && !isSaving;
+	}
 
 	return (
-		<div className="w-full space-y-4">
-			<div className="flex items-center gap-2 text-sm font-semibold">
-				<Upload className="h-4 w-4 text-muted-foreground" />
-				Replace QR code
-			</div>
-
-			<div className="space-y-2">
-				<Label htmlFor="qr-replacement" className="text-muted-foreground">
-					Select a new QR image
-				</Label>
-				<Input
-					id="qr-replacement"
-					type="file"
-					accept="image/*"
-					capture="environment"
-					onChange={handleFileSelect}
-					ref={fileInputRef}
-					disabled={isUploading || isSaving}
-				/>
-			</div>
-
-			{showPreview && (
-				<div className="space-y-3">
-					<div className="rounded-md border p-3">
-						<div className="mb-2 text-xs font-medium text-muted-foreground">
-							Preview
-						</div>
-						<div className="flex justify-center">
-							<Image
-								src={previewUrl}
-								alt="QR Code Preview"
-								width={200}
-								height={200}
-								className="rounded-md border"
-							/>
-						</div>
-					</div>
-
-					{/* Show only the final QR content - either from client extraction or server response */}
-					{isExtracting && (
-						<div
-							className={cn(
-								"flex items-center gap-2 rounded-md border p-3 text-sm",
-								TONE.muted,
-							)}
-						>
-							<Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-							Extracting QR content...
-						</div>
-					)}
-
-					{!isExtracting && extractedData && !uploadResult && (
-						<output className={cn("block rounded-md border p-3", TONE.success)}>
-							<div className="flex items-center gap-2 text-sm font-medium">
-								<Check className="h-4 w-4 shrink-0 text-primary" />
-								QR content detected
-							</div>
-							<div className="mt-2 break-all rounded bg-background/60 p-2 font-mono text-xs">
-								{extractedData}
-							</div>
-						</output>
-					)}
-
-					{!isExtracting && !extractedData && !uploadResult && (
-						<div className={cn("rounded-md border p-3", TONE.warning)}>
-							<div className="flex items-center gap-2 text-sm font-medium">
-								<X className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-								QR content not detected
-							</div>
-							<p className="mt-1 text-xs text-muted-foreground">
-								Could not decode this image. You can still upload it and enter
-								the content manually.
-							</p>
-						</div>
-					)}
-				</div>
-			)}
-
-			{uploadResult && (
-				<output
-					className={cn(
-						"block rounded-md border p-3",
-						uploadResult.success ? TONE.success : TONE.destructive,
-					)}
-				>
-					<div className="flex items-center gap-2 text-sm font-medium">
-						{uploadResult.success ? (
-							<Check className="h-4 w-4 shrink-0 text-primary" />
-						) : (
-							<X className="h-4 w-4 shrink-0 text-destructive" />
-						)}
-						{uploadResult.success ? "Upload successful" : "Upload failed"}
-					</div>
-					<p className="mt-1 text-xs text-muted-foreground">
-						{uploadResult.message}
-					</p>
-					{uploadResult.success && uploadResult.qrContent && (
-						<div className="mt-2 break-all rounded bg-background/60 p-2 font-mono text-xs">
-							{uploadResult.qrContent}
-						</div>
-					)}
-				</output>
-			)}
-
-			<div className="flex flex-col gap-2 sm:flex-row">
-				{canUpload && (
-					<Button
-						onClick={handleUpload}
-						disabled={isUploading || isSaving}
-						className="min-w-0 flex-1"
-					>
-						{isUploading ? (
-							<>
-								<Loader2 className="mr-2 h-4 w-4 animate-spin" />
-								Uploading...
-							</>
-						) : (
-							<>
-								<Upload className="mr-2 h-4 w-4" />
-								Upload
-							</>
-						)}
-					</Button>
-				)}
-
-				{canSave && (
-					<Button
-						onClick={handleSave}
-						disabled={isSaving}
-						className="min-w-0 flex-1"
-					>
-						{isSaving ? (
-							<>
-								<Loader2 className="mr-2 h-4 w-4 animate-spin" />
-								Saving...
-							</>
-						) : (
-							<>
-								<Check className="mr-2 h-4 w-4" />
-								Save replacement
-							</>
-						)}
-					</Button>
-				)}
-
+		<Dialog
+			open={open}
+			onOpenChange={(next) => {
+				if (busy) return;
+				reset();
+				setOpen(next);
+			}}
+		>
+			<DialogTrigger asChild>
 				<Button
+					type="button"
 					variant="outline"
-					onClick={handleReset}
-					disabled={isUploading || isSaving}
-					className="w-full sm:w-auto"
+					className="w-full"
+					disabled={disabled}
 				>
-					Reset
+					<Upload className="mr-2 h-4 w-4" />
+					Replace QR code
 				</Button>
-			</div>
-
-			<p className="text-xs text-muted-foreground">
-				Select an image, upload it to check whether the QR decodes, then save
-				the replacement.
-			</p>
-		</div>
+			</DialogTrigger>
+			<DialogContent className="max-h-[90dvh] grid-cols-1 overflow-y-auto">
+				<DialogHeader>
+					<DialogTitle>Replace QR code</DialogTitle>
+					<DialogDescription>
+						Choose a photo or poster. Saving replaces the image and QR content
+						together. Payment methods stay the same.
+					</DialogDescription>
+				</DialogHeader>
+				<div className="space-y-2">
+					<Label htmlFor="qr-replacement">
+						New image (JPG, PNG or WebP, up to 4 MB)
+					</Label>
+					<Input
+						id="qr-replacement"
+						type="file"
+						accept="image/jpeg,image/png,image/webp"
+						disabled={!!busy}
+						onChange={(event) => void selectImage(event.target.files?.[0])}
+					/>
+				</div>
+				{busy === "reading" && (
+					<output className="flex items-center gap-2 text-sm">
+						<Loader2 className="h-4 w-4 animate-spin" />
+						Reading QR code…
+					</output>
+				)}
+				{candidate && (
+					<>
+						{currentContent === candidate.content && (
+							<output className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+								This is the same QR code. A clearer photo can help with
+								scanning, but it won’t fix an inactive code.
+							</output>
+						)}
+						<QRCodeSVG
+							value={candidate.content}
+							size={260}
+							includeMargin
+							level="M"
+							className="mx-auto h-auto max-w-full rounded-md"
+							aria-label="Replacement QR code"
+						/>
+						<div className="flex items-start gap-2">
+							<Checkbox
+								id="qr-verified"
+								disabled={!!busy}
+								checked={verified}
+								onCheckedChange={(value) => setVerified(value === true)}
+							/>
+							<Label htmlFor="qr-verified" className="leading-5">
+								I scanned this code in my banking app and confirmed the
+								recipient matches this institution.
+							</Label>
+						</div>
+					</>
+				)}
+				{error && (
+					<p role="alert" className="text-sm text-destructive">
+						{error}
+					</p>
+				)}
+				<DialogFooter>
+					<Button
+						type="button"
+						variant="outline"
+						disabled={!!busy}
+						onClick={() => {
+							reset();
+							setOpen(false);
+						}}
+					>
+						Cancel
+					</Button>
+					<Button
+						type="button"
+						disabled={!candidate || !verified || !!busy}
+						onClick={save}
+					>
+						{busy === "saving" && (
+							<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+						)}
+						Save replacement
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
 	);
 }

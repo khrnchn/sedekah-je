@@ -1,97 +1,82 @@
 "use server";
 
-import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
-import { db } from "@/db";
-import { institutions } from "@/db/institutions";
+import { revalidatePath, updateTag } from "next/cache";
+import sharp from "sharp";
 import { requireAdminSession } from "@/lib/auth-helpers";
+import { STALE_SUBMISSION_MESSAGE } from "@/lib/features/institution-review/submission-version-messages";
 import { r2Storage } from "@/lib/integrations/r2-client";
 import { decodeQrFromBuffer } from "@/lib/qr-decode";
+import { updateInstitutionByAdmin } from "./actions";
 
-export type UploadQrReplacementResult = {
-	success: boolean;
-	message: string;
-	qrImageUrl?: string;
-	qrContent?: string;
-	error?: string;
-};
-
-export async function uploadQrReplacement(
-	institutionId: number,
-	formData: FormData,
-): Promise<UploadQrReplacementResult> {
-	try {
-		await requireAdminSession(); // Extract QR image file from FormData
-		const qrImageFile = formData.get("qrImage") as File | null;
-
-		if (!qrImageFile || qrImageFile.size === 0) {
-			return {
-				success: false,
-				message: "No QR image file provided",
-				error: "FILE_MISSING",
-			};
-		}
-
-		// Convert file to buffer
-		const arrayBuffer = await qrImageFile.arrayBuffer();
-		const buffer = Buffer.from(arrayBuffer);
-
-		// Upload to R2 storage
-		const qrImageUrl = await r2Storage.uploadFile(buffer);
-
-		// Attempt QR code extraction using shared server-side utility
-		const qrContent = (await decodeQrFromBuffer(buffer)) ?? undefined;
-
-		return {
-			success: true,
-			message: qrContent
-				? "QR image uploaded and content extracted successfully"
-				: "QR image uploaded but content extraction failed",
-			qrImageUrl,
-			qrContent,
-		};
-	} catch (error) {
-		console.error("Error uploading QR replacement:", error);
-		return {
-			success: false,
-			message: "Failed to upload QR image",
-			error: error instanceof Error ? error.message : "UNKNOWN_ERROR",
-		};
+async function readReplacement(data: FormData) {
+	const file = data.get("qrImage");
+	if (!(file instanceof File) || !file.size || file.size > 4 * 1024 * 1024) {
+		return { error: "Choose a JPG, PNG or WebP image up to 4 MB." } as const;
 	}
+	const buffer = Buffer.from(await file.arrayBuffer());
+	const metadata = await sharp(buffer, { limitInputPixels: 20_000_000 })
+		.metadata()
+		.catch(() => null);
+	if (
+		!metadata ||
+		!["jpeg", "png", "webp"].includes(metadata.format) ||
+		(metadata.pages ?? 1) > 1
+	) {
+		return {
+			error: "Choose a still JPG, PNG or WebP image up to 20 megapixels.",
+		} as const;
+	}
+	const qrContent = await decodeQrFromBuffer(buffer);
+	// Maximum byte capacity of the level M QR rendered on the public page.
+	if (!qrContent || Buffer.byteLength(qrContent) > 2331) {
+		return {
+			error:
+				"Could not read a usable QR code. Try a clearer image or crop the poster around the code.",
+		} as const;
+	}
+	return { buffer, qrContent };
+}
+
+export async function previewQrReplacement(data: FormData) {
+	await requireAdminSession();
+	const result = await readReplacement(data);
+	if (result.error) return { error: result.error };
+	return { qrContent: result.qrContent };
 }
 
 export async function saveQrReplacement(
 	institutionId: number,
-	qrImageUrl: string,
-	qrContent?: string,
-): Promise<{ success: boolean; message: string; error?: string }> {
-	try {
-		await requireAdminSession(); // Update institution with new QR data
-		await db
-			.update(institutions)
-			.set({
-				qrImage: qrImageUrl,
-				qrContent: qrContent || null,
-				updatedAt: new Date(),
-			})
-			.where(eq(institutions.id, institutionId));
-
-		// Revalidate relevant paths
-		revalidatePath(`/admin/institutions/pending/${institutionId}`);
-		revalidatePath(`/admin/institutions/approved/${institutionId}`);
-		revalidatePath("/admin/institutions/pending");
-		revalidatePath("/admin/institutions/approved");
-
+	data: FormData,
+	previewContent: string,
+	expectedVersion: string,
+) {
+	await requireAdminSession();
+	const result = await readReplacement(data);
+	if (result.error) return { error: result.error };
+	if (!expectedVersion || result.qrContent !== previewContent) {
 		return {
-			success: true,
-			message: "QR code replacement saved successfully",
-		};
-	} catch (error) {
-		console.error("Error saving QR replacement:", error);
-		return {
-			success: false,
-			message: "Failed to save QR replacement",
-			error: error instanceof Error ? error.message : "UNKNOWN_ERROR",
+			error: "The QR changed. Select the image again and verify the recipient.",
 		};
 	}
+	const qrImage = await r2Storage.uploadFile(result.buffer);
+	try {
+		await updateInstitutionByAdmin(
+			institutionId,
+			{ qrImage, qrContent: result.qrContent },
+			expectedVersion,
+		);
+	} catch (error) {
+		// Only remove an upload when the transaction definitely rejected the edit.
+		if (error instanceof Error && error.message === STALE_SUBMISSION_MESSAGE) {
+			await r2Storage
+				.deleteFile(qrImage)
+				.catch(() => console.warn("Could not remove unused QR upload"));
+			return { error: STALE_SUBMISSION_MESSAGE };
+		}
+		throw error;
+	}
+	updateTag("institutions");
+	revalidatePath(`/admin/institutions/pending/${institutionId}`);
+	revalidatePath(`/admin/institutions/approved/${institutionId}`);
+	return { qrContent: result.qrContent };
 }
