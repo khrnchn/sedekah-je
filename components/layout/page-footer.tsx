@@ -51,7 +51,6 @@ const navigation = {
 		{ name: "Meem", href: "https://usemeem.com" },
 		{ name: "SemakHadis.com", href: "https://semakhadis.com" },
 		{ name: "e-Masjid.my", href: "https://e-masjid.my" },
-		{ name: "Al-Inarah", href: "https://al-inarah.com" },
 	],
 	resources: [
 		{
@@ -66,6 +65,7 @@ const navigation = {
 		{ name: "Jejak Masjid", href: "https://jejakmasjid.my" },
 		{ name: "Qiyam App", href: "https://qiyam.com.my/ms/qiyam" },
 		{ name: "Taubat App", href: "https://taubat.app" },
+		{ name: "Al-Inarah", href: "https://al-inarah.com" },
 	],
 };
 
@@ -178,7 +178,7 @@ export default function PageFooter() {
 							{/* More Partners */}
 							<div>
 								<h3 className="mb-4 text-sm font-semibold leading-6 text-foreground">
-									Lagi Projek
+									Projek Pilihan
 								</h3>
 								<ul className="space-y-3">
 									{navigation.partners.slice(partnerSplit).map((item) => (
