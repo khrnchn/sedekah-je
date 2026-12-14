@@ -1,7 +1,16 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDownIcon, MoreHorizontalIcon, QrCodeIcon } from "lucide-react";
+import {
+	ArrowUpDownIcon,
+	CheckIcon,
+	CopyIcon,
+	ImageOffIcon,
+	MapPinOffIcon,
+	MoreHorizontalIcon,
+	QrCodeIcon,
+	ScanLineIcon,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -29,12 +38,12 @@ import type { PendingInstitutionRow } from "./pending-row";
 
 const BLOCKER_LABELS: Record<
 	Exclude<ReviewBlockerCode, "duplicate">,
-	string
+	{ label: string; icon: typeof QrCodeIcon }
 > = {
-	"qr-image": "No QR",
-	"qr-content": "No content",
-	address: "No address",
-	coords: "No coords",
+	"qr-image": { label: "No QR", icon: ImageOffIcon },
+	"qr-content": { label: "No content", icon: ScanLineIcon },
+	address: { label: "No address", icon: MapPinOffIcon },
+	coords: { label: "No coords", icon: MapPinOffIcon },
 };
 
 function PendingInstitutionLink({
@@ -148,35 +157,46 @@ export const columns: ColumnDef<PendingInstitutionRow>[] = [
 		cell: ({ row }) => {
 			const { blockers, duplicateOf } = row.original;
 			if (blockers.length === 0) {
-				return <Badge className="bg-green-600 hover:bg-green-700">Ready</Badge>;
+				return (
+					<Badge className="gap-1 bg-green-600 pl-2 pr-2.5 hover:bg-green-700">
+						<CheckIcon className="h-3 w-3" aria-hidden />
+						Ready
+					</Badge>
+				);
 			}
 			return (
 				<div className="flex flex-wrap gap-1">
-					{blockers.map((blocker) =>
-						blocker.code === "duplicate" ? (
-							<Link
-								key={blocker.code}
-								href={
-									duplicateOf?.status === "pending"
-										? getPendingReviewHref(duplicateOf.id, false)
-										: `/admin/institutions/approved/${blocker.duplicateInstitutionId}`
-								}
-								className="hover:underline"
-							>
-								<Badge variant="destructive">
-									Dup #{blocker.duplicateInstitutionId}
-								</Badge>
-							</Link>
-						) : (
+					{blockers.map((blocker) => {
+						if (blocker.code === "duplicate") {
+							return (
+								<Link
+									key={blocker.code}
+									href={
+										duplicateOf?.status === "pending"
+											? getPendingReviewHref(duplicateOf.id, false)
+											: `/admin/institutions/approved/${blocker.duplicateInstitutionId}`
+									}
+									className="hover:underline"
+								>
+									<Badge variant="destructive" className="gap-1 pl-2 pr-2.5">
+										<CopyIcon className="h-3 w-3" aria-hidden />
+										Dup #{blocker.duplicateInstitutionId}
+									</Badge>
+								</Link>
+							);
+						}
+						const { label, icon: Icon } = BLOCKER_LABELS[blocker.code];
+						return (
 							<Badge
 								key={blocker.code}
 								variant="outline"
-								className="border-yellow-500 text-yellow-600"
+								className="gap-1 border-amber-500/60 bg-amber-50 pl-2 pr-2.5 text-amber-700 dark:border-amber-500/40 dark:bg-amber-950/30 dark:text-amber-400"
 							>
-								{BLOCKER_LABELS[blocker.code]}
+								<Icon className="h-3 w-3" aria-hidden />
+								{label}
 							</Badge>
-						),
-					)}
+						);
+					})}
 				</div>
 			);
 		},
