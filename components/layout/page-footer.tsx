@@ -66,6 +66,7 @@ const navigation = {
 		{ name: "Qiyam App", href: "https://qiyam.com.my/ms/qiyam" },
 		{ name: "Taubat App", href: "https://taubat.app" },
 		{ name: "Al-Inarah", href: "https://al-inarah.com" },
+		{ name: "masjidkita.my", href: "https://masjidkita.my" },
 	],
 };
 
