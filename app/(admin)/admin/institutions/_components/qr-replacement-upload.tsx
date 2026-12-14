@@ -2,7 +2,7 @@
 
 import { Loader2, Upload } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { type RefObject, useState } from "react";
+import { type ClipboardEvent, type RefObject, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -37,6 +37,7 @@ export default function QrReplacementUpload({
 	disabled,
 }: Props) {
 	const [open, setOpen] = useState(false);
+	const inputRef = useRef<HTMLInputElement>(null);
 	const [busy, setBusy] = useState<"reading" | "saving" | null>(null);
 	const [candidate, setCandidate] = useState<{
 		data: FormData;
@@ -77,6 +78,21 @@ export default function QrReplacementUpload({
 		} finally {
 			setBusy(null);
 		}
+	}
+
+	function pasteImage(event: ClipboardEvent<HTMLDivElement>) {
+		const input = inputRef.current;
+		if (!input || busy) return;
+		const image = Array.from(event.clipboardData.items)
+			.find((item) => item.type.startsWith("image/"))
+			?.getAsFile();
+		if (!image) return;
+
+		event.preventDefault();
+		const transfer = new DataTransfer();
+		transfer.items.add(image);
+		input.files = transfer.files;
+		void selectImage(image);
 	}
 
 	async function save() {
@@ -126,12 +142,16 @@ export default function QrReplacementUpload({
 					Replace QR code
 				</Button>
 			</DialogTrigger>
-			<DialogContent className="max-h-[90dvh] grid-cols-1 overflow-y-auto">
+			<DialogContent
+				className="max-h-[90dvh] grid-cols-1 overflow-y-auto"
+				onPaste={pasteImage}
+			>
 				<DialogHeader>
 					<DialogTitle>Replace QR code</DialogTitle>
 					<DialogDescription>
-						Choose a photo or poster. Saving replaces the image and QR content
-						together. Payment methods stay the same.
+						Choose a file or paste an image here with ⌘V or Ctrl+V. Saving
+						replaces the image and QR content together. Payment methods stay the
+						same.
 					</DialogDescription>
 				</DialogHeader>
 				<div className="space-y-2">
@@ -139,6 +159,7 @@ export default function QrReplacementUpload({
 						New image (JPG, PNG or WebP, up to 4 MB)
 					</Label>
 					<Input
+						ref={inputRef}
 						id="qr-replacement"
 						type="file"
 						accept="image/jpeg,image/png,image/webp"
