@@ -51,6 +51,7 @@ const navigation = {
 		{ name: "Meem", href: "https://usemeem.com" },
 		{ name: "SemakHadis.com", href: "https://semakhadis.com" },
 		{ name: "e-Masjid.my", href: "https://e-masjid.my" },
+		{ name: "Al-Inarah", href: "https://al-inarah.com" },
 	],
 	resources: [
 		{
