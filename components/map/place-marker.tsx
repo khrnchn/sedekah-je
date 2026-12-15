@@ -69,6 +69,10 @@ export function PlaceMarker<T extends MapPlace>({
 				icon={icon}
 				eventHandlers={{
 					add: (e) => e.target.getElement()?.setAttribute("aria-label", label),
+					// Keep Leaflet's map-level preclick from closing this pin's open preview.
+					preclick: (event) => {
+						if (mode) L.DomEvent.stopPropagation(event);
+					},
 					mouseover: () => {
 						cancel();
 						if (!mode && window.matchMedia("(hover: hover)").matches) {
