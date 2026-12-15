@@ -16,7 +16,6 @@ import { InstitutionQrPanel } from "@/components/institution/institution-qr-pane
 import CollapsibleCustomMap from "@/components/map/custom-map";
 import { Button } from "@/components/ui/button";
 import {
-	getInstitutionCategoryColor,
 	getInstitutionCategoryLabel,
 	normalizeInstitutionCategory,
 } from "@/lib/institution-categories";
@@ -201,13 +200,14 @@ export function InstitutionPageClient({ institution, children }: Props) {
 								</Button>
 							</div>
 						</div>
-						<div className="mt-4 overflow-hidden rounded-lg empty:hidden">
+						<div className="mt-4 empty:hidden">
 							<CollapsibleCustomMap
 								isVisible={isMapVisible}
 								marker={{
 									coords,
 									name: institution.name,
-									color: getInstitutionCategoryColor(category),
+									category,
+									city: institution.city,
 								}}
 							/>
 						</div>

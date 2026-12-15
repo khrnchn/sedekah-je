@@ -10,28 +10,13 @@ import "leaflet.fullscreen/Control.FullScreen.css";
 import "leaflet.fullscreen";
 
 import { createLeafletContext, LeafletProvider } from "@react-leaflet/core";
-import L, { Icon, type LatLngExpression } from "leaflet";
+import L, { type LatLngExpression } from "leaflet";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Marker, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { TileLayer, useMap } from "react-leaflet";
 import { DirectoryMarkers, type DirectoryProps } from "./directory-markers";
-type MarkerColor =
-	| "blue"
-	| "gold"
-	| "red"
-	| "green"
-	| "orange"
-	| "yellow"
-	| "violet"
-	| "grey"
-	| "black";
-
-export type MapMarker = {
-	name: string;
-	coords: [number, number];
-	color?: MarkerColor;
-};
-
+import { PlaceMarker, type MapPlace } from "./place-marker";
+export type MapMarker = MapPlace & { coords: [number, number] };
 export type MapLocationProps = Partial<DirectoryProps> & {
 	center?: LatLngExpression;
 	zoom?: number;
@@ -119,17 +104,6 @@ function FlyToMarker({
 	return null;
 }
 
-const getMarkerIcon = (color?: MarkerColor) =>
-	new Icon({
-		iconUrl: `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-${color ?? "violet"}.png`,
-		shadowUrl:
-			"https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png",
-		iconSize: [25, 41],
-		iconAnchor: [12, 41],
-		tooltipAnchor: [1, -34],
-		shadowSize: [41, 41],
-	});
-
 export default function MapLocation({
 	center = DEFAULT_CENTER,
 	zoom = DEFAULT_ZOOM,
@@ -201,11 +175,7 @@ export default function MapLocation({
 	return (
 		<div
 			ref={handleMapRef}
-			className={
-				marker
-					? "z-0 h-full w-full overflow-clip rounded-md"
-					: "directory-map z-0 h-full w-full overflow-clip rounded-xl border border-border"
-			}
+			className="directory-map z-0 h-full w-full overflow-clip rounded-xl border border-border"
 		>
 			{context ? (
 				<LeafletProvider value={context}>
@@ -214,9 +184,7 @@ export default function MapLocation({
 						url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
 					/>
 					{marker ? (
-						<Marker position={marker.coords} icon={getMarkerIcon(marker.color)}>
-							<Tooltip>{marker.name}</Tooltip>
-						</Marker>
+						<PlaceMarker points={[marker]} coords={marker.coords} />
 					) : (
 						filteredInstitutions &&
 						onPreview &&
