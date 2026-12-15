@@ -241,7 +241,7 @@
 	color: oklch(var(--foreground));
 }
 .directory-map .directory-popup .leaflet-popup-content {
-	margin: 16px;
+	margin: 10px;
 }
 
 .directory-map .leaflet-bar {
@@ -253,4 +253,33 @@
 
 .dark .directory-map .leaflet-control-container .leaflet-right a {
 	filter: invert(1) hue-rotate(180deg);
+}
+
+.directory-map.leaflet-container {
+	font-family: inherit;
+}
+.directory-map .directory-popup .leaflet-popup-content-wrapper {
+	border-radius: 16px;
+	box-shadow:
+		0 4px 20px #102f3026,
+		0 0 0 1px oklch(var(--border));
+}
+.directory-map .directory-popup a.leaflet-popup-close-button {
+	top: 6px;
+	right: 6px;
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	color: oklch(var(--muted-foreground));
+	line-height: 32px;
+	font-size: 22px;
+}
+.directory-map
+	.directory-popup
+	a.leaflet-popup-close-button:is(:hover, :focus-visible) {
+	background: oklch(var(--muted));
+	color: oklch(var(--foreground));
+}
+.directory-map .directory-popup .leaflet-popup-content a {
+	color: oklch(var(--primary-foreground));
 }

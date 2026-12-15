@@ -34,7 +34,7 @@ const CollapsibleCustomMap = ({
 					transition={{ duration: 0.3, ease: "easeInOut" }}
 				>
 					<div
-						className={props.marker ? "h-[240px]" : "h-[320px] lg:h-[420px]"}
+						className={props.marker ? "h-[280px]" : "h-[320px] lg:h-[420px]"}
 					>
 						<LeafletMap {...props} />
 					</div>

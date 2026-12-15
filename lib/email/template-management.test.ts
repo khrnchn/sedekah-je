@@ -167,7 +167,7 @@ void local(
 		assert.equal(sends.at(-1)?.subject, content.subject);
 		await assert.rejects(
 			saveTemplateDraft({ id: draft.id, revision: draft.revision }, content),
-			/Draf telah berubah/,
+			/The draft has changed/,
 		);
 	},
 );
@@ -189,7 +189,7 @@ void local(
 		postMode = "quota";
 		await assert.rejects(
 			publishTemplate(detected.draft, "copy", actor),
-			/Had MailerSend/,
+			/MailerSend limit reached/,
 		);
 		const [saved] = await db
 			.select()
@@ -200,7 +200,7 @@ void local(
 		postMode = "timeout";
 		await assert.rejects(
 			publishTemplate(saved, "copy", actor),
-			/Tiada respons/,
+			/No valid response from MailerSend/,
 		);
 		assert.equal(
 			provider.get("dashboard-original")?.name,
@@ -211,7 +211,10 @@ void local(
 			defaultTemplateAssignment("institution_rejected"),
 		);
 		const before = posts;
-		await assert.rejects(publishTemplate(saved, "copy", actor), /Semak hasil/);
+		await assert.rejects(
+			publishTemplate(saved, "copy", actor),
+			/Check the publish result/,
+		);
 		const published = await publishTemplate(saved, "reconcile", actor);
 		assert.equal(posts, before);
 		assert.equal(
@@ -266,12 +269,12 @@ void local(
 		postMode = "before-create";
 		await assert.rejects(
 			publishTemplate(draft, "publish", actor),
-			/Tiada respons/,
+			/No valid response from MailerSend/,
 		);
 		const count = posts;
 		await assert.rejects(
 			publishTemplate(draft, "reconcile", actor),
-			/Tiada salinan/,
+			/No copy found/,
 		);
 		const released = await publishTemplate(draft, "release", actor);
 		assert.equal(posts, count);
@@ -329,7 +332,7 @@ void local(
 		loseUpdateResponse = true;
 		await assert.rejects(
 			publishTemplate(edited, "publish", actor),
-			/Tiada respons/,
+			/No valid response from MailerSend/,
 		);
 		assert.equal(provider.get(source.id)?.html, edited.html);
 		const send = () =>
@@ -365,7 +368,7 @@ void local(
 		const count = posts;
 		await assert.rejects(
 			publishTemplate(draft, "release", actor),
-			/Tiada penerbitan/,
+			/No publish to release/,
 		);
 		assert.equal(posts, count);
 		const [saved] = await db

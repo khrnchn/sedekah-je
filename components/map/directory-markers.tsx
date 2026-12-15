@@ -5,18 +5,14 @@ import {
 	Circle,
 	CircleMarker,
 	Marker,
-	Popup,
 	useMap,
 	useMapEvents,
 } from "react-leaflet";
 import type { Institution } from "@/app/types/institutions";
 import { region, type GeoFilter } from "@/lib/directory-geo";
-import {
-	institutionCategoryMeta,
-	type CanonicalInstitutionCategory,
-} from "@/lib/institution-categories";
+import { type CanonicalInstitutionCategory } from "@/lib/institution-categories";
 import { clusterMapPoints } from "@/lib/map-clusters";
-import { capitalizeWords } from "@/lib/utils";
+import { PlaceMarker, placeIcon } from "./place-marker";
 
 type Place = Institution & { category: CanonicalInstitutionCategory };
 export type DirectoryProps = {
@@ -28,25 +24,6 @@ export type DirectoryProps = {
 };
 
 const padding: L.PointTuple = [54, 40];
-
-function iconFor(points: Place[]) {
-	const size =
-		points.length === 1
-			? 32
-			: points.length < 10
-				? 34
-				: points.length < 100
-					? 40
-					: 46;
-	return L.divIcon({
-		className: "directory-pin",
-		iconSize: [size, size],
-		html:
-			points.length === 1
-				? `<span data-cat="${points[0].category}"></span>`
-				: `<strong>${points.length.toLocaleString("en-MY")}</strong>`,
-	});
-}
 
 export function DirectoryMarkers({
 	filteredInstitutions: locations,
@@ -200,85 +177,48 @@ export function DirectoryMarkers({
 					points.length > 1 &&
 					view.zoom < 18 &&
 					!bounds.getNorthEast().equals(bounds.getSouthWest());
-				const title =
-					points.length === 1
-						? capitalizeWords(first.name)
-						: `${points.length} institusi`;
-				function activate(marker: L.Marker) {
-					if (expand) {
-						map.setView(
-							bounds.getCenter(),
-							Math.min(
-								18,
-								Math.max(
-									view.zoom + 1,
-									map.getBoundsZoom(
-										bounds,
-										false,
-										L.point(...padding).multiplyBy(2),
-									),
+				const key = `${first.id}-${points.length}`;
+				if (!expand)
+					return (
+						<PlaceMarker
+							key={key}
+							points={points}
+							coords={coords}
+							onPreview={preview}
+						/>
+					);
+				function activate() {
+					map.setView(
+						bounds.getCenter(),
+						Math.min(
+							18,
+							Math.max(
+								view.zoom + 1,
+								map.getBoundsZoom(
+									bounds,
+									false,
+									L.point(...padding).multiplyBy(2),
 								),
 							),
-						);
-					} else {
-						marker.openPopup();
-						requestAnimationFrame(() =>
-							marker
-								.getPopup()
-								?.getElement()
-								?.querySelector("button")
-								?.focus({ preventScroll: true }),
-						);
-					}
+						),
+					);
 				}
 				return (
 					<Marker
-						key={`${first.id}-${points.length}`}
+						key={key}
 						position={coords}
-						title={title}
-						icon={iconFor(points)}
+						title={`${points.length} institusi`}
+						icon={placeIcon(first.category, points.length)}
 						eventHandlers={{
-							click: (e) => {
-								if (expand) activate(e.target);
-							},
+							click: activate,
 							keydown: (e) => {
 								if (["Enter", " "].includes(e.originalEvent.key)) {
 									L.DomEvent.stop(e.originalEvent);
-									activate(e.target);
+									activate();
 								}
 							},
 						}}
-					>
-						{!expand && (
-							<Popup
-								maxWidth={Math.min(210, map.getSize().x - 132)}
-								minWidth={148}
-								autoPanPadding={[48, 24]}
-								className="directory-popup"
-							>
-								<div className="max-h-40 space-y-3 overflow-y-auto overscroll-contain pr-1">
-									{points.map((place) => (
-										<div key={place.id} data-cat={place.category}>
-											<span className="text-xs font-semibold text-[color:var(--cat-text)]">
-												{institutionCategoryMeta[place.category].label} ·{" "}
-												{capitalizeWords(place.city)}
-											</span>
-											<div className="mb-2 text-sm font-semibold leading-snug [overflow-wrap:anywhere]">
-												{capitalizeWords(place.name)}
-											</div>
-											<button
-												type="button"
-												className="w-full rounded-lg bg-primary px-3 py-2 font-semibold text-primary-foreground hover:opacity-90"
-												onClick={() => preview(place)}
-											>
-												Lihat QR
-											</button>
-										</div>
-									))}
-								</div>
-							</Popup>
-						)}
-					</Marker>
+					/>
 				);
 			})}
 		</>
