@@ -1,19 +1,11 @@
 import { useState } from "react";
-import { days } from "@/lib/ramadan-voting";
+import { days, moonPath } from "@/lib/ramadan-voting";
 import { capitalizeWords, cn } from "@/lib/utils";
 
 // Mirrors placements() for a 30-night calendar: rank 1 takes the last night.
 const topNights = [30, 29, 28, 26, 25, 24, 23, 22, 21];
 
 type Leader = { name: string; state: string; votes: number };
-
-// Night 1 starts as a thin crescent, night 15 is full, night 30 is thin again.
-function moonPath(night: number) {
-	const phase = 0.1 + ((night - 1) * 0.8) / 29;
-	const waxing = phase <= 0.5 ? phase : 1 - phase;
-	const width = Math.abs(Math.cos(2 * Math.PI * waxing) * 10).toFixed(2);
-	return `M0-10A10 10 0 0 1 0 10A${width} 10 0 0 ${waxing < 0.25 ? 0 : 1} 0-10`;
-}
 
 export default function Moons({
 	leaders,

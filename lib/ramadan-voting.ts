@@ -7,6 +7,13 @@ export const ramadan = Date.parse("2027-02-08T00:00:00+08:00");
 export const campaignDate = (day: number) =>
 	new Date(Date.UTC(2027, 1, 7 + day)).toISOString().slice(0, 10);
 export const days = Array.from({ length: 30 }, (_, i) => i + 1);
+// Night 1 starts as a thin crescent, night 15 is full, night 30 is thin again.
+export function moonPath(night: number) {
+	const phase = 0.1 + ((night - 1) * 0.8) / 29;
+	const waxing = phase <= 0.5 ? phase : 1 - phase;
+	const width = Math.abs(Math.cos(2 * Math.PI * waxing) * 10).toFixed(2);
+	return `M0-10A10 10 0 0 1 0 10A${width} 10 0 0 ${waxing < 0.25 ? 0 : 1} 0-10`;
+}
 export const platforms = ["whatsapp", "x", "copy", "native"];
 export type Candidate = {
 	id: number;
