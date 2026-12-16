@@ -280,7 +280,7 @@ export function PageClient({
 	);
 
 	const chipClassName =
-		"group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[13.5px] font-medium text-foreground transition-colors duration-150 hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background";
+		"toolbar-control group inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[13.5px] font-medium text-foreground transition-colors duration-150 hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:focus-visible:ring-inset dark:aria-pressed:focus-visible:ring-background aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background";
 	const chipCountClassName =
 		"rounded-full bg-foreground/[0.07] px-1.5 py-px text-[11.5px] font-semibold tabular-nums text-foreground/75 group-aria-pressed:bg-background/20 group-aria-pressed:text-background";
 
@@ -389,7 +389,7 @@ export function PageClient({
 						variant="outline"
 						size="icon"
 						disabled={isLocating}
-						className="size-11 shrink-0 gap-2 px-3 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary sm:w-auto"
+						className="toolbar-control size-11 shrink-0 gap-2 px-3 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary sm:w-auto"
 						aria-label={
 							isLocating ? "Mencari institusi terdekat" : "Berdekatan"
 						}
@@ -404,7 +404,7 @@ export function PageClient({
 						variant="outline"
 						size="icon"
 						aria-pressed={isMapVisible}
-						className="size-11 shrink-0"
+						className="toolbar-control size-11 shrink-0 dark:aria-pressed:border-primary dark:aria-pressed:bg-primary/10 dark:aria-pressed:text-primary"
 						aria-label={isMapVisible ? "Sembunyikan peta" : "Tunjukkan peta"}
 					>
 						<MapIcon className="size-4" />
@@ -418,7 +418,7 @@ export function PageClient({
 						onStateChange={handleStateChange}
 						initialState={selectedState}
 						className="w-auto shrink-0"
-						triggerClassName="h-9 w-auto gap-2 rounded-full bg-card px-3.5 text-[13.5px] font-medium shadow-none [&>span]:line-clamp-none"
+						triggerClassName="toolbar-control dark:focus-visible:ring-inset dark:focus-visible:ring-ring h-9 w-auto gap-2 rounded-full bg-card px-3.5 text-[13.5px] font-medium shadow-none [&>span]:line-clamp-none"
 					/>
 					<button
 						type="button"

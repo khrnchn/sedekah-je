@@ -227,7 +227,7 @@ export const Header = ({ fluid = false }: HeaderProps = {}) => {
 					<Button
 						variant="outline"
 						size="icon"
-						className="shrink-0 md:hidden"
+						className="toolbar-control shrink-0 md:hidden"
 						onClick={() => setOpen(true)}
 						aria-label="Buka menu"
 						data-tour="nav-menu"
@@ -281,7 +281,7 @@ export const Header = ({ fluid = false }: HeaderProps = {}) => {
 					<Button
 						asChild
 						variant="outline"
-						className="size-10 p-0 lg:w-auto lg:gap-2 lg:px-3"
+						className="toolbar-control size-10 p-0 lg:w-auto lg:gap-2 lg:px-3"
 					>
 						<Link href="/simpan" aria-label="Institusi disimpan">
 							<Bookmark className="size-4" />
@@ -292,7 +292,7 @@ export const Header = ({ fluid = false }: HeaderProps = {}) => {
 						asChild
 						variant="outline"
 						className={cn(
-							"size-10 p-0 lg:w-auto lg:gap-2 lg:px-3",
+							"toolbar-control size-10 p-0 lg:w-auto lg:gap-2 lg:px-3",
 							// The homepage has a floating Rawak pill on mobile.
 							pathname === "/" && "hidden md:inline-flex",
 						)}
@@ -302,14 +302,14 @@ export const Header = ({ fluid = false }: HeaderProps = {}) => {
 							<span className="hidden lg:inline">Sedekah Rawak</span>
 						</Link>
 					</Button>
-					<ModeToggle />
+					<ModeToggle className="toolbar-control" />
 					{isAuthenticated ? (
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<Button
 									variant="outline"
 									size="sm"
-									className="hidden h-10 gap-2 md:inline-flex"
+									className="toolbar-control hidden h-10 gap-2 md:inline-flex"
 								>
 									<User className="size-4" />
 									<span className="max-w-[12ch] truncate">

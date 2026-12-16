@@ -164,6 +164,18 @@
 	}
 }
 
+@layer components {
+	.dark .toolbar-control:not([aria-pressed="true"]) {
+		@apply border-border/60 bg-card/60;
+	}
+
+	@media (hover: hover) {
+		.dark .toolbar-control:not([aria-pressed="true"]):hover {
+			@apply border-border bg-accent;
+		}
+	}
+}
+
 /* For leaflet dark mode */
 .dark .leaflet-layer,
 .dark .leaflet-control-zoom-in,
