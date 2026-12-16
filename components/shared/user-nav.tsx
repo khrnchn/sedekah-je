@@ -194,7 +194,7 @@ export function UserNav() {
 					<div className="border-t p-4">
 						<Button
 							variant="ghost"
-							className="w-full justify-start text-red-600 hover:bg-red-50 hover:text-red-700"
+							className="w-full justify-start text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-destructive dark:hover:bg-destructive/15 dark:hover:text-destructive"
 							onClick={handleSignOut}
 						>
 							<LogOut className="mr-2 h-4 w-4" />

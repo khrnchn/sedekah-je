@@ -137,7 +137,7 @@ export function createColumns(
 							<Button
 								size="sm"
 								variant="outline"
-								className="text-green-600 hover:text-green-700"
+								className="text-green-600 hover:text-green-700 dark:text-emerald-300 dark:hover:text-emerald-200"
 								onClick={() => openDialog(claim, "approve")}
 							>
 								<CheckCircle className="mr-1 h-4 w-4" />
@@ -146,7 +146,7 @@ export function createColumns(
 							<Button
 								size="sm"
 								variant="outline"
-								className="text-red-600 hover:text-red-700"
+								className="text-red-600 hover:text-red-700 dark:text-destructive dark:hover:text-destructive"
 								onClick={() => openDialog(claim, "reject")}
 							>
 								<XCircle className="mr-1 h-4 w-4" />

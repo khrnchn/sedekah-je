@@ -304,7 +304,7 @@ export function PageClient({
 				onClick={() => openInstitution(institution)}
 				aria-label={`Buka kod QR ${name}${pinned ? `, terdekat, ${distanceLabel}` : ""}`}
 				className={cn(
-					"flex min-w-0 flex-col rounded-xl border border-border bg-card p-2 text-left transition-[border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:translate-y-0",
+					"flex min-w-0 flex-col rounded-xl border border-border bg-card p-2 text-left transition-[border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:translate-y-0 dark:bg-directory-card",
 
 					pinned && "border-primary/60",
 					paneInstitution?.id === institution.id &&
@@ -574,7 +574,7 @@ export function PageClient({
 			{(nearestLocation.state === "offer" ||
 				nearestLocation.state === "error" ||
 				suggestContribution) && (
-				<div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm">
+				<div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm dark:bg-directory-card">
 					<LocateFixed aria-hidden className="size-4 shrink-0 text-primary" />
 					<p className="min-w-32 flex-1">
 						{suggestContribution
@@ -614,7 +614,7 @@ export function PageClient({
 							{Array.from({ length: 12 }).map((_, idx) => (
 								<div
 									key={idx}
-									className="rounded-xl border border-border bg-card p-2"
+									className="rounded-xl border border-border bg-card p-2 dark:bg-directory-card"
 								>
 									<Skeleton className="aspect-square w-full rounded-sm" />
 									<Skeleton className="mt-2 h-4 w-4/5" />
@@ -697,7 +697,7 @@ export function PageClient({
 
 				<aside
 					aria-label="Kod QR dipilih"
-					className="sticky top-[132px] hidden max-h-[calc(100dvh-132px-1rem)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-6 lg:block"
+					className="sticky top-[132px] hidden max-h-[calc(100dvh-132px-1rem)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-6 dark:bg-directory-card lg:block"
 				>
 					{paneInstitution ? (
 						<InstitutionQrPanel

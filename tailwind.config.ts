@@ -6,11 +6,21 @@ export default {
 	content: ["./components/**/*.{js,ts,jsx,tsx}", "./app/**/*.{js,ts,jsx,tsx}"],
 	theme: {
 		extend: {
+			textColor: {
+				destructive: {
+					DEFAULT:
+						"oklch(var(--destructive-text, var(--destructive)) / <alpha-value>)",
+				},
+			},
+			borderColor: {
+				input: "oklch(var(--input-border, var(--input)) / <alpha-value>)",
+			},
 			fontFamily: {
 				heading: ["var(--font-heading)", ...fontFamily.sans],
 				body: ["var(--font-body)", ...fontFamily.sans],
 			},
 			colors: {
+				"directory-card": "oklch(var(--directory-card) / <alpha-value>)",
 				border: "oklch(var(--border) / <alpha-value>)",
 				input: "oklch(var(--input) / <alpha-value>)",
 				ring: "oklch(var(--ring) / <alpha-value>)",
