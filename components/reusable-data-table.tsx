@@ -11,6 +11,7 @@ import {
 	getPaginationRowModel,
 	getSortedRowModel,
 	type PaginationState,
+	type RowSelectionState,
 	type SortingState,
 	type Updater,
 	useReactTable,
@@ -69,6 +70,11 @@ interface DataTableProps<TData, TValue> {
 	hasActiveFilters?: boolean;
 	onClearFilters?: () => void;
 	enableRowSelection?: boolean;
+	getRowId?: (row: TData) => string;
+	selection?: {
+		state: RowSelectionState;
+		onChange: (updater: Updater<RowSelectionState>) => void;
+	};
 	onSelectionChange?: (selectedRows: TData[]) => void;
 	leftToolbarContent?: React.ReactNode;
 	rightToolbarContent?: React.ReactNode;
@@ -97,6 +103,8 @@ export function ReusableDataTable<TData, TValue>({
 	hasActiveFilters = false,
 	onClearFilters,
 	enableRowSelection = false,
+	getRowId,
+	selection,
 	onSelectionChange,
 	leftToolbarContent,
 	rightToolbarContent,
@@ -111,7 +119,8 @@ export function ReusableDataTable<TData, TValue>({
 	const [sorting, setSorting] = useState<SortingState>(initialSorting);
 	const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 	const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
-	const [rowSelection, setRowSelection] = useState({});
+	const [localSelection, setLocalSelection] = useState<RowSelectionState>({});
+	const rowSelection = selection?.state ?? localSelection;
 
 	const isServerPaginated = pageCount !== undefined;
 
@@ -137,7 +146,8 @@ export function ReusableDataTable<TData, TValue>({
 		getFacetedRowModel: getFacetedRowModel(),
 		getFacetedUniqueValues: getFacetedUniqueValues(),
 		enableRowSelection,
-		onRowSelectionChange: setRowSelection,
+		getRowId,
+		onRowSelectionChange: selection?.onChange ?? setLocalSelection,
 		manualPagination: isServerPaginated,
 		pageCount,
 		onPaginationChange: isServerPaginated

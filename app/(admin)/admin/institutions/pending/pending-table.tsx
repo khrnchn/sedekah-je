@@ -1,5 +1,6 @@
 "use client";
 
+import type { RowSelectionState } from "@tanstack/react-table";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -112,12 +113,11 @@ function ActionDialog({
 }
 
 export default function PendingInstitutionsTable({
-	initialData,
+	initialData: institutions,
 }: {
 	initialData: PendingInstitutionRow[];
 }) {
-	const [institutions, setInstitutions] = useState(initialData);
-	const [selectedIds, setSelectedIds] = useState<number[]>([]);
+	const [selection, setSelection] = useState<RowSelectionState>({});
 	const pathname = usePathname();
 	const searchParams = useSearchParams();
 	const hideAutomated = !shouldIncludeAutomated(
@@ -141,10 +141,16 @@ export default function PendingInstitutionsTable({
 
 	const router = useRouter();
 
-	// Refresh data on client navigation if needed
+	// Avoid changing a batch while the admin is confirming it.
 	useEffect(() => {
-		setInstitutions(initialData);
-	}, [initialData]);
+		if (actionDialog.isOpen) return;
+		function refreshOnReturn() {
+			if (document.visibilityState === "visible") router.refresh();
+		}
+		document.addEventListener("visibilitychange", refreshOnReturn);
+		return () =>
+			document.removeEventListener("visibilitychange", refreshOnReturn);
+	}, [router, actionDialog.isOpen]);
 
 	const automatedCount = institutions.filter(
 		(inst) => inst.sourceUrl && !inst.sourceUrl.startsWith("http"),
@@ -161,6 +167,11 @@ export default function PendingInstitutionsTable({
 		return true;
 	});
 
+	// A refresh can remove or reorder rows. Only submit IDs still in scope.
+	const selectedIds = filteredData
+		.filter((row) => selection[row.id])
+		.map((row) => row.id);
+
 	const setParam = (key: string, value: string | null) => {
 		const params = new URLSearchParams(searchParams.toString());
 		if (value === null) {
@@ -172,7 +183,7 @@ export default function PendingInstitutionsTable({
 		router.replace(query ? `${pathname}?${query}` : pathname, {
 			scroll: false,
 		});
-		setSelectedIds([]);
+		setSelection({});
 	};
 
 	const setAutomatedVisibility = (hide: boolean) => {
@@ -191,7 +202,7 @@ export default function PendingInstitutionsTable({
 		router.replace(query ? `${pathname}?${query}` : pathname, {
 			scroll: false,
 		});
-		setSelectedIds([]);
+		setSelection({});
 	}
 
 	const doBulk = async (action: "approve" | "reject", notes: string) => {
@@ -231,7 +242,7 @@ export default function PendingInstitutionsTable({
 			});
 		}
 		setActionDialog({ isOpen: false, type: null });
-		setSelectedIds([]);
+		setSelection({});
 	};
 
 	const filterControls = (
@@ -343,9 +354,8 @@ export default function PendingInstitutionsTable({
 				}
 				onClearFilters={clearFilters}
 				enableRowSelection
-				onSelectionChange={(rows: PendingInstitutionRow[]) =>
-					setSelectedIds(rows.map((r) => r.id))
-				}
+				getRowId={(row) => String(row.id)}
+				selection={{ state: selection, onChange: setSelection }}
 				leftToolbarContent={filterControls}
 				rightToolbarContent={bulkButtons}
 				initialSorting={[{ id: "createdAt", desc: false }]}

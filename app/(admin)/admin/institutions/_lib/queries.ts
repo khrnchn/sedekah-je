@@ -40,42 +40,31 @@ type QrDuplicateMatch = {
  * Joins contributor information when available for display purposes.
  * Uses larger limit for better client-side pagination performance.
  */
-const getPendingInstitutionsInternal = unstable_cache(
-	async () => {
-		return await db
-			.select({
-				id: institutions.id,
-				name: institutions.name,
-				category: institutions.category,
-				state: institutions.state,
-				city: institutions.city,
-				address: institutions.address,
-				qrImage: institutions.qrImage,
-				qrContent: institutions.qrContent,
-				coords: institutions.coords,
-				contributorName: users.name,
-				contributorId: users.id,
-				sourceUrl: institutions.sourceUrl,
-				createdAt: institutions.createdAt,
-			})
-			.from(institutions)
-			.leftJoin(users, eq(institutions.contributorId, users.id))
-			.where(eq(institutions.status, "pending"))
-			// FIFO, matching the canonical review order in _lib/navigation.ts. With
-			// the cap this keeps the oldest submissions, which is the work to do.
-			.orderBy(asc(institutions.createdAt), asc(institutions.id))
-			.limit(1000); // Fetch up to 1000 records for client-side pagination
-	},
-	["pending-institutions-list"],
-	{
-		tags: ["institutions-data", "pending-institutions"],
-		revalidate: 300, // 5 minutes fallback
-	},
-);
-
 export async function getPendingInstitutions() {
 	await requireAdminSession();
-	return getPendingInstitutionsInternal();
+	return await db
+		.select({
+			id: institutions.id,
+			name: institutions.name,
+			category: institutions.category,
+			state: institutions.state,
+			city: institutions.city,
+			address: institutions.address,
+			qrImage: institutions.qrImage,
+			qrContent: institutions.qrContent,
+			coords: institutions.coords,
+			contributorName: users.name,
+			contributorId: users.id,
+			sourceUrl: institutions.sourceUrl,
+			createdAt: institutions.createdAt,
+		})
+		.from(institutions)
+		.leftJoin(users, eq(institutions.contributorId, users.id))
+		.where(eq(institutions.status, "pending"))
+		// FIFO, matching the canonical review order in _lib/navigation.ts. With
+		// the cap this keeps the oldest submissions, which is the work to do.
+		.orderBy(asc(institutions.createdAt), asc(institutions.id))
+		.limit(1000); // Fetch up to 1000 records for client-side pagination
 }
 
 /**
@@ -84,57 +73,45 @@ export async function getPendingInstitutions() {
  * per-candidate check (raw equality, rejected records ignored, approved and
  * pending both count), batched into one self-join so the list is not N+1.
  */
-const getPendingQrDuplicateEntriesInternal = unstable_cache(
-	async () => {
-		const duplicate = alias(institutions, "duplicate");
-
-		const rows = await db
-			.select({
-				id: institutions.id,
-				duplicateId: duplicate.id,
-				duplicateStatus: duplicate.status,
-			})
-			.from(institutions)
-			.innerJoin(
-				duplicate,
-				and(
-					eq(duplicate.qrContent, institutions.qrContent),
-					ne(duplicate.id, institutions.id),
-					ne(duplicate.status, "rejected"),
-				),
-			)
-			.where(
-				and(
-					eq(institutions.status, "pending"),
-					isNotNull(institutions.qrContent),
-					ne(institutions.qrContent, ""),
-				),
-			);
-
-		// Entries rather than a Map because unstable_cache cannot round-trip a Map.
-		const firstMatch = new Map<number, QrDuplicateMatch>();
-		for (const row of rows) {
-			if (!firstMatch.has(row.id)) {
-				firstMatch.set(row.id, {
-					id: row.duplicateId,
-					status: row.duplicateStatus,
-				});
-			}
-		}
-		return [...firstMatch.entries()];
-	},
-	["pending-qr-duplicates"],
-	{
-		tags: ["institutions-data", "pending-institutions"],
-		revalidate: 300, // 5 minutes fallback
-	},
-);
-
 export async function getPendingQrDuplicates(): Promise<
 	Map<number, QrDuplicateMatch>
 > {
 	await requireAdminSession();
-	return new Map(await getPendingQrDuplicateEntriesInternal());
+	const duplicate = alias(institutions, "duplicate");
+
+	const rows = await db
+		.select({
+			id: institutions.id,
+			duplicateId: duplicate.id,
+			duplicateStatus: duplicate.status,
+		})
+		.from(institutions)
+		.innerJoin(
+			duplicate,
+			and(
+				eq(duplicate.qrContent, institutions.qrContent),
+				ne(duplicate.id, institutions.id),
+				ne(duplicate.status, "rejected"),
+			),
+		)
+		.where(
+			and(
+				eq(institutions.status, "pending"),
+				isNotNull(institutions.qrContent),
+				ne(institutions.qrContent, ""),
+			),
+		);
+
+	const firstMatch = new Map<number, QrDuplicateMatch>();
+	for (const row of rows) {
+		if (!firstMatch.has(row.id)) {
+			firstMatch.set(row.id, {
+				id: row.duplicateId,
+				status: row.duplicateStatus,
+			});
+		}
+	}
+	return firstMatch;
 }
 
 /**
@@ -383,26 +360,17 @@ export async function getApprovedInstitutionsPaginated(searchParams: {
 export async function getPendingInstitutionsCount(includeAutomated = false) {
 	await requireAdminSession();
 
-	return unstable_cache(
-		async () => {
-			const [result] = await db
-				.select({ count: count() })
-				.from(institutions)
-				.where(
-					and(
-						eq(institutions.status, "pending"),
-						getPendingScopeCondition(includeAutomated),
-					),
-				);
+	const [result] = await db
+		.select({ count: count() })
+		.from(institutions)
+		.where(
+			and(
+				eq(institutions.status, "pending"),
+				getPendingScopeCondition(includeAutomated),
+			),
+		);
 
-			return result.count;
-		},
-		["pending-institutions-count", String(includeAutomated)],
-		{
-			tags: ["institutions-count", "pending-institutions"],
-			revalidate: 300, // 5 minutes fallback
-		},
-	)();
+	return result.count;
 }
 
 /**
