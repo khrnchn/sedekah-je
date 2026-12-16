@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import PageFooter from "@/components/layout/page-footer";
-import { Header } from "@/components/shared/header";
-import PageSection from "@/components/shared/page-section";
+import { UserLayout } from "@/components/layout/user-layout";
+import { capitalizeWords } from "@/lib/utils";
 import { refreshBoard } from "../actions";
 import Ballot from "../ballot";
 type Props = { params: Promise<{ slug?: string[] }> };
@@ -32,14 +31,15 @@ export async function generateMetadata(props: Props) {
 export default async function Page(props: Props) {
 	const { data, focus } = await resolve(props);
 	return (
-		<>
-			<Header />
-			<main>
-				<PageSection className="max-w-4xl">
-					<Ballot initial={data} focusId={focus?.id} />
-				</PageSection>
-			</main>
-			<PageFooter />
-		</>
+		<UserLayout
+			title={
+				focus
+					? `Undi ${capitalizeWords(focus.name)}`
+					: "30 Masjid, Pilihan Anda"
+			}
+			description="Undi masjid untuk kempen 30 Hari 30 QR. Setiap hari Ramadan 2027, QR sebuah masjid akan ditampilkan untuk sedekah ramai."
+		>
+			<Ballot initial={data} focusId={focus?.id} />
+		</UserLayout>
 	);
 }

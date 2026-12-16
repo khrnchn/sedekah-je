@@ -33,7 +33,6 @@ export function RamadhanTodayCard({
 
 	return (
 		<Card className="relative overflow-hidden border-primary/15 bg-primary/5">
-			<div className="opacity-12 ramadhan-bg absolute inset-0" />
 			<CardContent className="relative flex flex-col gap-6 p-6 sm:flex-row">
 				<div className="flex-1 space-y-4">
 					<div>

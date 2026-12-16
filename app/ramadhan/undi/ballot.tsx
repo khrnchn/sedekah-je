@@ -1,8 +1,9 @@
 "use client";
-import { Check, Heart, Share2, Info } from "lucide-react";
+import { Check, ChevronDown, Search, Share2, X } from "lucide-react";
 import posthog from "posthog-js";
 import { useEffect, useState, useRef } from "react";
 import { toast } from "sonner";
+import FilterState from "@/components/filter-state";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -13,8 +14,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { signInWithGoogle } from "@/lib/auth-client";
-import { opens, closes, platforms } from "@/lib/ramadan-voting";
+import { closes, opens, platforms, ramadan } from "@/lib/ramadan-voting";
+import { capitalizeWords, cn } from "@/lib/utils";
 import { record, refreshBoard, vote } from "./actions";
+import Moons, { topNights } from "./moons";
 type Data = Awaited<ReturnType<typeof refreshBoard>>;
 type Mosque = Data["rows"][number];
 let fallback: string;
@@ -54,7 +57,7 @@ export default function Ballot({
 	const seen = useRef(false);
 	const source = focusId ? "link" : tab;
 	const { rows, mine, now } = data;
-	const focus = initial.rows.find((m) => m.id === focusId);
+	const focus = rows.find((m) => m.id === focusId);
 	useEffect(() => {
 		const ref = new URLSearchParams(location.search).get("r27");
 		if (!seen.current && focus && ref && platforms.includes(ref)) {
@@ -135,195 +138,332 @@ export default function Ballot({
 			set(await refreshBoard().catch(() => data));
 	}
 	const active = now >= opens && now < closes && !data.paused;
-	const filtered = rows.filter(
+	const leaders = rows.filter((m) => m.votes > 0);
+	const filtered = (tab === "rank" ? leaders : rows).filter(
 		(m) =>
 			(!state || m.state === state) &&
-			(tab === "rank" ||
-				[m.name, m.city]
-					.join(" ")
-					.toLowerCase()
-					.includes(query.trim().toLowerCase())),
+			[m.name, m.city]
+				.join(" ")
+				.toLowerCase()
+				.includes(query.trim().toLowerCase()),
 	);
-	if (tab === "search")
-		filtered.sort(
-			(a, b) =>
-				Number(b.id === focusId) - Number(a.id === focusId) ||
-				Number(mine.includes(b.id)) - Number(mine.includes(a.id)) ||
-				a.name.localeCompare(b.name),
-		);
+	if (tab === "search") filtered.sort((a, b) => a.name.localeCompare(b.name));
 	const total = (key: "votes" | "shares") =>
 		rows.reduce((s, m) => s + m[key], 0);
-	return (
-		<>
-			<section className="rounded-2xl border bg-primary/5 p-5 sm:p-8">
-				<p className="text-xs font-semibold uppercase tracking-widest text-primary">
-					Ramadan 2027
-				</p>
-				<h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-					30 Masjid, Pilihan Anda.
-				</h1>
-				<p className="mt-2 text-sm">
-					{now >= closes
-						? "Keputusan akhir"
-						: now < opens
-							? "Undian dibuka pada 17 Disember 2026"
-							: data.paused
-								? "Undian dijeda"
-								: Math.ceil((closes - now) / 86400000) +
-									" hari lagi untuk mengundi"}
-				</p>
-				<div className="my-5 grid grid-cols-3 gap-1 border-y py-4">
-					{[
-						["Undian", total("votes")],
-						["Pengundi", data.voters],
-						["Perkongsian", total("shares")],
-					].map(([label, value]) => (
-						<div key={label}>
-							<strong className="block text-xl tabular-nums">
-								{value.toLocaleString("en-US")}
-							</strong>
-							<span className="text-xs text-muted-foreground">{label}</span>
-						</div>
-					))}
-				</div>
-				<details className="text-sm">
-					<summary className="cursor-pointer font-medium">
-						Cara pemilihan dan pengiraan <Info className="inline size-4" />
-					</summary>
-					<p className="my-2">
-						Log masuk dengan Google untuk memilih sehingga tiga masjid berbeza.
-						Tarik balik undian untuk menukar pilihan sehingga 31 Januari 2027,
-						11.59 malam waktu Malaysia.
-					</p>
-					<p>
-						Sembilan masjid teratas seluruh negara akan diketengahkan pada 10
-						malam terakhir. Malam ke-27 ialah Pilihan Admin. Baki 20 masjid
-						dipilih mengikut giliran negeri, dengan keutamaan kepada negeri yang
-						belum diwakili. Jika seri, masjid yang mencapai jumlah undian itu
-						dahulu didahulukan.
-					</p>
-				</details>
-				<details className="group relative mt-2 text-sm">
-					<summary className="cursor-pointer text-muted-foreground">
-						Apa itu perkongsian?
-					</summary>
-					<p role="tooltip" className="mt-1">
-						Kami mengira klik WhatsApp atau X, salinan pautan dan perkongsian
-						peranti yang berjaya, sekali setiap 10 minit bagi setiap masjid dan
-						pelayar. Ini tidak mengesahkan penghantaran mesej atau menambah
-						undian.
-					</p>
-				</details>
-			</section>
-			<div className="flex items-center gap-2 font-semibold" aria-live="polite">
-				Undian anda <span className="mr-auto">{mine.length}/3</span>
-				{[0, 1, 2].map((i) => (
-					<Heart
-						key={i}
-						className={
-							i < mine.length
-								? "size-5 fill-primary text-primary"
-								: "size-5 text-muted-foreground"
-						}
-					/>
-				))}
-			</div>
-			<Tabs
-				value={tab}
-				onValueChange={(v) => {
-					switchTab(v);
-					show(24);
-				}}
-			>
-				<TabsList className="grid w-full grid-cols-2">
-					<TabsTrigger value="search">Cari Masjid</TabsTrigger>
-					<TabsTrigger value="rank">Kedudukan</TabsTrigger>
-				</TabsList>
-			</Tabs>
-			<div className="flex flex-col gap-2 sm:flex-row">
-				{tab === "search" && (
-					<Input
-						aria-label="Cari masjid"
-						placeholder="Cari nama masjid atau bandar…"
-						value={query}
-						onChange={(e) => search(e.target.value)}
-					/>
+	const row = (m: Mosque, position?: number) => {
+		const picked = mine.includes(m.id);
+		const details = [
+			m.votes > 0 && `${m.votes} undian`,
+			m.shares > 0 && `${m.shares} perkongsian`,
+		].filter(Boolean);
+		return (
+			<>
+				{position && (
+					<span
+						className={cn(
+							"grid size-8 shrink-0 place-items-center rounded-full text-sm font-extrabold tabular-nums",
+							m.rank <= 9
+								? "bg-primary text-primary-foreground"
+								: "bg-muted text-foreground",
+						)}
+					>
+						{position}
+					</span>
 				)}
-				<select
-					aria-label="Negeri"
-					className="rounded-md border bg-background px-3 py-2 text-sm"
-					value={state}
-					onChange={(e) => filter(e.target.value)}
-				>
-					<option value="">Semua negeri</option>
-					{[...new Set(rows.map((m) => m.state))].sort().map((s) => (
-						<option key={s}>{s}</option>
-					))}
-				</select>
-			</div>
-			<div className="grid gap-3">
-				{filtered.slice(0, limit).map((m, i) => {
-					const picked = mine.includes(m.id);
-					return (
-						<article
-							className="min-w-0 rounded-xl border bg-card p-4 shadow-sm"
-							key={m.id}
-						>
+				<div className="min-w-0 flex-1">
+					<h3 className="text-sm font-semibold text-foreground [overflow-wrap:anywhere] sm:text-base">
+						{capitalizeWords(m.name)}
+					</h3>
+					<p className="text-xs text-muted-foreground sm:text-sm">
+						{capitalizeWords(m.city)}, {m.state}
+					</p>
+					{details.length > 0 && (
+						<p className="mt-0.5 text-xs tabular-nums text-foreground">
+							{details.join(" · ")}
 							{m.votes > 0 && m.rank <= 9 && (
-								<span className="text-xs font-semibold text-primary">
-									10 Malam Terakhir · #{m.rank} Malaysia
+								<span className="font-semibold text-primary">
+									{" "}
+									· #{m.rank} Malaysia
 								</span>
 							)}
-							<h2 className="font-semibold [overflow-wrap:anywhere]">
-								{tab === "rank" && "#" + (i + 1) + " "}
-								{m.name}
+						</p>
+					)}
+				</div>
+				<Button
+					variant="ghost"
+					className="size-10 shrink-0 gap-2 p-0 text-muted-foreground sm:w-auto sm:px-3"
+					aria-label={`Kongsi ${m.name}`}
+					onClick={() => open({ m, thanks: false })}
+				>
+					<Share2 className="size-4" aria-hidden />
+					<span className="hidden sm:inline">Kongsi</span>
+				</Button>
+				{active && (
+					<Button
+						aria-pressed={picked}
+						disabled={pending || (!picked && mine.length >= 3)}
+						aria-label={`${picked ? "Tarik balik undian" : data.authenticated ? "Undi" : "Log masuk untuk undi"} ${m.name}`}
+						onClick={() => choose(m, picked)}
+						variant={picked ? "secondary" : "default"}
+						className="min-w-20 shrink-0 gap-1.5 px-3"
+					>
+						{picked && <Check className="size-4" aria-hidden />}
+						{picked ? "Diundi" : "Undi"}
+					</Button>
+				)}
+			</>
+		);
+	};
+	return (
+		<>
+			{focus && (
+				<div className="flex items-center gap-2 rounded-xl border border-primary bg-card p-4 ring-1 ring-primary sm:gap-3">
+					{row(focus)}
+				</div>
+			)}
+			<section className="rounded-2xl bg-[oklch(0.29_0.045_195)] text-white dark:border dark:border-border dark:bg-[oklch(0.25_0.04_200)]">
+				<div className="grid gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:items-center lg:gap-10 lg:p-8">
+					<div>
+						<h2 className="text-balance text-xl font-extrabold leading-tight tracking-[-0.025em] sm:text-3xl">
+							30 malam, 30 masjid. Siapa yang akan mengisinya?
+						</h2>
+						<p className="mt-2 max-w-[48ch] text-sm text-white/80">
+							Sembilan masjid dengan undian terbanyak mengisi 10 malam terakhir.
+							Tekan mana-mana bulan untuk lihat kedudukan semasa.
+						</p>
+						<p className="mt-4 text-sm font-semibold">
+							{now >= closes
+								? "Keputusan akhir"
+								: now < opens
+									? "Undian dibuka pada 17 Disember 2026"
+									: data.paused
+										? "Undian dijeda"
+										: `${Math.ceil((closes - now) / 86400000)} hari lagi untuk mengundi`}
+							{now < ramadan &&
+								` · ${Math.ceil((ramadan - now) / 86400000)} hari ke Ramadan`}
+						</p>
+						<p className="mt-1 text-xs tabular-nums text-white/75">
+							{leaders.length
+								? `${total("votes").toLocaleString("en-US")} undian · ${data.voters.toLocaleString("en-US")} pengundi · ${total("shares").toLocaleString("en-US")} perkongsian`
+								: active
+									? "Belum ada undian. Jadi yang pertama!"
+									: "Belum ada undian."}
+						</p>
+					</div>
+					<Moons
+						leaders={leaders}
+						initialNight={
+							focus && focus.votes > 0 ? topNights[focus.rank - 1] : undefined
+						}
+					/>
+				</div>
+			</section>
+			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
+				<aside className="contents lg:sticky lg:top-6 lg:order-last lg:block lg:space-y-4">
+					<section
+						aria-labelledby="undian-anda"
+						className="rounded-xl border border-border bg-card p-4"
+					>
+						<div className="flex items-baseline justify-between">
+							<h2
+								id="undian-anda"
+								className="text-lg font-bold tracking-[-0.015em]"
+							>
+								Undian anda
 							</h2>
-							<p className="text-sm text-muted-foreground">
-								{m.city}, {m.state}
-							</p>
-							<div className="mt-4 flex flex-wrap items-center gap-2">
-								<span className="mr-auto text-sm">
-									{m.votes} undian · {m.shares} perkongsian
-								</span>
+							<span
+								aria-live="polite"
+								className="text-sm font-semibold tabular-nums text-muted-foreground"
+							>
+								{mine.length}/3
+							</span>
+						</div>
+						{data.authenticated ? (
+							<ol className="mt-3 space-y-2">
+								{[0, 1, 2].map((i) => {
+									const m = rows.find((r) => r.id === mine[i]);
+									return (
+										<li
+											key={i}
+											className={cn(
+												"flex min-h-11 items-center gap-2 rounded-lg border pl-3 text-sm",
+												m
+													? "border-primary/30 bg-primary/10 font-semibold"
+													: "border-dashed border-border text-muted-foreground",
+											)}
+										>
+											<span className="min-w-0 flex-1 py-2 [overflow-wrap:anywhere]">
+												{m ? capitalizeWords(m.name) : `Pilihan ${i + 1}`}
+											</span>
+											{m && active && (
+												<Button
+													variant="ghost"
+													size="icon"
+													disabled={pending}
+													aria-label={`Tarik balik undian ${m.name}`}
+													onClick={() => choose(m, true)}
+												>
+													<X className="size-4" aria-hidden />
+												</Button>
+											)}
+										</li>
+									);
+								})}
+							</ol>
+						) : (
+							<>
+								<p className="mt-1 text-sm text-muted-foreground">
+									Pilih sehingga 3 masjid. Satu akaun Google, tiga undian.
+								</p>
 								{active && (
 									<Button
-										aria-pressed={picked}
-										disabled={pending || (!picked && mine.length >= 3)}
-										aria-label={`${picked ? "Tarik balik undian" : data.authenticated ? "Undi" : "Log masuk untuk undi"} ${m.name}`}
-										onClick={() => choose(m, picked)}
-										variant={picked ? "secondary" : "default"}
+										className="mt-3 w-full"
+										disabled={pending}
+										onClick={async () => {
+											busy(true);
+											try {
+												await signInWithGoogle(
+													"/ramadhan/undi" + (focus ? "/" + focus.slug : ""),
+												);
+											} catch {
+												toast.error("Sila cuba lagi.");
+											} finally {
+												busy(false);
+											}
+										}}
 									>
-										{picked ? (
-											<>
-												<Check />
-												Tarik balik
-											</>
-										) : data.authenticated ? (
-											"Undi"
-										) : (
-											"Log masuk untuk undi"
-										)}
+										Log masuk untuk undi
 									</Button>
 								)}
-								<Button
-									variant="outline"
-									aria-label={`Kongsi ${m.name}`}
-									onClick={() => open({ m, thanks: false })}
-								>
-									<Share2 />
-									Kongsi
-								</Button>
+							</>
+						)}
+						{active && mine.length === 3 && (
+							<p className="mt-3 text-xs text-muted-foreground">
+								Tarik balik satu undian untuk menukar pilihan.
+							</p>
+						)}
+					</section>
+					<div className="order-last divide-y divide-border rounded-xl border border-border bg-card text-sm">
+						<details className="group">
+							<summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+								Cara pemilihan dan pengiraan
+								<ChevronDown
+									className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+									aria-hidden
+								/>
+							</summary>
+							<div className="space-y-2 px-4 pb-4 text-muted-foreground">
+								<p>
+									Log masuk dengan Google untuk memilih sehingga tiga masjid
+									berbeza. Tarik balik undian untuk menukar pilihan sehingga 31
+									Januari 2027, 11.59 malam waktu Malaysia.
+								</p>
+								<p>
+									Sembilan masjid teratas seluruh negara akan diketengahkan pada
+									10 malam terakhir. Malam ke-27 ialah Pilihan Admin. Baki 20
+									masjid dipilih mengikut giliran negeri, dengan keutamaan
+									kepada negeri yang belum diwakili. Jika seri, masjid yang
+									mencapai jumlah undian itu dahulu didahulukan.
+								</p>
+								<p>
+									Ramadan dijangka bermula pada 8 Februari 2027. Susunan malam
+									mungkin berubah jika Ramadan 29 hari.
+								</p>
 							</div>
-						</article>
-					);
-				})}
+						</details>
+						<details className="group">
+							<summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+								Apa itu perkongsian?
+								<ChevronDown
+									className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+									aria-hidden
+								/>
+							</summary>
+							<p className="px-4 pb-4 text-muted-foreground">
+								Kami mengira klik WhatsApp atau X, salinan pautan dan
+								perkongsian peranti yang berjaya, sekali setiap 10 minit bagi
+								setiap masjid dan pelayar. Ini tidak mengesahkan penghantaran
+								mesej atau menambah undian.
+							</p>
+						</details>
+					</div>
+				</aside>
+				<section aria-label="Senarai masjid" className="min-w-0">
+					<div className="sticky top-0 z-20 -mx-4 space-y-2.5 bg-background/95 px-4 pb-3 pt-1 backdrop-blur sm:mx-0 sm:px-0 lg:pt-0">
+						<Tabs
+							value={tab}
+							onValueChange={(v) => {
+								switchTab(v);
+								show(24);
+							}}
+						>
+							<TabsList className="grid w-full grid-cols-2">
+								<TabsTrigger value="search">Cari Masjid</TabsTrigger>
+								<TabsTrigger value="rank">Kedudukan</TabsTrigger>
+							</TabsList>
+						</Tabs>
+						<div className="flex gap-2">
+							<Input
+								type="search"
+								startIcon={Search}
+								aria-label="Cari masjid"
+								placeholder="Cari masjid atau bandar…"
+								value={query}
+								onChange={(e) => {
+									search(e.target.value);
+									show(24);
+								}}
+							/>
+							<FilterState
+								initialState={state}
+								onStateChange={(s) => {
+									filter(s);
+									show(24);
+								}}
+								className="w-auto max-w-[45%] shrink-0"
+								triggerClassName="h-10 gap-2 bg-card"
+							/>
+						</div>
+					</div>
+					{filtered.length > 0 ? (
+						<ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+							{filtered.slice(0, limit).map((m, i) => (
+								<li
+									key={m.id}
+									className={cn(
+										"flex items-center gap-2 px-4 py-3 sm:gap-3 sm:px-5",
+										mine.includes(m.id) && "bg-primary/5",
+									)}
+								>
+									{row(m, tab === "rank" ? i + 1 : undefined)}
+								</li>
+							))}
+						</ol>
+					) : (
+						<div className="rounded-xl border border-dashed border-border px-5 py-12 text-center">
+							<p className="font-semibold">
+								{tab === "rank" && !leaders.length
+									? "Belum ada undian"
+									: "Tiada masjid ditemui."}
+							</p>
+							{tab === "rank" && !leaders.length && active && (
+								<p className="mt-1 text-sm text-muted-foreground">
+									Undian pertama akan terus memimpin carta ini.
+								</p>
+							)}
+						</div>
+					)}
+					{limit < filtered.length && (
+						<Button
+							variant="outline"
+							className="mt-4 w-full"
+							onClick={() => show(limit + 24)}
+						>
+							Papar lagi
+						</Button>
+					)}
+				</section>
 			</div>
-			{!filtered.length && <p>Tiada masjid ditemui.</p>}
-			{limit < filtered.length && (
-				<Button variant="outline" onClick={() => show(limit + 24)}>
-					Papar lagi
-				</Button>
-			)}
 			<Dialog open={!!prompt} onOpenChange={() => open(null)}>
 				{prompt && (
 					<DialogContent className="max-h-[90dvh] max-w-[min(26rem,92vw)] overflow-y-auto">

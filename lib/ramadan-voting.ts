@@ -2,6 +2,8 @@ import { states } from "./institution-constants";
 
 export const opens = Date.parse("2026-12-17T00:00:00+08:00");
 export const closes = Date.parse("2027-02-01T00:00:00+08:00");
+// Expected first day. Confirm against the official calendar.
+export const ramadan = Date.parse("2027-02-08T00:00:00+08:00");
 export const campaignDate = (day: number) =>
 	new Date(Date.UTC(2027, 1, 7 + day)).toISOString().slice(0, 10);
 export const days = Array.from({ length: 30 }, (_, i) => i + 1);

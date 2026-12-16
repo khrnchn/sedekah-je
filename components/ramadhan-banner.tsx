@@ -14,7 +14,7 @@ import { getTodaysFeatured } from "@/app/ramadhan/_lib/queries";
 import type { PaymentOption } from "@/app/types/institutions";
 import QrCodeDisplay from "@/components/institution/qr-code-display";
 import { normalizeInstitutionCategory } from "@/lib/institution-categories";
-import { closes, opens } from "@/lib/ramadan-voting";
+import { closes, opens, ramadan } from "@/lib/ramadan-voting";
 import { getIslamicDateMYT } from "@/lib/ramadhan";
 import { capitalizeWords } from "@/lib/utils";
 import RamadhanCountdown from "./ramadhan-countdown";
@@ -26,23 +26,38 @@ export async function RamadhanBanner() {
 	const votingOpen = now >= opens && !paused;
 	if (now < closes)
 		return (
-			<BannerRow
+			<Link
 				href="/ramadhan/undi"
-				label={
-					paused && now >= opens
-						? "Ramadan 2027 · Undian dijeda"
-						: "Ramadan 2027 · Hingga 31 Januari"
-				}
-				title={
-					<span className="block whitespace-normal">
-						{votingOpen
-							? "Pilih sehingga 3 masjid untuk Ramadan ini"
-							: "Jom pilih 30 masjid untuk Ramadan ini"}
+				className="group flex items-stretch overflow-hidden rounded-xl border border-primary/40 bg-card transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-directory-card sm:max-w-2xl"
+			>
+				<span className="flex w-24 shrink-0 flex-col items-center justify-center bg-[oklch(0.29_0.045_195)] px-2 py-3 text-center text-white dark:bg-[oklch(0.35_0.06_190)] sm:w-28">
+					<span className="text-3xl font-extrabold tabular-nums leading-none tracking-[-0.03em]">
+						{Math.ceil((ramadan - now) / 86400000)}
 					</span>
-				}
-				action={votingOpen ? "Undi sekarang" : "Lihat calon"}
-				leading={<span className="ramadhan-bg absolute inset-0 opacity-20" />}
-			/>
+					<span className="mt-1 text-[11px] font-medium leading-tight text-white/85">
+						hari lagi
+						<br />
+						ke Ramadan
+					</span>
+				</span>
+				<span className="flex min-w-0 flex-1 flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-4 sm:px-4">
+					<span className="min-w-0 flex-1">
+						<span className="block text-balance text-sm font-bold leading-snug text-foreground sm:text-base">
+							Undi masjid untuk 30 Hari 30 QR
+						</span>
+						<span className="mt-0.5 block text-xs text-muted-foreground">
+							Setiap hari Ramadan, satu QR masjid pilihan ramai.{" "}
+							{paused && now >= opens
+								? "Undian dijeda."
+								: "Undi hingga 31 Januari."}
+						</span>
+					</span>
+					<span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-primary sm:rounded-md sm:bg-primary sm:py-2 sm:pl-3 sm:pr-2 sm:text-sm sm:text-primary-foreground">
+						{votingOpen ? "Undi sekarang" : "Lihat calon"}
+						<ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+					</span>
+				</span>
+			</Link>
 		);
 	const banner = await campaignBanner().catch(() => null);
 	if (next)
@@ -68,7 +83,6 @@ async function campaignBanner() {
 				}
 				title={featured.institutionName}
 				action="Lihat QR"
-				leading={<span className="ramadhan-bg absolute inset-0 opacity-20" />}
 			/>
 		);
 	}
