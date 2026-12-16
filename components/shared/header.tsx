@@ -91,6 +91,7 @@ const publicLinks = [
 ];
 
 interface HeaderProps {
+	ramadhanActive?: boolean;
 	compactMobileBrand?: boolean;
 	/** Full-bleed app pages (e.g. Quest's map) need the header edge-to-edge too. */
 	fluid?: boolean;
@@ -102,11 +103,12 @@ interface NavLinkItem {
 	icon: typeof Home;
 }
 
-export const Header = ({ fluid = false }: HeaderProps = {}) => {
+export const Header = ({ fluid = false, ramadhanActive }: HeaderProps = {}) => {
 	const { user, isAuthenticated, isAdmin, signOut, isLoading } = useAuth();
 	const pathname = usePathname();
 	const [open, setOpen] = useState(false);
-	const showRamadhanLink = isCurrentGregorianYearRamadhanActive();
+	const showRamadhanLink =
+		ramadhanActive ?? isCurrentGregorianYearRamadhanActive();
 	const mobileLinks: NavLinkItem[] = (isAuthenticated ? links : publicLinks)
 		.map((link) => link as NavLinkItem)
 		.filter((link) => showRamadhanLink || link.href !== "/ramadhan");

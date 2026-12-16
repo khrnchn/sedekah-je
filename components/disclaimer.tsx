@@ -17,6 +17,7 @@ export function DisclaimerModal() {
 
 	useEffect(() => {
 		try {
+			if (location.pathname.startsWith("/ramadhan/undi")) return;
 			if (!localStorage.getItem("hasSeenSignInAnnouncement")) {
 				setIsOpen(true);
 			}

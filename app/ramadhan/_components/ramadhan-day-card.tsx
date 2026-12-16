@@ -11,6 +11,7 @@ type RamadhanDayCardProps = {
 	featuredDate: string;
 	isToday: boolean;
 	isPast: boolean;
+	syawal?: boolean;
 	isFuture: boolean;
 	isSelected: boolean;
 	onSelect?: (dayNumber: number) => void;
@@ -19,6 +20,7 @@ type RamadhanDayCardProps = {
 const DETAIL_PANEL_ID = "ramadhan-day-detail";
 
 export function RamadhanDayCard({
+	syawal,
 	day,
 	dayNumber,
 	featuredDate,
@@ -30,9 +32,14 @@ export function RamadhanDayCard({
 	const dayOfMonth = Number(featuredDate.slice(8, 10));
 	const month = formatDateBMShort(featuredDate).split(" ")[1] ?? "";
 
+	const futureLabel =
+		dayNumber === 27 && featuredDate.startsWith("2027")
+			? "Pilihan Admin"
+			: "Akan datang";
+	const dayLabel = syawal ? "1 Syawal" : `Hari ${dayNumber}`;
 	const label = isFuture
-		? `Hari ${dayNumber}, akan datang, ${formatDateBMShort(featuredDate)}.`
-		: `Hari ${dayNumber}, ${day?.institutionName ?? "belum diisi"}, ${formatDateBMShort(featuredDate)}. ${
+		? `${dayLabel}, ${futureLabel}, ${formatDateBMShort(featuredDate)}.`
+		: `${dayLabel}, ${day?.institutionName ?? "belum diisi"}, ${formatDateBMShort(featuredDate)}. ${
 				isSelected ? "Dipilih. Klik untuk tutup." : "Klik untuk lihat QR kod."
 			}`;
 
@@ -73,7 +80,7 @@ export function RamadhanDayCard({
 			</span>
 
 			<span className="whitespace-nowrap text-[9px] font-medium text-muted-foreground sm:text-[10px]">
-				Hari {dayNumber}
+				{syawal ? "1 Syawal" : `Hari ${dayNumber}`}
 			</span>
 
 			{day ? (
@@ -84,9 +91,9 @@ export function RamadhanDayCard({
 					{day.institutionName}
 				</span>
 			) : isFuture ? (
-				<span className="mt-auto hidden items-center gap-1 text-[11px] text-muted-foreground sm:flex">
+				<span className="mt-auto flex flex-wrap items-center gap-1 text-[9px] text-muted-foreground sm:text-[11px]">
 					<Lock className="size-3" aria-hidden />
-					Akan datang
+					{futureLabel}
 				</span>
 			) : (
 				<span className="mt-auto hidden text-[11px] text-muted-foreground sm:block">

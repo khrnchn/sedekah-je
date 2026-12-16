@@ -11,15 +11,21 @@ import { RamadhanQrMedia } from "./ramadhan-qr-media";
 type RamadhanTodayCardProps = {
 	featured: RamadhanCampaignDay;
 	baseUrl: string;
+	duration?: number;
 };
 
 export function RamadhanTodayCard({
 	featured,
 	baseUrl,
+	duration = 30,
 }: RamadhanTodayCardProps) {
+	const headline =
+		duration === 29 && featured.dayNumber === 30
+			? "QR Hari Ini — 1 Syawal"
+			: `QR Hari Ini — Hari ke-${featured.dayNumber}/${duration} Ramadan`;
 	const institutionUrl = `${baseUrl}/${featured.institutionCategory}/${featured.institutionSlug}`;
 	const customMessage = buildRamadhanShareMessage({
-		headline: `QR Hari Ini — Hari ke-${featured.dayNumber}/30 Ramadan`,
+		headline,
 		institutionName: featured.institutionName,
 		institutionState: featured.institutionState,
 		url: institutionUrl,
@@ -31,9 +37,7 @@ export function RamadhanTodayCard({
 			<CardContent className="relative flex flex-col gap-6 p-6 sm:flex-row">
 				<div className="flex-1 space-y-4">
 					<div>
-						<p className="text-sm font-medium text-primary">
-							QR Hari Ini — Hari ke-{featured.dayNumber}/30
-						</p>
+						<p className="text-sm font-medium text-primary">{headline}</p>
 						<h2 className="text-2xl font-bold text-foreground">
 							{featured.institutionName}
 						</h2>

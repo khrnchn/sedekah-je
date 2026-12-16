@@ -54,6 +54,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: 11 }, (_, i) => CURRENT_YEAR - 2 + i);
 
 function resolveStartDate(year: number, campaign: CampaignDayRow[]): string {
+	if (year === 2027) return "2027-02-08";
 	const saved = campaign[0]?.featuredDate;
 	if (saved) return saved;
 
@@ -123,17 +124,25 @@ export function CampaignManager({
 	);
 
 	const handleSave = useCallback(() => {
+		if (
+			year === 2027 &&
+			!window.confirm("Gantikan jadual 2027 dengan pilihan ini?")
+		)
+			return;
 		startTransition(async () => {
 			try {
-				await saveCampaign({
-					year,
-					startDate,
-					days: days.map((d) => ({
-						dayNumber: d.dayNumber,
-						institutionId: d.institutionId,
-						caption: d.caption,
-					})),
-				});
+				await saveCampaign(
+					{
+						year,
+						startDate,
+						days: days.map((d) => ({
+							dayNumber: d.dayNumber,
+							institutionId: d.institutionId,
+							caption: d.caption,
+						})),
+					},
+					year === 2027,
+				);
 				toast.success("Kempen Ramadan berjaya disimpan.");
 			} catch (err) {
 				toast.error(
@@ -186,6 +195,7 @@ export function CampaignManager({
 					<Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
 						<PopoverTrigger asChild>
 							<Button
+								disabled={year === 2027}
 								variant="outline"
 								className={cn(
 									"h-10 w-[180px] justify-start text-left font-normal",
@@ -225,12 +235,12 @@ export function CampaignManager({
 			</div>
 
 			<div className="overflow-x-auto rounded-md border">
-				<table className="w-full text-sm">
+				<table className="w-full min-w-[640px] table-fixed text-sm">
 					<thead>
 						<tr className="border-b bg-muted/50">
 							<th className="w-16 p-2 text-left">Hari</th>
 							<th className="w-28 p-2 text-left">Tarikh</th>
-							<th className="min-w-[220px] p-2 text-left">Institusi</th>
+							<th className="w-[40%] p-2 text-left">Institusi</th>
 							<th className="p-2 text-left">Kapsyen</th>
 						</tr>
 					</thead>
@@ -242,21 +252,30 @@ export function CampaignManager({
 									{row.featuredDate}
 								</td>
 								<td className="p-2">
-									<InstitutionPicker
-										institutions={initialInstitutions}
-										value={row.institutionId}
-										onChange={(id) =>
-											updateDay(row.dayNumber, {
-												institutionId: id,
-												institutionName:
-													id !== null
-														? (initialInstitutions.find((i) => i.id === id)
-																?.name ?? null)
-														: null,
-											})
-										}
-										placeholder="Pilih institusi..."
-									/>
+									{year === 2027 &&
+									row.dayNumber === 27 &&
+									row.institutionId &&
+									initialCampaign.some((d) => d.dayNumber === 27) ? (
+										<strong className="[overflow-wrap:anywhere]">
+											🔒 {row.institutionName}
+										</strong>
+									) : (
+										<InstitutionPicker
+											institutions={initialInstitutions}
+											value={row.institutionId}
+											onChange={(id) =>
+												updateDay(row.dayNumber, {
+													institutionId: id,
+													institutionName:
+														id !== null
+															? (initialInstitutions.find((i) => i.id === id)
+																	?.name ?? null)
+															: null,
+												})
+											}
+											placeholder="Pilih institusi..."
+										/>
+									)}
 								</td>
 								<td className="p-2">
 									<Input

@@ -1,0 +1,2 @@
+[environments.production.deploy]
+preDeployCommand = "bun scripts/migrate-ramadan-2027.ts"

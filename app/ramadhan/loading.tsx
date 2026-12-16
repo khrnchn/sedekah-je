@@ -7,8 +7,8 @@ export default function RamadhanLoading() {
 			<Header />
 			<main className="container mx-auto max-w-4xl px-4 py-8">
 				<div className="mb-8">
-					<Skeleton className="mb-2 h-9 w-80" />
-					<Skeleton className="h-5 w-96" />
+					<Skeleton className="mb-2 h-9 w-full max-w-80" />
+					<Skeleton className="h-5 w-full max-w-96" />
 				</div>
 				<Skeleton className="mb-10 h-48 w-full rounded-lg" />
 				<div className="mb-4">

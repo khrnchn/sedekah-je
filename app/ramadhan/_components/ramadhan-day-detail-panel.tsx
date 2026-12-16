@@ -12,16 +12,22 @@ type RamadhanDayDetailPanelProps = {
 	day: RamadhanCampaignDay;
 	dayNumber: number;
 	baseUrl: string;
+	duration?: number;
 };
 
 export function RamadhanDayDetailPanel({
 	day,
 	dayNumber,
 	baseUrl,
+	duration = 30,
 }: RamadhanDayDetailPanelProps) {
+	const label =
+		duration === 29 && dayNumber === 30
+			? "1 Syawal"
+			: `Hari ke-${dayNumber}/${duration} Ramadan`;
 	const institutionUrl = `${baseUrl}/${day.institutionCategory}/${day.institutionSlug}`;
 	const customMessage = buildRamadhanShareMessage({
-		headline: `QR Hari ke-${dayNumber}/30 Ramadan`,
+		headline: `QR ${label}`,
 		institutionName: day.institutionName,
 		institutionState: day.institutionState,
 		url: institutionUrl,
@@ -34,7 +40,7 @@ export function RamadhanDayDetailPanel({
 					<div className="flex items-start gap-4">
 						<div className="min-w-0 flex-1">
 							<p className="text-sm font-medium text-muted-foreground">
-								Hari {dayNumber}/30 · {formatDateBM(day.featuredDate)}
+								{label} · {formatDateBM(day.featuredDate)}
 							</p>
 							<h3 className="mt-1 text-lg font-bold">{day.institutionName}</h3>
 							<p className="text-sm text-muted-foreground">

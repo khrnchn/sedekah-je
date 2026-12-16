@@ -1,12 +1,13 @@
-"use server";
+import "server-only";
 
 import { and, eq } from "drizzle-orm";
-import { unstable_cache } from "next/cache";
+import { cache } from "react";
 import { getQuestMosques } from "@/app/quest/_lib/queries";
 import { db } from "@/db";
 import { institutions, ramadhanCampaigns } from "@/db/schema";
 import { districtByName } from "@/lib/features/quest/districts";
-import { getIslamicDateMYT, toDateString } from "@/lib/ramadhan";
+import { toDateString } from "@/lib/ramadhan";
+import { visible, clock } from "./clock";
 import type { MissingQrMosque } from "./missing-qr";
 
 export type RamadhanCampaignDay = {
@@ -27,116 +28,59 @@ export type RamadhanCampaignDay = {
 	supportedPayment: string[] | null;
 };
 
-export async function getCampaignByYear(year: number) {
-	return getCampaignByYearInternal(year);
-}
+export const getCampaignByYear = cache(async (year: number) => {
+	const rows = await db
+		.select({
+			id: ramadhanCampaigns.id,
+			year: ramadhanCampaigns.year,
+			dayNumber: ramadhanCampaigns.dayNumber,
+			featuredDate: ramadhanCampaigns.featuredDate,
+			institutionId: ramadhanCampaigns.institutionId,
+			caption: ramadhanCampaigns.caption,
+			curatedBy: ramadhanCampaigns.curatedBy,
+			institutionName: institutions.name,
+			institutionSlug: institutions.slug,
+			institutionCategory: institutions.category,
+			institutionState: institutions.state,
+			institutionCity: institutions.city,
+			qrImage: institutions.qrImage,
+			qrContent: institutions.qrContent,
+			supportedPayment: institutions.supportedPayment,
+		})
+		.from(ramadhanCampaigns)
+		.innerJoin(
+			institutions,
+			and(
+				eq(ramadhanCampaigns.institutionId, institutions.id),
+				eq(institutions.status, "approved"),
+			),
+		)
+		.where(
+			and(
+				eq(ramadhanCampaigns.year, year),
+				visible,
+				eq(institutions.isActive, true),
+			),
+		)
+		.orderBy(ramadhanCampaigns.dayNumber);
 
-function getCampaignByYearInternal(year: number) {
-	return unstable_cache(
-		async () => {
-			const rows = await db
-				.select({
-					id: ramadhanCampaigns.id,
-					year: ramadhanCampaigns.year,
-					dayNumber: ramadhanCampaigns.dayNumber,
-					featuredDate: ramadhanCampaigns.featuredDate,
-					institutionId: ramadhanCampaigns.institutionId,
-					caption: ramadhanCampaigns.caption,
-					curatedBy: ramadhanCampaigns.curatedBy,
-					institutionName: institutions.name,
-					institutionSlug: institutions.slug,
-					institutionCategory: institutions.category,
-					institutionState: institutions.state,
-					institutionCity: institutions.city,
-					qrImage: institutions.qrImage,
-					qrContent: institutions.qrContent,
-					supportedPayment: institutions.supportedPayment,
-				})
-				.from(ramadhanCampaigns)
-				.innerJoin(
-					institutions,
-					and(
-						eq(ramadhanCampaigns.institutionId, institutions.id),
-						eq(institutions.status, "approved"),
-					),
-				)
-				.where(eq(ramadhanCampaigns.year, year))
-				.orderBy(ramadhanCampaigns.dayNumber);
-
-			return rows.map((r) => ({
-				...r,
-				featuredDate:
-					typeof r.featuredDate === "string"
-						? r.featuredDate
-						: toDateString(r.featuredDate as Date),
-				supportedPayment: r.supportedPayment as string[] | null,
-			})) as RamadhanCampaignDay[];
-		},
-		[`ramadhan-campaign-${year}`],
-		{
-			revalidate: 900,
-			tags: ["ramadhan-campaign"],
-		},
-	)();
-}
-
-const getTodaysFeaturedInternal = (dateStr: string) =>
-	unstable_cache(
-		async () => {
-			const [row] = await db
-				.select({
-					id: ramadhanCampaigns.id,
-					year: ramadhanCampaigns.year,
-					dayNumber: ramadhanCampaigns.dayNumber,
-					featuredDate: ramadhanCampaigns.featuredDate,
-					institutionId: ramadhanCampaigns.institutionId,
-					caption: ramadhanCampaigns.caption,
-					curatedBy: ramadhanCampaigns.curatedBy,
-					institutionName: institutions.name,
-					institutionSlug: institutions.slug,
-					institutionCategory: institutions.category,
-					institutionState: institutions.state,
-					institutionCity: institutions.city,
-					qrImage: institutions.qrImage,
-					qrContent: institutions.qrContent,
-					supportedPayment: institutions.supportedPayment,
-				})
-				.from(ramadhanCampaigns)
-				.innerJoin(
-					institutions,
-					and(
-						eq(ramadhanCampaigns.institutionId, institutions.id),
-						eq(institutions.status, "approved"),
-					),
-				)
-				.where(
-					eq(ramadhanCampaigns.featuredDate, new Date(`${dateStr}T12:00:00`)),
-				)
-				.limit(1);
-
-			if (!row) return null;
-
-			return {
-				...row,
-				featuredDate:
-					typeof row.featuredDate === "string"
-						? row.featuredDate
-						: toDateString(row.featuredDate as Date),
-				supportedPayment: row.supportedPayment as string[] | null,
-			} as RamadhanCampaignDay;
-		},
-		[`ramadhan-today-${dateStr}`],
-		{
-			revalidate: 300,
-			tags: ["ramadhan-campaign"],
-		},
-	)();
-
+	return rows.map((r) => ({
+		...r,
+		featuredDate:
+			typeof r.featuredDate === "string"
+				? r.featuredDate
+				: toDateString(r.featuredDate as Date),
+		supportedPayment: r.supportedPayment as string[] | null,
+	})) as RamadhanCampaignDay[];
+});
 export async function getTodaysFeatured() {
-	const dateStr = toDateString(getIslamicDateMYT());
-	return getTodaysFeaturedInternal(dateStr);
+	const { date } = await clock();
+	return (
+		(await getCampaignByYear(Number(date.slice(0, 4)))).find(
+			(r) => r.featuredDate === date,
+		) ?? null
+	);
 }
-
 /**
  * Quest mosques that still need a QR, trimmed to what the location-gated
  * Ramadhan block needs. The underlying Quest query is cached for 5 minutes and

@@ -34,6 +34,7 @@ function formatMonthRange(startDate: string): string {
 }
 
 type RamadhanCalendarProps = {
+	duration?: number;
 	year: number;
 	startDate: string;
 	campaignByDay: Record<number, RamadhanCampaignDay>;
@@ -43,6 +44,7 @@ type RamadhanCalendarProps = {
 };
 
 export function RamadhanCalendar({
+	duration = 30,
 	startDate,
 	campaignByDay,
 	todayDateStr,
@@ -75,6 +77,7 @@ export function RamadhanCalendar({
 		const day = isFuture ? null : (campaignByDay[dayNumber] ?? null);
 		return (
 			<RamadhanDayCard
+				syawal={duration === 29 && dayNumber === 30}
 				key={dayNumber}
 				day={day}
 				dayNumber={dayNumber}
@@ -95,6 +98,7 @@ export function RamadhanCalendar({
 	const detailContent =
 		selectedDayData && selectedDay !== null ? (
 			<RamadhanDayDetailPanel
+				duration={duration}
 				day={selectedDayData}
 				dayNumber={selectedDay}
 				baseUrl={baseUrl}

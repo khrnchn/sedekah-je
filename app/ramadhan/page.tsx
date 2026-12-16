@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import PageFooter from "@/components/layout/page-footer";
 import PageHeader from "@/components/layout/page-header";
 import { Header } from "@/components/shared/header";
 import PageSection from "@/components/shared/page-section";
 import {
-	getIslamicDateMYT,
 	getRamadhanWindowForGregorianYear,
 	getTodayMYT,
 	isCurrentGregorianYearRamadhanActive,
@@ -13,15 +13,19 @@ import {
 import { RamadhanCalendar } from "./_components/ramadhan-calendar";
 import { RamadhanMissingQr } from "./_components/ramadhan-missing-qr";
 import { RamadhanTodayCard } from "./_components/ramadhan-today-card";
+import { Reveal } from "./_components/reveal";
+import { clock } from "./_lib/clock";
 import {
 	getCampaignByYear,
 	getMissingQrMosques,
 	getTodaysFeatured,
 } from "./_lib/queries";
 
+export const dynamic = "force-dynamic";
 const BASE_URL = "https://sedekah.je";
 
 export async function generateMetadata(): Promise<Metadata> {
+	const current = await getTodaysFeatured();
 	return {
 		alternates: { canonical: "/ramadhan" },
 		title: "30 Hari 30 QR — Kempen Ramadan",
@@ -31,9 +35,17 @@ export async function generateMetadata(): Promise<Metadata> {
 			title: "30 Hari 30 QR — Kempen Ramadan | Sedekah Je",
 			description:
 				"Ikuti kempen #SedekahJe 30 Hari 30 QR — satu institusi, satu kod QR setiap hari sepanjang Ramadan. Imbas dan sedekah dengan mudah.",
-			images: [`${BASE_URL}/sedekahje-og-ramadhan.png`],
+			images: [
+				current
+					? `${BASE_URL}/api/og/ramadhan/${current.dayNumber}?year=${current.year}`
+					: `${BASE_URL}/sedekahje-og-ramadhan.png`,
+			],
 		},
-		robots: isCurrentGregorianYearRamadhanActive()
+		robots: (
+			getTodayMYT().getFullYear() === 2027
+				? (await clock()).live
+				: isCurrentGregorianYearRamadhanActive()
+		)
 			? undefined
 			: { index: false, follow: true },
 	};
@@ -48,13 +60,17 @@ export default async function RamadhanPage() {
 		getMissingQrMosques(),
 	]);
 
-	const todayDateStr = toDateString(getIslamicDateMYT());
+	const { date: todayDateStr, now, next, duration, live } = await clock();
 	const todayDayNumber = todaysFeatured?.dayNumber ?? null;
 
 	const ramadhanWindow = getRamadhanWindowForGregorianYear(year);
 	const startDate =
-		campaign.find((c) => c.dayNumber === 1)?.featuredDate ??
-		(ramadhanWindow ? toDateString(ramadhanWindow.startDate) : `${year}-03-01`);
+		year === 2027
+			? "2027-02-08"
+			: (campaign.find((c) => c.dayNumber === 1)?.featuredDate ??
+				(ramadhanWindow
+					? toDateString(ramadhanWindow.startDate)
+					: `${year}-03-01`));
 
 	// Upcoming days must not reach the client payload.
 	const campaignByDay = Object.fromEntries(
@@ -65,7 +81,7 @@ export default async function RamadhanPage() {
 
 	return (
 		<>
-			<Header />
+			<Header ramadhanActive={year === 2027 ? live : undefined} />
 			<main>
 				<PageSection>
 					<PageHeader
@@ -73,8 +89,26 @@ export default async function RamadhanPage() {
 						description="Satu institusi, satu kod QR setiap hari sepanjang Ramadan. Jom bersedekah!"
 					/>
 
+					<Link
+						className="font-semibold text-primary underline"
+						href="/ramadhan/undi"
+					>
+						Ramadan 2027 · 30 Masjid, Pilihan Anda
+					</Link>
+					{year === 2027 && (
+						<>
+							<Reveal next={next} now={now} />
+							{duration === 29 && (
+								<p>Pilihan ke-30 akan dipaparkan pada 1 Syawal.</p>
+							)}
+						</>
+					)}
 					{todaysFeatured && (
-						<RamadhanTodayCard featured={todaysFeatured} baseUrl={BASE_URL} />
+						<RamadhanTodayCard
+							duration={year === 2027 ? duration : 30}
+							featured={todaysFeatured}
+							baseUrl={BASE_URL}
+						/>
 					)}
 
 					<RamadhanMissingQr mosques={missingQrMosques} />
@@ -90,6 +124,7 @@ export default async function RamadhanPage() {
 							Kalendar 30 Hari
 						</h2>
 						<RamadhanCalendar
+							duration={year === 2027 ? duration : 30}
 							year={year}
 							startDate={startDate}
 							campaignByDay={campaignByDay}

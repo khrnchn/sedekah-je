@@ -8,81 +8,130 @@ import {
 	getCurrentFridayCampaign,
 } from "@/app/friday/_lib/queries";
 import { getQuestDistrictStats } from "@/app/quest/_lib/queries";
+import { Reveal } from "@/app/ramadhan/_components/reveal";
+import { clock } from "@/app/ramadhan/_lib/clock";
 import { getTodaysFeatured } from "@/app/ramadhan/_lib/queries";
 import type { PaymentOption } from "@/app/types/institutions";
 import QrCodeDisplay from "@/components/institution/qr-code-display";
 import { normalizeInstitutionCategory } from "@/lib/institution-categories";
+import { closes, opens } from "@/lib/ramadan-voting";
 import { getIslamicDateMYT } from "@/lib/ramadhan";
 import { capitalizeWords } from "@/lib/utils";
 import RamadhanCountdown from "./ramadhan-countdown";
 
 export async function RamadhanBanner() {
-	try {
-		const featured = await getTodaysFeatured();
-		if (featured) {
-			return (
-				<BannerRow
-					href={`/${featured.institutionCategory}/${featured.institutionSlug}`}
-					label={`QR Hari Ini, hari ke-${featured.dayNumber}/30`}
-					title={featured.institutionName}
-					action="Lihat QR"
-					leading={<span className="ramadhan-bg absolute inset-0 opacity-20" />}
-				/>
-			);
-		}
-
-		const fridayFeatured = await getCurrentFridayCampaign();
-		if (fridayFeatured) {
-			return <FridayBanner feature={fridayFeatured} />;
-		}
-
-		// Sya'ban (Hijri month index 7) is the run-up month, so the countdown takes
-		// the slot back. Use the MYT Islamic date so the server timezone cannot
-		// shift the month at midnight.
-		if (moment(getIslamicDateMYT()).iMonth() === 7) {
-			return <RamadhanCountdown />;
-		}
-
-		const stats = await getQuestDistrictStats();
-		const total = stats.reduce((sum, d) => sum + d.total, 0);
-		const hasQr = stats.reduce((sum, d) => sum + d.hasQr, 0);
-		if (total === 0 || hasQr >= total) return <RamadhanCountdown />;
-		const percent = Math.round((hasQr / total) * 100);
-
+	const timing = await clock().catch(() => null);
+	if (!timing) return null;
+	const { now, next, paused } = timing;
+	const votingOpen = now >= opens && !paused;
+	if (now < closes)
 		return (
 			<BannerRow
-				href="/quest"
-				label="Misi Masjid Selangor"
+				href="/ramadhan/undi"
+				label={
+					paused && now >= opens
+						? "Ramadan 2027 · Undian dijeda"
+						: "Ramadan 2027 · Hingga 31 Januari"
+				}
 				title={
-					<span className="flex items-center gap-2.5">
-						<span
-							className="h-1.5 w-16 min-w-6 overflow-hidden rounded-full bg-foreground/10"
-							role="progressbar"
-							aria-label="Kemajuan Misi Masjid Selangor"
-							aria-valuenow={percent}
-							aria-valuemin={0}
-							aria-valuemax={100}
-						>
-							<span
-								className="block h-full rounded-full bg-primary"
-								style={{ width: `${Math.max(percent, 2)}%` }}
-							/>
-						</span>
-						<span className="shrink-0 tabular-nums">
-							{hasQr} / {total}
-						</span>
-						<span className="hidden font-normal text-muted-foreground sm:inline">
-							masjid sudah ada QR
-						</span>
+					<span className="block whitespace-normal">
+						{votingOpen
+							? "Pilih sehingga 3 masjid untuk Ramadan ini"
+							: "Jom pilih 30 masjid untuk Ramadan ini"}
 					</span>
 				}
-				action="Sertai Quest"
-				leading={<QuestStamp />}
+				action={votingOpen ? "Undi sekarang" : "Lihat calon"}
+				leading={<span className="ramadhan-bg absolute inset-0 opacity-20" />}
 			/>
 		);
-	} catch {
-		return null;
+	const banner = await campaignBanner().catch(() => null);
+	if (next)
+		return (
+			<>
+				{banner}
+				<Reveal now={now} next={next} />
+			</>
+		);
+	return banner;
+}
+async function campaignBanner() {
+	const featured = await getTodaysFeatured();
+	const { duration, next } = await clock();
+	if (featured) {
+		return (
+			<BannerRow
+				href={`/${featured.institutionCategory}/${featured.institutionSlug}`}
+				label={
+					featured.year === 2027 && duration === 29 && featured.dayNumber === 30
+						? "QR Hari Ini · 1 Syawal"
+						: `QR Hari Ini, hari ke-${featured.dayNumber}/${featured.year === 2027 ? duration : 30}`
+				}
+				title={featured.institutionName}
+				action="Lihat QR"
+				leading={<span className="ramadhan-bg absolute inset-0 opacity-20" />}
+			/>
+		);
 	}
+
+	if (next)
+		return (
+			<BannerRow
+				href="/ramadhan"
+				title="30 Hari 30 QR"
+				label="Ramadan 2027"
+				action="Kalendar"
+				leading={null}
+			/>
+		);
+	const fridayFeatured = await getCurrentFridayCampaign();
+	if (fridayFeatured) {
+		return <FridayBanner feature={fridayFeatured} />;
+	}
+
+	// Sya'ban (Hijri month index 7) is the run-up month, so the countdown takes
+	// the slot back. Use the MYT Islamic date so the server timezone cannot
+	// shift the month at midnight.
+	if (moment(getIslamicDateMYT()).iMonth() === 7) {
+		return <RamadhanCountdown />;
+	}
+
+	const stats = await getQuestDistrictStats();
+	const total = stats.reduce((sum, d) => sum + d.total, 0);
+	const hasQr = stats.reduce((sum, d) => sum + d.hasQr, 0);
+	if (total === 0 || hasQr >= total) return <RamadhanCountdown />;
+	const percent = Math.round((hasQr / total) * 100);
+
+	return (
+		<BannerRow
+			href="/quest"
+			label="Misi Masjid Selangor"
+			title={
+				<span className="flex items-center gap-2.5">
+					<span
+						className="h-1.5 w-16 min-w-6 overflow-hidden rounded-full bg-foreground/10"
+						role="progressbar"
+						aria-label="Kemajuan Misi Masjid Selangor"
+						aria-valuenow={percent}
+						aria-valuemin={0}
+						aria-valuemax={100}
+					>
+						<span
+							className="block h-full rounded-full bg-primary"
+							style={{ width: `${Math.max(percent, 2)}%` }}
+						/>
+					</span>
+					<span className="shrink-0 tabular-nums">
+						{hasQr} / {total}
+					</span>
+					<span className="hidden font-normal text-muted-foreground sm:inline">
+						masjid sudah ada QR
+					</span>
+				</span>
+			}
+			action="Sertai Quest"
+			leading={<QuestStamp />}
+		/>
+	);
 }
 
 export function FridayBanner({ feature }: { feature: FridayCampaignFeature }) {

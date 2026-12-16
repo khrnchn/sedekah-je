@@ -1,6 +1,7 @@
 import { ImageResponse } from "@vercel/og";
 import { and, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
+import { clock, visible } from "@/app/ramadhan/_lib/clock";
 import { db } from "@/db";
 import { institutions, ramadhanCampaigns } from "@/db/schema";
 
@@ -42,6 +43,9 @@ export async function GET(
 		)
 		.where(
 			and(
+				visible,
+				eq(institutions.status, "approved"),
+				eq(institutions.isActive, true),
 				eq(ramadhanCampaigns.year, year),
 				eq(ramadhanCampaigns.dayNumber, dayNum),
 			),
@@ -52,6 +56,8 @@ export async function GET(
 		return new Response("Not found", { status: 404 });
 	}
 
+	const syawal =
+		year === 2027 && dayNum === 30 && (await clock()).duration === 29;
 	const paymentType =
 		(Array.isArray(row.supportedPayment) && row.supportedPayment[0]) ||
 		"duitnow";
@@ -129,6 +135,9 @@ export async function GET(
 
 			<div
 				style={{
+					display: "flex",
+					flexDirection: "column",
+					alignItems: "center",
 					textAlign: "center",
 					maxWidth: 900,
 					padding: "0 48px 48px 48px",
@@ -136,13 +145,15 @@ export async function GET(
 			>
 				<span
 					style={{
-						fontSize: 36,
+						fontSize: row.institutionName.length > 65 ? 23 : 36,
 						fontWeight: 700,
 						color: "white",
 						display: "block",
 					}}
 				>
-					{row.institutionName}
+					{row.institutionName.length > 110
+						? row.institutionName.slice(0, 107) + "…"
+						: row.institutionName}
 				</span>
 				<span
 					style={{
@@ -152,7 +163,7 @@ export async function GET(
 						display: "block",
 					}}
 				>
-					Hari ke-{dayNum} Ramadan
+					{syawal ? "1 Syawal" : `Hari ke-${dayNum} Ramadan`}
 				</span>
 			</div>
 		</div>,

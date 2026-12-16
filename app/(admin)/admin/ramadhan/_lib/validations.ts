@@ -2,13 +2,13 @@ import { z } from "zod";
 import { getRamadhanDate } from "@/lib/ramadhan";
 
 export const campaignDaySchema = z.object({
-	dayNumber: z.number().min(1).max(30),
+	dayNumber: z.number().int().min(1).max(30),
 	institutionId: z.number().nullable(),
 	caption: z.string().max(500).nullable(),
 });
 
 export const saveCampaignSchema = z.object({
-	year: z.number().min(2020).max(2050),
+	year: z.number().int().min(2020).max(2050),
 	startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format"),
 	days: z.array(campaignDaySchema).length(30),
 });
