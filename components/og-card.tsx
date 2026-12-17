@@ -4,12 +4,13 @@ import { ImageResponse } from "@vercel/og";
 import type { ReactNode } from "react";
 import { getOgFonts } from "@/lib/og-fonts";
 
+export const mint = "#84ebd0";
+const teal = "linear-gradient(130deg, #071214 20%, #08483e 70%, #59cdb7 100%)";
 const backgrounds = {
-	donation: "linear-gradient(125deg, #f7fbf7 5%, #ccf6e6 48%, #79ddcd 100%)",
-	campaign: "linear-gradient(130deg, #071214 20%, #08483e 70%, #59cdb7 100%)",
-	candidate: "linear-gradient(30deg, #9ae4d7 0%, #cefae4 48%, #fff1b9 100%)",
+	donation: teal,
+	campaign: teal,
+	candidate: "linear-gradient(180deg, #071214 10%, #08483e 85%, #126351 100%)",
 };
-
 export async function ogAsset(path: string) {
 	const data = await readFile("public" + path);
 	return (
@@ -52,7 +53,7 @@ export async function ogCard(
 		getOgFonts(),
 		ogAsset("/masjid.svg"),
 	]);
-	const dark = variant === "campaign";
+
 	const center = variant === "candidate";
 	return new ImageResponse(
 		<div
@@ -65,7 +66,7 @@ export async function ogCard(
 				background: backgrounds[variant],
 				fontFamily: "Geist",
 				fontWeight: 500,
-				color: dark ? "white" : "#071e1b",
+				color: "white",
 				padding: "54px 60px",
 			}}
 		>
@@ -84,7 +85,7 @@ export async function ogCard(
 						<path
 							d="M48 0H0V48"
 							fill="none"
-							stroke={dark ? "white" : "#071e1b"}
+							stroke={"white"}
 							strokeOpacity=".04"
 							strokeWidth="2"
 						/>
@@ -105,7 +106,7 @@ export async function ogCard(
 				<img alt="" width={60} height={60} src={logo} />
 				<span>
 					sedekah
-					<span style={{ color: dark ? "#7ad9cd" : "#1c716a" }}>.je</span>
+					<span style={{ color: "#7ad9cd" }}>.je</span>
 				</span>
 			</div>
 			<div
@@ -128,7 +129,7 @@ export async function ogCard(
 					left: center ? 0 : 66,
 					width: center ? 1200 : 625,
 					justifyContent: center ? "center" : "flex-start",
-					color: dark ? "#c7e9df" : "#071e1b",
+					color: "#c7e9df",
 					fontSize: 26,
 					letterSpacing: -0.5,
 				}}

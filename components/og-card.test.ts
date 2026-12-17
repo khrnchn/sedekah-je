@@ -20,7 +20,7 @@ for (const payment of ["duitnow", "tng", "boost", "toyyibpay"] as const) {
 			"https://fixture.invalid/donation/" + "1234567890".repeat(17);
 		const image = await institutionOgImage({
 			name: "Masjid Contoh",
-			tag: "Kepala Batas, Pulau Pinang",
+			location: "Kepala Batas, Pulau Pinang",
 			qrContent,
 			payment,
 		});
@@ -36,4 +36,30 @@ test("campaign and candidate share cards render at full size", async () => {
 			state: "Pulau Pinang",
 		}),
 	);
+});
+
+test("daily card advances the progress strip and preserves the QR through Syawal", async () => {
+	const qrContent = "https://fixture.invalid/ramadan";
+	for (const campaign of [
+		{ day: 12, syawal: false },
+		{ day: 30, syawal: true },
+	]) {
+		const data = await pixels(
+			await institutionOgImage({
+				name: "Masjid Contoh",
+				payment: "duitnow",
+				campaign,
+				qrContent,
+			}),
+		);
+		assert.equal(jsQR(data, 1200, 630)?.data, qrContent);
+		const lit = Array.from(
+			{ length: 30 },
+			(_, i) => data[(338 * 1200 + 70 + i * 19) * 4 + 1] > 210,
+		);
+		assert.deepEqual(
+			lit,
+			Array.from({ length: 30 }, (_, i) => i < campaign.day),
+		);
+	}
 });

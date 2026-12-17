@@ -22,7 +22,7 @@ export async function GET(
 
 	return institutionOgImage({
 		name: institution.name,
-		tag: locationLabel(institution.city, institution.state),
+		location: locationLabel(institution.city, institution.state),
 		qrContent: institution.qrContent,
 		payment: institution.supportedPayment[0],
 	});

@@ -1,6 +1,12 @@
 /* oxlint-disable nextjs/no-img-element -- ImageResponse needs native images. */
-import { ogCard, ogAsset, OgTag, locationLabel } from "@/components/og-card";
-import { days, moonPath } from "@/lib/ramadan-voting";
+import {
+	ogCard,
+	ogAsset,
+	mint,
+	OgTag,
+	locationLabel,
+} from "@/components/og-card";
+import { moonPath } from "@/lib/ramadan-voting";
 import { capitalizeWords } from "@/lib/utils";
 
 const deadline = "Undian ditutup pada 7 Februari, 6 petang";
@@ -21,7 +27,7 @@ export async function campaignOgImage() {
 					justifyContent: "center",
 				}}
 			>
-				<div style={{ display: "flex", color: "#84ebd0" }}>
+				<div style={{ display: "flex", color: mint }}>
 					<OgTag>Ramadan 2027</OgTag>
 				</div>
 				<span
@@ -72,12 +78,13 @@ export function candidateOgImage(row: {
 	const title = "Undi " + capitalizeWords(row.name);
 	const size =
 		title.length > 95
-			? 35
+			? 32
 			: title.length > 60
-				? 46
+				? 42
 				: title.length > 32
-					? 62
+					? 56
 					: 78;
+	const location = locationLabel(row.city, row.state);
 	return ogCard(
 		"candidate",
 		<>
@@ -85,57 +92,78 @@ export function candidateOgImage(row: {
 				style={{
 					display: "flex",
 					position: "absolute",
-					top: 124,
-					left: 60,
-					width: 1080,
-					height: 318,
-					flexDirection: "column",
-					alignItems: "center",
+					top: 156,
+					left: 0,
+					width: 1200,
 					justifyContent: "center",
-					textAlign: "center",
+					alignItems: "center",
+					gap: 30,
 				}}
 			>
-				<OgTag>30 Hari 30 QR · Ramadan 2027</OgTag>
-				<div
-					style={{
-						display: "flex",
-						marginTop: 22,
-						fontSize: size,
-						letterSpacing: "-0.05em",
-						lineHeight: 1.04,
-						fontWeight: 700,
-						lineClamp: Math.floor(180 / (size * 1.04)),
-						textAlign: "center",
-						justifyContent: "center",
-						width: "100%",
-						wordBreak: /\S{24}/u.test(title) ? "break-all" : "normal",
-					}}
-				>
-					{title}
-				</div>
-				<span style={{ marginTop: 16, fontSize: 33, letterSpacing: -1 }}>
-					{locationLabel(row.city, row.state)}
-				</span>
+				{[1, 4, 7, 10, 13, 15, 18, 21, 24, 27, 30].map((day, i) => {
+					const diameter = 72 - Math.abs(i - 5) * 8;
+					return (
+						<svg
+							key={day}
+							width={diameter}
+							height={diameter}
+							viewBox="-11 -11 22 22"
+						>
+							<circle r="10" fill={mint} fillOpacity=".1" />
+							<path
+								d={moonPath(day)}
+								fill={mint}
+								transform={day > 15 ? "scale(-1 1)" : "scale(1 1)"}
+							/>
+						</svg>
+					);
+				})}
 			</div>
 			<div
 				style={{
 					display: "flex",
 					position: "absolute",
-					top: 460,
-					left: 96,
-					gap: 12,
+					top: 242,
+					left: 60,
+					width: 1080,
+					height: 264,
+					alignItems: "center",
+					justifyContent: "center",
+					flexDirection: "column",
+					textAlign: "center",
 				}}
 			>
-				{days.map((n) => (
-					<svg key={n} width="22" height="22" viewBox="-11 -11 22 22">
-						<circle r="10" fill="#11695d" fillOpacity=".12" />
-						<path
-							d={moonPath(n)}
-							fill="#11695d"
-							transform={n > 15 ? "scale(-1 1)" : "scale(1 1)"}
-						/>
-					</svg>
-				))}
+				<span style={{ fontSize: 30, letterSpacing: -0.7, color: mint }}>
+					30 Hari 30 QR · Ramadan 2027
+				</span>
+				<div
+					style={{
+						display: "block",
+						textAlign: "center",
+						maxWidth: 1080,
+						fontSize: size,
+						letterSpacing: "-0.05em",
+						lineHeight: 1.06,
+						fontWeight: 700,
+						marginTop: 14,
+						lineClamp: Math.floor(156 / (size * 1.06)),
+						wordBreak: /\S{24}/u.test(title) ? "break-all" : "normal",
+					}}
+				>
+					{title}
+				</div>
+				<span
+					style={{
+						fontSize: location.length > 55 ? 24 : 32,
+						color: "#c7e9df",
+						letterSpacing: -0.8,
+						marginTop: 16,
+						display: "block",
+						lineClamp: 1,
+					}}
+				>
+					{location}
+				</span>
 			</div>
 		</>,
 		deadline,

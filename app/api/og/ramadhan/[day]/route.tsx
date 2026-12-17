@@ -53,8 +53,7 @@ export async function GET(
 		year === 2027 && dayNum === 30 && (await clock()).duration === 29;
 	const details = {
 		name: row.institutionName,
-		tag:
-			"30 Hari 30 QR · " + (syawal ? "1 Syawal" : `Hari ke-${dayNum} Ramadan`),
+		campaign: { day: dayNum, syawal },
 		payment: row.supportedPayment?.[0] ?? "duitnow",
 	};
 	if (row.qrContent)

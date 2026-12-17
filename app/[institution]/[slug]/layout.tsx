@@ -41,7 +41,7 @@ export async function generateMetadata(
 			title: `Sedekah untuk ${institution.name}`,
 			description: `Jom #Sedekahje untuk ${institution.name}. Platform digital untuk memudahkan sumbangan anda.`,
 			url: canonicalUrl,
-			images: [`${baseUrl}/api/og/${slug}?v=2`, ...previousImages],
+			images: [`${baseUrl}/api/og/${slug}?v=3`, ...previousImages],
 			locale: "ms_MY",
 			type: "website",
 		},
@@ -50,7 +50,7 @@ export async function generateMetadata(
 			title: institution.name,
 			site: "@sedekahje",
 			description: `Jom #Sedekahje untuk ${institution.name}. Platform digital untuk memudahkan sumbangan anda.`,
-			images: [`${baseUrl}/api/og/${slug}?v=2`],
+			images: [`${baseUrl}/api/og/${slug}?v=3`],
 		},
 	};
 }

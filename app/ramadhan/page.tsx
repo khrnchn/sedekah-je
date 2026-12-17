@@ -37,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
 				"Ikuti kempen #SedekahJe 30 Hari 30 QR — satu institusi, satu kod QR setiap hari sepanjang Ramadan. Imbas dan sedekah dengan mudah.",
 			images: [
 				current
-					? `${BASE_URL}/api/og/ramadhan/${current.dayNumber}?year=${current.year}&v=2`
+					? `${BASE_URL}/api/og/ramadhan/${current.dayNumber}?year=${current.year}&v=3`
 					: `${BASE_URL}/sedekahje-og-ramadhan.png`,
 			],
 		},
