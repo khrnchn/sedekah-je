@@ -24,20 +24,30 @@ export type Candidate = {
 	city: string;
 	votes: number;
 };
+// Night 27 is the admin pick. Only ninth place moves in a shorter Ramadan.
+export function winnerNights(duration: number): readonly number[] {
+	return [21, 23, 25, 29, 22, 24, 26, 28, duration === 29 ? 20 : 30];
+}
+
+// Vote totals qualify the group. Stable IDs keep its nights independent of rank.
+export function scheduledWinners<T extends { id: number }>(leaders: T[]) {
+	return [
+		...leaders.slice(0, 4).sort((a, b) => a.id - b.id),
+		...leaders.slice(4, 9),
+	];
+}
+
 export function placements(
 	ranked: Candidate[],
 	rotation: string[],
 	duration: number,
 ) {
 	const voted = ranked.filter((m) => m.votes > 0);
-	const national = voted.slice(0, 9);
-	const late = days
-		.filter((d) => d <= duration && d !== 27)
-		.reverse()
-		.slice(0, 9);
+	const late = winnerNights(duration);
+	const national = scheduledWinners(voted);
 	const calendar = new Map<number, number>();
 	national.forEach((m, i) => calendar.set(late[i], m.id));
-	const remaining = voted.slice(9);
+	const remaining = voted.slice(late.length);
 	const represented = new Set(national.map((m) => m.state));
 	const order = [
 		...new Set([...rotation, ...states, ...remaining.map((m) => m.state)]),

@@ -15,10 +15,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { signInWithGoogle } from "@/lib/auth-client";
-import { closes, opens, platforms, ramadan } from "@/lib/ramadan-voting";
+import {
+	closes,
+	opens,
+	platforms,
+	ramadan,
+	scheduledWinners,
+	winnerNights,
+} from "@/lib/ramadan-voting";
 import { capitalizeWords, cn } from "@/lib/utils";
 import { record, refreshBoard, vote } from "./actions";
-import Moons, { topNights } from "./moons";
+import Moons from "./moons";
 import { votingShareText } from "./share-text";
 type Data = Awaited<ReturnType<typeof refreshBoard>>;
 type Mosque = Data["rows"][number];
@@ -61,6 +68,7 @@ export default function Ballot({
 	const seen = useRef(false);
 	const source = focusId ? "link" : tab;
 	const { rows, mine, now } = data;
+	const topNights = winnerNights(data.duration);
 	const focus = rows.find((m) => m.id === focusId);
 	useEffect(() => {
 		const ref = new URLSearchParams(location.search).get("r27");
@@ -143,6 +151,7 @@ export default function Ballot({
 	}
 	const active = now >= opens && now < closes && !data.paused;
 	const leaders = rows.filter((m) => m.votes > 0);
+	const winners = scheduledWinners(leaders);
 	// "an nur", "an-nur" and "annur" should all find the same mosque.
 	const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 	const filtered = (tab === "rank" ? leaders : rows).filter(
@@ -474,8 +483,12 @@ export default function Ballot({
 								</p>
 								<p>
 									Sembilan masjid dengan undian paling banyak di seluruh
-									Malaysia dapat tempat pada 10 malam terakhir. Malam ke-27
-									ialah Pilihan Admin.
+									Malaysia dapat tempat pada 10 malam terakhir. Empat masjid
+									teratas mendapat giliran pada malam ke-21, ke-23, ke-25 dan
+									ke-29. Keempat-empat malam ini setara. Kedudukan undian tidak
+									menentukan giliran antara empat masjid ini. Malam ke-27 ialah
+									Pilihan Admin. QR setiap masjid dipaparkan mulai waktu
+									Maghrib.
 								</p>
 								<p>
 									20 masjid lagi dipilih ikut giliran negeri. Negeri yang tiada
@@ -491,7 +504,8 @@ export default function Ballot({
 								</p>
 								<p>
 									Ramadan dijangka bermula pada 8 Februari 2027. Kalau Ramadan
-									29 hari, susunan malam mungkin berubah.
+									29 hari, giliran masjid di tempat kesembilan berubah daripada
+									malam ke-30 kepada malam ke-20.
 								</p>
 							</div>
 						</details>
@@ -545,9 +559,10 @@ export default function Ballot({
 							</p>
 						</div>
 						<Moons
-							leaders={leaders}
+							winners={winners}
+							topNights={topNights}
 							initialNight={
-								focus && focus.votes > 0 ? topNights[focus.rank - 1] : undefined
+								topNights[winners.findIndex((m) => m.id === focusId)]
 							}
 						/>
 					</div>

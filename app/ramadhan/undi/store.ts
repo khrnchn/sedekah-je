@@ -81,6 +81,7 @@ export async function board(voter: string | null) {
 				mine: mine.filter((id) => rows.some((r) => r.id === id)),
 				authenticated: !!voter,
 				paused: session.paused,
+				duration: session.duration,
 				now: Date.now(),
 			};
 		},

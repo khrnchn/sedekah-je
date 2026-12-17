@@ -32,15 +32,32 @@ for (const duration of [29, 30]) {
 		assert.deepEqual(slots.get(1), 11);
 		assert.deepEqual(slots.get(2), 10);
 		assert.deepEqual(slots.get(3), 12);
-		assert.deepEqual(slots.get(duration), 1);
-		assert.deepEqual(slots.get(duration - 9), 9);
-		assert.deepEqual(slots.get(26), duration - 26);
+		const nights = [21, 23, 25, 29, 22, 24, 26, 28, duration === 29 ? 20 : 30];
+		assert.deepEqual(
+			nights.map((night) => slots.get(night)),
+			[1, 2, 3, 4, 5, 6, 7, 8, 9],
+		);
 		if (duration === 29) assert.deepEqual(slots.get(30), 29);
 	});
 }
+test("changing ranks within the top four preserves each mosque's odd night", () => {
+	const reordered = [
+		ranked[3],
+		ranked[1],
+		ranked[0],
+		ranked[2],
+		...ranked.slice(4),
+	].map((m, index) => ({ ...m, votes: ranked[index].votes }));
+	for (const duration of [29, 30]) {
+		assert.deepEqual(
+			placements(reordered, [], duration),
+			placements(ranked, [], duration),
+		);
+	}
+});
 test("zero votes never fill a vacancy", () => {
 	const slots = placements([{ ...ranked[0], votes: 0 }, ranked[1]], [], 30);
-	assert.deepEqual([...slots], [[30, 2]]);
+	assert.deepEqual([...slots], [[21, 2]]);
 });
 test("MYT boundaries and previous evening", () => {
 	assert.deepEqual(new Date(opens).toISOString(), "2026-12-16T16:00:00.000Z");

@@ -2,21 +2,20 @@ import { useState } from "react";
 import { days, moonPath } from "@/lib/ramadan-voting";
 import { capitalizeWords, cn } from "@/lib/utils";
 
-// Mirrors placements() for a 30-night calendar: rank 1 takes the last night.
-const topNights = [30, 29, 28, 26, 25, 24, 23, 22, 21];
-
 type Leader = { name: string; state: string; votes: number };
 
 export default function Moons({
-	leaders,
-	initialNight = 30,
+	winners,
+	topNights,
+	initialNight = topNights[0],
 }: {
-	leaders: Leader[];
+	winners: Leader[];
+	topNights: readonly number[];
 	initialNight?: number;
 }) {
 	const [night, select] = useState(initialNight);
-	const rank = topNights.indexOf(night);
-	const leader = leaders[rank];
+	const slot = topNights.indexOf(night);
+	const leader = winners[slot];
 
 	return (
 		<div className="min-w-0">
@@ -25,7 +24,7 @@ export default function Moons({
 				className="grid grid-cols-10 gap-y-1"
 			>
 				{days.map((n) => {
-					const taken = !!leaders[topNights.indexOf(n)];
+					const taken = !!winners[topNights.indexOf(n)];
 					return (
 						<button
 							key={n}
@@ -80,7 +79,7 @@ export default function Moons({
 					<strong className="line-clamp-2 [overflow-wrap:anywhere]">
 						{night === 27
 							? "Pilihan Admin"
-							: rank < 0
+							: slot < 0
 								? "Giliran negeri"
 								: leader
 									? capitalizeWords(leader.name)
@@ -89,15 +88,16 @@ export default function Moons({
 					<span className="block text-xs text-white/75">
 						{night === 27
 							? "Masjid diumumkan pada malam itu."
-							: rank < 0
+							: slot < 0
 								? "Untuk masjid di luar 9 teratas. Setiap negeri ada peluang."
 								: leader
-									? `#${rank + 1} setakat ini · ${leader.votes} undian · ${leader.state}`
-									: `Untuk masjid di kedudukan #${rank + 1}.`}
+									? `${slot < 4 ? "4 teratas" : "#" + (slot + 1)} · ${leader.votes} undian · ${leader.state}`
+									: slot < 4
+										? "Untuk salah satu daripada 4 masjid teratas."
+										: `Untuk masjid di kedudukan #${slot + 1}.`}
 					</span>
 				</span>
 			</div>
 		</div>
 	);
 }
-export { topNights };
