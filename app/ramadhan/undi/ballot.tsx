@@ -19,6 +19,7 @@ import { closes, opens, platforms, ramadan } from "@/lib/ramadan-voting";
 import { capitalizeWords, cn } from "@/lib/utils";
 import { record, refreshBoard, vote } from "./actions";
 import Moons, { topNights } from "./moons";
+import { votingShareText } from "./share-text";
 type Data = Awaited<ReturnType<typeof refreshBoard>>;
 type Mosque = Data["rows"][number];
 let fallback: string;
@@ -112,10 +113,12 @@ export default function Ballot({
 		const url =
 			location.origin + "/ramadhan/undi/" + m.slug + "?r27=" + platform;
 		const voted = mine.includes(m.id) || prompt?.thanks;
-		const text =
-			now >= closes
-				? "🕌 Tengok keputusan undian masjid untuk 30 Hari 30 QR Ramadan 2027 👇"
-				: `🕌 ${voted ? "Saya dah undi" : "Jom undi"} ${capitalizeWords(m.name)} untuk 30 Hari 30 QR Ramadan 2027!\n\n${voted ? "Jom undi sekali." : "Ajak keluarga sekali."} 9 masjid teratas dapat 10 malam terakhir, 20 lagi dipilih ikut giliran negeri.\n\nUndian buka sampai 7 Februari, 6 petang 👇`;
+		const text = votingShareText(
+			capitalizeWords(m.name),
+			platform,
+			Boolean(voted),
+			now >= closes,
+		);
 		try {
 			if (platform === "copy") {
 				await navigator.clipboard.writeText(url);
