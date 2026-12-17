@@ -1,7 +1,6 @@
-import { ImageResponse } from "@vercel/og";
 import type { NextRequest } from "next/server";
-import { InstitutionOgImage } from "@/components/institution/institution-og-image";
-import { getOgFonts } from "@/lib/og-fonts";
+import { institutionOgImage } from "@/components/institution/institution-og-image";
+import { locationLabel } from "@/components/og-card";
 import { getInstitutionBySlug } from "@/lib/queries/institutions";
 
 export const runtime = "nodejs";
@@ -21,14 +20,10 @@ export async function GET(
 		return new Response("Not found", { status: 404 });
 	}
 
-	return new ImageResponse(
-		<InstitutionOgImage
-			name={institution.name}
-			city={institution.city}
-			state={institution.state}
-			qrContent={institution.qrContent}
-			payment={institution.supportedPayment[0]}
-		/>,
-		{ width: 1200, height: 630, fonts: await getOgFonts() },
-	);
+	return institutionOgImage({
+		name: institution.name,
+		tag: locationLabel(institution.city, institution.state),
+		qrContent: institution.qrContent,
+		payment: institution.supportedPayment[0],
+	});
 }

@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 let fontsPromise:
 	| Promise<
-			{ name: string; data: ArrayBuffer; weight: 400 | 700; style: "normal" }[]
+			{ name: string; data: ArrayBuffer; weight: 500 | 700; style: "normal" }[]
 	  >
 	| undefined;
 
@@ -12,15 +12,15 @@ export function getOgFonts() {
 	fontsPromise ??= Promise.all(
 		(
 			[
-				["Poppins-Regular.ttf", 400],
-				["Poppins-Bold.ttf", 700],
+				["Geist-Medium.ttf", 500],
+				["Geist-Bold.ttf", 700],
 			] as const
 		).map(async ([file, weight]) => {
 			const buffer = await readFile(
-				join(process.cwd(), "public/fonts/poppins", file),
+				join(process.cwd(), "public/fonts/geist", file),
 			);
 			return {
-				name: "Poppins",
+				name: "Geist",
 				data: buffer.buffer.slice(
 					buffer.byteOffset,
 					buffer.byteOffset + buffer.byteLength,
