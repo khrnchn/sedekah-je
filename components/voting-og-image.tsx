@@ -43,7 +43,7 @@ export async function campaignOgImage() {
 						letterSpacing: -1,
 					}}
 				>
-					Undi sehingga 3 masjid pilihan anda.
+					Undi 3 masjid pilihan anda.
 				</span>
 			</div>
 			<img

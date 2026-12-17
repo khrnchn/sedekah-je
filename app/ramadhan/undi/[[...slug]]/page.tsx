@@ -26,7 +26,7 @@ export async function generateMetadata(props: Props) {
 		"Undi sampai 3 masjid untuk 30 Hari 30 QR Ramadan 2027. Undian buka sampai 7 Februari, 6 petang.";
 	const images = [
 		{
-			url: "https://sedekah.je/api/og/undi/" + (focus?.slug ?? "_") + "?v=2",
+			url: `https://sedekah.je/api/og/undi/${focus ? focus.slug + "?v=2" : "_?v=3"}`,
 			width: 1200,
 			height: 630,
 			alt: title,
