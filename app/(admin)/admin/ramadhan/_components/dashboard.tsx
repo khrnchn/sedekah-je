@@ -100,6 +100,13 @@ export function Dashboard({
 						</Button>
 					</fieldset>
 				</form>
+				{!s.active && (
+					<p className="text-sm text-muted-foreground">
+						Undian tamat pada 7 Februari 2027, 6 petang. Sistem terus jana dan
+						aktifkan kalendar selepas itu. Malam yang masih kosong perlu diisi
+						secara manual.
+					</p>
+				)}
 				{missing && <p role="alert">Jadual Maghrib tidak lengkap.</p>}
 				<details>
 					<summary className="cursor-pointer">

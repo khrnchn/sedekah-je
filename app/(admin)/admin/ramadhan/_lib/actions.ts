@@ -11,8 +11,8 @@ import {
 	ramadhanCampaigns,
 } from "@/db/schema";
 import { requireAdminSession } from "@/lib/auth-helpers";
-import { campaignDate, days, validatePrayer } from "@/lib/ramadan-voting";
-import { projected, replace, syncTimes, timetable, verify } from "./schedule";
+import { campaignDate, validatePrayer } from "@/lib/ramadan-voting";
+import { generate, replace, syncTimes, timetable, verify } from "./schedule";
 import {
 	computeFeaturedDate,
 	type SaveCampaignInput,
@@ -110,57 +110,7 @@ export async function control(form: FormData) {
 						Date.parse(campaignDate(19) + "T18:00:00+08:00"))
 				)
 					throw new Error("Jadual telah dikunci");
-				const old = await tx
-					.select()
-					.from(ramadhanCampaigns)
-					.where(eq(ramadhanCampaigns.year, 2027));
-				const winners = await projected(tx, s, duration);
-				// Carry manually filled vacancies with their selection when the duration changes.
-				const reserved = old.find((r) => r.dayNumber === 27 && r.adminPick);
-				if (!reserved) throw new Error("Pilihan Admin belum ditetapkan");
-				const assigned = new Set(winners.values());
-				const manual = s.generated
-					? old.filter((r) => !r.adminPick && !assigned.has(r.institutionId))
-					: [];
-				const entries = days.flatMap((dayNumber) => {
-					const current = old.find((r) => r.dayNumber === dayNumber);
-					const winner = winners.get(dayNumber);
-					if (winner)
-						return [
-							{
-								dayNumber,
-								institutionId: winner,
-								caption:
-									old.find((r) => r.institutionId === winner)?.caption ?? null,
-							},
-						];
-					if (current?.adminPick)
-						return [
-							{
-								dayNumber,
-								institutionId: current.institutionId,
-								caption: current.caption,
-							},
-						];
-					const index = manual.findIndex((r) => r.dayNumber === dayNumber);
-					const available =
-						index >= 0
-							? index
-							: manual.findIndex((r) => winners.has(r.dayNumber));
-					const fill =
-						available >= 0 ? manual.splice(available, 1)[0] : undefined;
-					return fill
-						? [
-								{
-									dayNumber,
-									institutionId: fill.institutionId,
-									caption: fill.caption,
-								},
-							]
-						: [];
-				});
-				await replace(tx, s, actor, entries, action, duration);
-				await update({ duration, generated: true });
+				await generate(tx, s, actor, duration);
 				return;
 			} else if (action === "activate") {
 				if (!s.generated) throw new Error("Jana kalendar dahulu");

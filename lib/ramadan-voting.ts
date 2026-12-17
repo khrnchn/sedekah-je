@@ -1,7 +1,8 @@
 import { states } from "./institution-constants";
 
 export const opens = Date.parse("2026-12-17T00:00:00+08:00");
-export const closes = Date.parse("2027-02-01T00:00:00+08:00");
+// Voting ends and winners go live just before the first Maghrib of Ramadan.
+export const closes = Date.parse("2027-02-07T18:00:00+08:00");
 // Expected first day. Confirm against the official calendar.
 export const ramadan = Date.parse("2027-02-08T00:00:00+08:00");
 export const campaignDate = (day: number) =>

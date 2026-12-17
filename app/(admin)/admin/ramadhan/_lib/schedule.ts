@@ -1,5 +1,12 @@
 import { eq, sql, and } from "drizzle-orm";
-import { eligible, standings, type Tx } from "@/app/ramadhan/undi/store";
+import {
+	eligible,
+	freeze,
+	sessionLock,
+	standings,
+	type Tx,
+} from "@/app/ramadhan/undi/store";
+import { db } from "@/db";
 import {
 	campaignAudit,
 	ramadhanCampaigns as calendar,
@@ -8,6 +15,7 @@ import {
 } from "@/db/schema";
 import {
 	campaignDate,
+	closes,
 	days,
 	placements,
 	validatePrayer,
@@ -65,7 +73,7 @@ type Entry = {
 export async function replace(
 	tx: Tx,
 	s: typeof votingSessions.$inferSelect,
-	actor: string,
+	actor: string | null,
 	entries: Entry[],
 	action: string,
 	duration = s.duration,
@@ -119,9 +127,11 @@ export async function replace(
 		);
 	await verify(tx, false);
 	await syncTimes(tx);
-	await tx
-		.insert(campaignAudit)
-		.values({ actor, action, details: { old, entries, duration } });
+	await tx.insert(campaignAudit).values({
+		actor: actor ?? "auto",
+		action,
+		details: { old, entries, duration },
+	});
 }
 export async function verify(tx: Tx, complete: boolean) {
 	const [{ total, valid, pick }] = await tx.execute<{
@@ -143,4 +153,79 @@ export async function verify(tx: Tx, complete: boolean) {
 			);
 		}
 	}
+}
+export async function generate(
+	tx: Tx,
+	s: typeof votingSessions.$inferSelect,
+	actor: string | null,
+	duration: number,
+) {
+	const old = await tx.select().from(calendar).where(eq(calendar.year, 2027));
+	const winners = await projected(tx, s, duration);
+	// Carry manually filled vacancies with their selection when the duration changes.
+	const reserved = old.find((r) => r.dayNumber === 27 && r.adminPick);
+	if (!reserved) throw new Error("Pilihan Admin belum ditetapkan");
+	const assigned = new Set(winners.values());
+	const manual = s.generated
+		? old.filter((r) => !r.adminPick && !assigned.has(r.institutionId))
+		: [];
+	const entries = days.flatMap((dayNumber) => {
+		const current = old.find((r) => r.dayNumber === dayNumber);
+		const winner = winners.get(dayNumber);
+		if (winner)
+			return [
+				{
+					dayNumber,
+					institutionId: winner,
+					caption: old.find((r) => r.institutionId === winner)?.caption ?? null,
+				},
+			];
+		if (current?.adminPick)
+			return [
+				{
+					dayNumber,
+					institutionId: current.institutionId,
+					caption: current.caption,
+				},
+			];
+		const index = manual.findIndex((r) => r.dayNumber === dayNumber);
+		const available =
+			index >= 0 ? index : manual.findIndex((r) => winners.has(r.dayNumber));
+		const fill = available >= 0 ? manual.splice(available, 1)[0] : undefined;
+		return fill
+			? [
+					{
+						dayNumber,
+						institutionId: fill.institutionId,
+						caption: fill.caption,
+					},
+				]
+			: [];
+	});
+	await replace(tx, s, actor, entries, "generate", duration);
+	await tx
+		.update(votingSessions)
+		.set({ duration, generated: true })
+		.where(eq(votingSessions.year, 2027));
+}
+// Puts the winners live as soon as voting closes.
+// Unfilled nights stay empty for an admin to fill. Each mosque still waits for its Maghrib.
+export async function autoAssign() {
+	if (Date.now() < closes) return false;
+	await freeze();
+	await db.transaction(async (tx) => {
+		const s = await sessionLock(tx, true);
+		if (s.active) return;
+		if (!s.generated) await generate(tx, s, null, s.duration);
+		await verify(tx, false);
+		await syncTimes(tx);
+		await tx
+			.update(votingSessions)
+			.set({ active: true })
+			.where(eq(votingSessions.year, 2027));
+		await tx
+			.insert(campaignAudit)
+			.values({ actor: "auto", action: "activate", details: {} });
+	});
+	return true;
 }

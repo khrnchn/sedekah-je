@@ -29,10 +29,25 @@ export async function register() {
 	if (
 		process.env.NEXT_RUNTIME !== "nodejs" ||
 		process.env.NODE_ENV !== "production" ||
-		process.env.NEXT_PHASE === "phase-production-build" ||
-		!process.env.MAILERSEND_API_KEY
+		process.env.NEXT_PHASE === "phase-production-build"
 	)
 		return;
+	const { autoAssign } =
+		await import("@/app/(admin)/admin/ramadhan/_lib/schedule");
+	let assigning = false;
+	const ramadan = setInterval(async () => {
+		if (assigning) return;
+		assigning = true;
+		try {
+			if (await autoAssign()) clearInterval(ramadan);
+		} catch (error) {
+			console.error("[ramadan] Automatic assignment failed", error);
+		} finally {
+			assigning = false;
+		}
+	}, 30_000);
+	ramadan.unref();
+	if (!process.env.MAILERSEND_API_KEY) return;
 	const { drainPendingBankApprovalEmails } =
 		await import("@/lib/email/bank-account-approval");
 	let running = false;

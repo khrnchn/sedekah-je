@@ -11,13 +11,15 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
+import { closes } from "@/lib/ramadan-voting";
 
 export function DisclaimerModal() {
 	const [isOpen, setIsOpen] = useState(false);
 
 	useEffect(() => {
 		try {
-			if (location.pathname.startsWith("/ramadhan/undi")) return;
+			// Keep the voting banner visible while the Ramadan ballot is open.
+			if (Date.now() < closes) return;
 			if (!localStorage.getItem("hasSeenSignInAnnouncement")) {
 				setIsOpen(true);
 			}

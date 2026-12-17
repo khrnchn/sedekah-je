@@ -45,7 +45,7 @@ export async function GET(
 			</div>
 			<div style={{ display: "flex", flexDirection: "column" }}>
 				<span style={{ color: "#f6cb6b", fontSize: 34 }}>
-					{row ? "Jom undi" : "Siapa yang akan mengisinya?"}
+					{row ? "Jom undi" : "Masjid mana yang terpilih?"}
 				</span>
 				<span
 					style={{
@@ -59,8 +59,8 @@ export async function GET(
 				</span>
 				<span style={{ color: "#b7cbca", marginTop: 10 }}>
 					{row
-						? `${row.state} · Undi hingga 31 Januari`
-						: "Undi hingga 31 Januari"}
+						? `${row.state} · Undi hingga 7 Februari`
+						: "Undi hingga 7 Februari"}
 				</span>
 			</div>
 			<div style={{ display: "flex", flexWrap: "wrap", width: 1056 }}>

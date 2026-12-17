@@ -48,12 +48,12 @@ export async function RamadhanBanner() {
 						<span className="mt-0.5 block text-xs text-muted-foreground">
 							Setiap hari Ramadan, satu QR masjid pilihan ramai.{" "}
 							{paused && now >= opens
-								? "Undian dijeda."
-								: "Undi hingga 31 Januari."}
+								? "Undian ditutup sementara."
+								: "Undi hingga 7 Februari."}
 						</span>
 					</span>
 					<span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-primary sm:rounded-md sm:bg-primary sm:py-2 sm:pl-3 sm:pr-2 sm:text-sm sm:text-primary-foreground">
-						{votingOpen ? "Undi sekarang" : "Lihat calon"}
+						{votingOpen ? "Undi sekarang" : "Lihat masjid"}
 						<ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
 					</span>
 				</span>

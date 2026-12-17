@@ -4,9 +4,12 @@ import { UserLayout } from "@/components/layout/user-layout";
 import { capitalizeWords } from "@/lib/utils";
 import { refreshBoard } from "../actions";
 import Ballot from "../ballot";
-type Props = { params: Promise<{ slug?: string[] }> };
+type Props = {
+	params: Promise<{ slug?: string[] }>;
+	searchParams: Promise<{ undi?: string }>;
+};
 const load = cache(refreshBoard);
-async function resolve({ params }: Props) {
+async function resolve({ params }: Pick<Props, "params">) {
 	const { slug } = await params;
 	const data = await load();
 	const focus = slug && data.rows.find((m) => m.slug === slug[0]);
@@ -16,20 +19,44 @@ async function resolve({ params }: Props) {
 export async function generateMetadata(props: Props) {
 	const { focus } = await resolve(props);
 	const title = focus
-		? `Undi ${focus.name} · Ramadan 2027`
+		? `Undi ${capitalizeWords(focus.name)} · Ramadan 2027`
 		: "30 Masjid, Pilihan Anda · Ramadan 2027";
 	const path = "/ramadhan/undi" + (focus ? "/" + focus.slug : "");
+	const description =
+		"Undi sampai 3 masjid untuk 30 Hari 30 QR Ramadan 2027. Undian buka sampai 7 Februari, 6 petang.";
+	const images = [
+		{
+			url: "https://sedekah.je/api/og/undi/" + (focus?.slug ?? "_"),
+			width: 1200,
+			height: 630,
+			alt: title,
+		},
+	];
 	return {
 		title,
+		description,
 		alternates: { canonical: path },
 		openGraph: {
+			type: "website",
+			url: "https://sedekah.je" + path,
+			siteName: "Sedekah Je",
 			title,
-			images: ["https://sedekah.je/api/og/undi/" + (focus?.slug ?? "_")],
+			description,
+			images,
+		},
+		twitter: {
+			card: "summary_large_image",
+			site: "@asdfghjkhairin",
+			creator: "@asdfghjkhairin",
+			title,
+			description,
+			images,
 		},
 	};
 }
 export default async function Page(props: Props) {
 	const { data, focus } = await resolve(props);
+	const { undi } = await props.searchParams;
 	return (
 		<UserLayout
 			title={
@@ -37,9 +64,9 @@ export default async function Page(props: Props) {
 					? `Undi ${capitalizeWords(focus.name)}`
 					: "30 Masjid, Pilihan Anda"
 			}
-			description="Undi masjid untuk kempen 30 Hari 30 QR. Setiap hari Ramadan 2027, QR sebuah masjid akan ditampilkan untuk sedekah ramai."
+			description="Undi sampai 3 masjid untuk 30 Hari 30 QR. Masjid kecil pun ada peluang, sebab 20 tempat dipilih ikut giliran negeri."
 		>
-			<Ballot initial={data} focusId={focus?.id} />
+			<Ballot initial={data} focusId={focus?.id} confirm={undi === "1"} />
 		</UserLayout>
 	);
 }

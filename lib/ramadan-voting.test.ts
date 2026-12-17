@@ -44,10 +44,8 @@ test("zero votes never fill a vacancy", () => {
 });
 test("MYT boundaries and previous evening", () => {
 	assert.deepEqual(new Date(opens).toISOString(), "2026-12-16T16:00:00.000Z");
-	assert.equal(
-		Date.parse(campaignDate(1) + "T00:00:00+08:00") - closes,
-		7 * 86400000,
-	);
+	// Voting ends on the eve of day 1, before the earliest valid Maghrib.
+	assert.equal(closes, Date.parse(campaignDate(0) + "T18:00:00+08:00"));
 	assert.deepEqual(campaignDate(27), "2027-03-06");
 	const at = new Date("2027-03-05T11:28:00Z");
 	assert.deepEqual(validatePrayer(campaignDate(26), at).maghrib, at);

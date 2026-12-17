@@ -88,9 +88,9 @@ export default function Moons({
 					</strong>
 					<span className="block text-xs text-white/75">
 						{night === 27
-							? "Masjid akan didedahkan pada malam itu."
+							? "Masjid diumumkan pada malam itu."
 							: rank < 0
-								? "Dipilih supaya setiap negeri ada peluang."
+								? "Untuk masjid di luar 9 teratas. Setiap negeri ada peluang."
 								: leader
 									? `#${rank + 1} setakat ini · ${leader.votes} undian · ${leader.state}`
 									: `Untuk masjid di kedudukan #${rank + 1}.`}
