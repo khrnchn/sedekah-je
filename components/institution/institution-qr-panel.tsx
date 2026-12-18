@@ -219,6 +219,7 @@ export function InstitutionQrPanel({
 				</Title>
 				<SaveInstitutionButton
 					institution={{
+						id,
 						slug: resolvedSlug,
 						name: displayName,
 						category: normalizedCategory,

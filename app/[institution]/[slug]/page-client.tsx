@@ -92,6 +92,7 @@ export function InstitutionPageClient({ institution, children }: Props) {
 				/>
 				<FridayReminderButton
 					institution={{
+						id: institution.id,
 						name: capitalizeWords(institution.name),
 						category,
 						slug: institution.slug,

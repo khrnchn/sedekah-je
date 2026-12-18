@@ -9,6 +9,7 @@ import {
 } from "./ics";
 
 const masjidNegara = {
+	id: 42,
 	name: "Masjid Negara",
 	category: "masjid",
 	slug: "masjid-negara",
@@ -139,25 +140,27 @@ describe("buildFridayReminderIcs", () => {
 		assert.equal(property(ics, "DTSTAMP"), "DTSTAMP:20261216T020000Z");
 	});
 
-	test("keeps one identifier per institution so re-importing does not duplicate", () => {
+	test("identifies the event by the permanent institution ID, not the slug", () => {
 		const first = buildFridayReminderIcs({ ...masjidNegara, now: wednesday });
-		const later = buildFridayReminderIcs({
+		const renamed = buildFridayReminderIcs({
 			...masjidNegara,
+			name: "Masjid Negara Malaysia",
+			slug: "masjid-negara-malaysia",
 			now: new Date("2027-03-01T02:00:00Z"),
 			time: { hour: 9, minute: 0 },
 		});
-		const other = buildFridayReminderIcs({
+		const slugReusedByAnother = buildFridayReminderIcs({
 			...masjidNegara,
-			slug: "surau-al-ikhlas",
+			id: 77,
 			now: wednesday,
 		});
 
-		assert.equal(
+		assert.equal(property(first, "UID"), "UID:sedekah-jumaat-42@sedekah.je");
+		assert.equal(property(renamed, "UID"), property(first, "UID"));
+		assert.notEqual(
+			property(slugReusedByAnother, "UID"),
 			property(first, "UID"),
-			"UID:sedekah-jumaat-masjid-negara@sedekah.je",
 		);
-		assert.equal(property(later, "UID"), property(first, "UID"));
-		assert.notEqual(property(other, "UID"), property(first, "UID"));
 	});
 
 	test("alerts at the reminder time", () => {
@@ -176,23 +179,37 @@ describe("buildFridayReminderIcs", () => {
 
 		assert.equal(
 			property(ics, "URL"),
-			"URL:https://sedekah.je/masjid/masjid-negara",
+			"URL:https://sedekah.je/masjid/masjid-negara?jumaat=42",
 		);
 		assert.ok(
 			unescapeText(property(ics, "DESCRIPTION")).includes(
-				"https://sedekah.je/masjid/masjid-negara",
+				"https://sedekah.je/masjid/masjid-negara?jumaat=42",
 			),
 		);
 	});
 
+	test("refuses to build a reminder that is not bound to an institution ID", () => {
+		for (const id of [0, -1, 1.5, Number.NaN, 2 ** 31]) {
+			assert.throws(
+				() => buildFridayReminderIcs({ ...masjidNegara, id, now: wednesday }),
+				RangeError,
+				String(id),
+			);
+		}
+	});
+
 	test("normalises the category and encodes the slug in the link", () => {
 		assert.equal(
-			getFridayReminderLink({ category: "mosque", slug: "masjid negara/2" }),
-			"https://sedekah.je/masjid/masjid%20negara%2F2",
+			getFridayReminderLink({
+				id: 7,
+				category: "mosque",
+				slug: "masjid negara/2",
+			}),
+			"https://sedekah.je/masjid/masjid%20negara%2F2?jumaat=7",
 		);
 		assert.equal(
-			getFridayReminderLink({ category: "tidak-wujud", slug: "abc" }),
-			"https://sedekah.je/lain-lain/abc",
+			getFridayReminderLink({ id: 8, category: "tidak-wujud", slug: "abc" }),
+			"https://sedekah.je/lain-lain/abc?jumaat=8",
 		);
 	});
 
@@ -277,7 +294,9 @@ describe("buildFridayReminderIcs", () => {
 		assert.equal(
 			ics
 				.match(/https?:\/\/[^\s\\]+/g)
-				?.every((url) => url === "https://sedekah.je/masjid/masjid-negara"),
+				?.every(
+					(url) => url === "https://sedekah.je/masjid/masjid-negara?jumaat=42",
+				),
 			true,
 		);
 	});

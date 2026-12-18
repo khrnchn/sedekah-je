@@ -4,6 +4,8 @@ import { normalizeInstitutionCategory } from "@/lib/institution-categories";
 export type FridayReminderTime = { hour: number; minute: number };
 
 type FridayReminderInput = {
+	/** Permanent institution ID. Slugs change on rename and can be reused. */
+	id: number;
 	name: string;
 	category: string;
 	slug: string;
@@ -38,12 +40,30 @@ export function parseFridayReminderTime(
 	return { hour: Number(match[1]), minute: Number(match[2]) };
 }
 
-/** The public page shows the current QR, so the reminder never carries a payment payload. */
+/** Largest value of the serial institution ID column. */
+const MAX_INSTITUTION_ID = 2_147_483_647;
+
+/** Reads the `jumaat` value of a reminder link. Returns null unless it is an institution ID. */
+export function parseFridayReminderInstitutionId(value: unknown) {
+	if (typeof value !== "string" || !/^[1-9]\d{0,9}$/.test(value)) return null;
+	const id = Number(value);
+	return id <= MAX_INSTITUTION_ID ? id : null;
+}
+
+/**
+ * The public page shows the current QR, so the reminder never carries a payment
+ * payload. `jumaat` makes that page read the institution by ID, uncached; the
+ * path is only what the address looked like when the file was made.
+ */
 export function getFridayReminderLink({
+	id,
 	category,
 	slug,
-}: Pick<FridayReminderInput, "category" | "slug">) {
-	return `${siteBaseUrl}/${normalizeInstitutionCategory(category)}/${encodeURIComponent(slug)}`;
+}: Pick<FridayReminderInput, "id" | "category" | "slug">) {
+	if (parseFridayReminderInstitutionId(String(id)) !== id) {
+		throw new RangeError("A Friday reminder needs a valid institution ID");
+	}
+	return `${siteBaseUrl}/${normalizeInstitutionCategory(category)}/${encodeURIComponent(slug)}?jumaat=${id}`;
 }
 
 export function getFridayReminderFilename(slug: string) {
@@ -122,13 +142,14 @@ function foldLine(line: string) {
 
 /** Builds a weekly Friday reminder that calendar apps can import and then edit. */
 export function buildFridayReminderIcs({
+	id,
 	name,
 	category,
 	slug,
 	time = DEFAULT_FRIDAY_REMINDER_TIME,
 	now = new Date(),
 }: FridayReminderInput) {
-	const link = getFridayReminderLink({ category, slug });
+	const link = getFridayReminderLink({ id, category, slug });
 	const summary = `Sedekah Jumaat: ${name}`;
 	const description = [
 		`Peringatan mingguan untuk bersedekah kepada ${name}.`,
@@ -154,7 +175,7 @@ export function buildFridayReminderIcs({
 		"END:STANDARD",
 		"END:VTIMEZONE",
 		"BEGIN:VEVENT",
-		`UID:sedekah-jumaat-${encodeURIComponent(slug)}@sedekah.je`,
+		`UID:sedekah-jumaat-${id}@sedekah.je`,
 		`DTSTAMP:${toUtcStamp(now)}`,
 		`DTSTART;TZID=${TIMEZONE}:${getFirstFridayStamp(now, time)}`,
 		"DURATION:PT15M",

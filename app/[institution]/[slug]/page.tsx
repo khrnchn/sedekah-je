@@ -10,13 +10,18 @@ import {
 	normalizeInstitutionCategory,
 } from "@/lib/institution-categories";
 import {
+	getCurrentInstitutionById,
 	getCurrentInstitutionBySlug,
 	getInstitutionBySlug,
 } from "@/lib/queries/institutions";
+import { resolveInstitutionRequest } from "./_lib/resolve-institution";
 import { InstitutionPageClient } from "./page-client";
 
 type Props = {
-	searchParams: Promise<{ from?: string | string[] }>;
+	searchParams: Promise<{
+		from?: string | string[];
+		jumaat?: string | string[];
+	}>;
 	params: Promise<{
 		institution: string;
 		slug: string;
@@ -28,20 +33,22 @@ export default async function InstitutionPage(props: Props) {
 		props.params,
 		props.searchParams,
 	]);
-	const fromSaved = searchParams.from === "simpan";
-	const institution = await (fromSaved
-		? getCurrentInstitutionBySlug(params.slug)
-		: getInstitutionBySlug(params.slug));
+	const outcome = await resolveInstitutionRequest(
+		{ params, searchParams },
+		{
+			cachedBySlug: getInstitutionBySlug,
+			currentBySlug: getCurrentInstitutionBySlug,
+			currentById: getCurrentInstitutionById,
+		},
+	);
 
-	if (!institution) {
-		notFound();
+	if (outcome.kind === "notFound") notFound();
+	if (outcome.kind === "redirect") {
+		if (outcome.permanent) permanentRedirect(outcome.path);
+		redirect(outcome.path);
 	}
+	const { institution } = outcome;
 	const category = normalizeInstitutionCategory(institution.category);
-	if (params.institution !== category) {
-		const canonicalPath = `/${category}/${encodeURIComponent(institution.slug)}`;
-		if (fromSaved) redirect(`${canonicalPath}?from=simpan`);
-		permanentRedirect(canonicalPath);
-	}
 
 	return (
 		<>

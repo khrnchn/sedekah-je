@@ -43,6 +43,29 @@ describe("parseSavedInstitutions", () => {
 		);
 	});
 
+	test("keeps bookmarks saved before institution IDs were stored", () => {
+		const [legacy] = parseSavedInstitutions(
+			JSON.stringify([saved("masjid-a", 1)]),
+		);
+
+		assert.equal(legacy?.slug, "masjid-a");
+		assert.equal(legacy?.id, undefined);
+	});
+
+	test("drops entries whose institution ID is not a positive integer", () => {
+		const raw = JSON.stringify([
+			{ ...saved("masjid-a", 1), id: "42" },
+			{ ...saved("masjid-b", 2), id: 0 },
+			{ ...saved("masjid-c", 3), id: 1.5 },
+			{ ...saved("masjid-d", 4), id: 9 },
+		]);
+
+		assert.deepEqual(
+			parseSavedInstitutions(raw).map((item) => item.slug),
+			["masjid-d"],
+		);
+	});
+
 	test("keeps the first entry when a slug repeats", () => {
 		const raw = JSON.stringify([saved("masjid-a", 1), saved("masjid-a", 2)]);
 
@@ -89,6 +112,19 @@ describe("toggleSavedInstitution", () => {
 		assert.equal(bookmark?.qrContent, null);
 		assert.equal(bookmark?.qrImage, null);
 		assert.equal(bookmark?.supportedPayment, null);
+		assert.deepEqual(parseSavedInstitutions(JSON.stringify([bookmark])), [
+			bookmark,
+		]);
+	});
+
+	test("keeps the permanent institution ID for Friday reminders", () => {
+		const [bookmark] = toggleSavedInstitution(
+			[],
+			{ ...masjidNegara, id: 42 },
+			42,
+		);
+
+		assert.equal(bookmark?.id, 42);
 		assert.deepEqual(parseSavedInstitutions(JSON.stringify([bookmark])), [
 			bookmark,
 		]);

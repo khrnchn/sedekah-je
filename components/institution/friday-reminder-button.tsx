@@ -25,12 +25,18 @@ import { cn } from "@/lib/utils";
 const DEFAULT_TIME = "12:00";
 
 type Props = {
-	institution: { name: string; category: string; slug: string };
+	institution: { id: number; name: string; category: string; slug: string };
+	/** Names the institution on the trigger where several reminders share a page. */
+	nameInLabel?: boolean;
 	className?: string;
 };
 
 /** Offers a weekly Friday calendar file built in the browser; nothing is sent or stored. */
-export function FridayReminderButton({ institution, className }: Props) {
+export function FridayReminderButton({
+	institution,
+	nameInLabel = false,
+	className,
+}: Props) {
 	const timeId = useId();
 	const hintId = useId();
 	const [time, setTime] = useState(DEFAULT_TIME);
@@ -65,6 +71,11 @@ export function FridayReminderButton({ institution, className }: Props) {
 				<Button
 					type="button"
 					variant="outline"
+					aria-label={
+						nameInLabel
+							? `Ingatkan saya setiap Jumaat: ${institution.name}`
+							: undefined
+					}
 					className={cn("h-11 gap-2 text-sm", className)}
 				>
 					<CalendarPlus className="size-4 shrink-0" aria-hidden />
@@ -116,14 +127,17 @@ export function FridayReminderButton({ institution, className }: Props) {
 						<Download className="size-5" aria-hidden />
 						Muat turun fail kalendar
 					</Button>
-					<output className="text-sm text-muted-foreground empty:hidden">
-						{isFileReady &&
-							"Fail .ics telah disediakan. Buka fail itu daripada muat turun anda, kemudian sahkan dalam aplikasi kalendar untuk menambah peringatan."}
-					</output>
-					<p className="text-xs text-muted-foreground">
-						Tiada akaun diperlukan. Fail dijana pada peranti ini dan sedekah.je
-						tidak menyimpan peringatan anda.
-					</p>
+					<div>
+						{/* Stays rendered while empty so screen readers announce the update; an empty block takes no space. */}
+						<output className="block text-sm text-muted-foreground [&:not(:empty)]:mb-3">
+							{isFileReady &&
+								"Fail .ics telah disediakan. Buka fail itu daripada muat turun anda, kemudian sahkan dalam aplikasi kalendar untuk menambah peringatan."}
+						</output>
+						<p className="text-xs text-muted-foreground">
+							Tiada akaun diperlukan. Fail dijana pada peranti ini dan
+							sedekah.je tidak menyimpan peringatan anda.
+						</p>
+					</div>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>

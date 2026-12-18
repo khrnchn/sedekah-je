@@ -9,6 +9,7 @@ import {
 	inArray,
 	isNotNull,
 	or,
+	type SQL,
 	sql,
 } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
@@ -276,7 +277,7 @@ export async function getInstitutions() {
 	return getInstitutionsInternal();
 }
 
-async function queryApprovedInstitutionBySlug(slug: string) {
+async function queryApprovedInstitution(match: SQL) {
 	const [institution] = await db
 		.select({
 			...publicInstitutionSelect,
@@ -285,9 +286,7 @@ async function queryApprovedInstitutionBySlug(slug: string) {
 			isVerified: institutions.isVerified,
 		})
 		.from(institutions)
-		.where(
-			and(eq(institutions.slug, slug), eq(institutions.status, "approved")),
-		)
+		.where(and(match, eq(institutions.status, "approved")))
 		.limit(1);
 
 	return institution
@@ -320,6 +319,10 @@ async function queryApprovedInstitutionBySlug(slug: string) {
 		: null;
 }
 
+async function queryApprovedInstitutionBySlug(slug: string) {
+	return queryApprovedInstitution(eq(institutions.slug, slug));
+}
+
 const getInstitutionBySlugInternal = unstable_cache(
 	queryApprovedInstitutionBySlug,
 	["institution-by-slug", INSTITUTIONS_CACHE_VERSION],
@@ -336,4 +339,9 @@ export async function getInstitutionBySlug(slug: string) {
 /** Saved donation links need the latest approved record, not a stale cache entry. */
 export async function getCurrentInstitutionBySlug(slug: string) {
 	return queryApprovedInstitutionBySlug(slug);
+}
+
+/** Friday reminders outlive renames, so they read the latest approved record by ID. */
+export async function getCurrentInstitutionById(id: number) {
+	return queryApprovedInstitution(eq(institutions.id, id));
 }

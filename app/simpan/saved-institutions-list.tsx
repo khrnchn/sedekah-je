@@ -82,11 +82,25 @@ export function SavedInstitutionsList() {
 									{location && ` · ${location}`}
 								</span>
 							</p>
-							{/* Sits above the QR link's stretched hit area. */}
-							<FridayReminderButton
-								institution={{ name, category, slug: institution.slug }}
-								className="relative z-10 mb-3 mt-auto w-full"
-							/>
+							{institution.id === undefined ? (
+								// Saved before IDs were stored: a slug alone cannot pin a reminder to this institution.
+								<p className="mb-3 mt-auto text-sm text-muted-foreground">
+									Untuk peringatan Jumaat, tekan “Lihat QR” dan tetapkannya di
+									halaman institusi.
+								</p>
+							) : (
+								// Sits above the QR link's stretched hit area.
+								<FridayReminderButton
+									institution={{
+										id: institution.id,
+										name,
+										category,
+										slug: institution.slug,
+									}}
+									nameInLabel
+									className="relative z-10 mb-3 mt-auto w-full"
+								/>
+							)}
 							<div className="flex items-center gap-3">
 								{/* Extend the QR link over the details, leaving the removal action separate. */}
 								<Button
