@@ -4,6 +4,8 @@ export const SAVED_INSTITUTIONS_KEY = "sedekah-je:saved-institutions";
 export const MAX_SAVED_INSTITUTIONS = 100;
 
 export type SavedInstitution = {
+	/** Missing on bookmarks saved before Friday reminders needed it. */
+	id?: number;
 	slug: string;
 	name: string;
 	category: string;
@@ -23,6 +25,8 @@ function isSavedInstitution(value: unknown): value is SavedInstitution {
 	const candidate = value as Record<string, unknown>;
 
 	return (
+		(candidate.id === undefined ||
+			(Number.isSafeInteger(candidate.id) && Number(candidate.id) > 0)) &&
 		typeof candidate.slug === "string" &&
 		candidate.slug.length > 0 &&
 		typeof candidate.name === "string" &&
