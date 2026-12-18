@@ -12,6 +12,7 @@ import {
 import { type ReactNode, useEffect, useState } from "react";
 import type { Institution } from "@/app/types/institutions";
 import { BankAccountSection } from "@/components/institution/bank-account-section";
+import { FridayReminderButton } from "@/components/institution/friday-reminder-button";
 import { InstitutionQrPanel } from "@/components/institution/institution-qr-panel";
 import CollapsibleCustomMap from "@/components/map/custom-map";
 import { Button } from "@/components/ui/button";
@@ -88,6 +89,14 @@ export function InstitutionPageClient({ institution, children }: Props) {
 					institution={panelInstitution}
 					titleAs="h1"
 					hideDetailsLink
+				/>
+				<FridayReminderButton
+					institution={{
+						name: capitalizeWords(institution.name),
+						category,
+						slug: institution.slug,
+					}}
+					className="mt-3 w-full"
 				/>
 				{institution.isVerified && (
 					<p className="mt-4 text-center">

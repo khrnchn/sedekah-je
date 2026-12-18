@@ -3,6 +3,7 @@
 import { QrCode, Star } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
+import { FridayReminderButton } from "@/components/institution/friday-reminder-button";
 import { SaveInstitutionButton } from "@/components/institution/save-button";
 import { Button } from "@/components/ui/button";
 import { useSavedInstitutions } from "@/hooks/use-saved-institutions";
@@ -81,7 +82,12 @@ export function SavedInstitutionsList() {
 									{location && ` · ${location}`}
 								</span>
 							</p>
-							<div className="mt-auto flex items-center gap-3">
+							{/* Sits above the QR link's stretched hit area. */}
+							<FridayReminderButton
+								institution={{ name, category, slug: institution.slug }}
+								className="relative z-10 mb-3 mt-auto w-full"
+							/>
+							<div className="flex items-center gap-3">
 								{/* Extend the QR link over the details, leaving the removal action separate. */}
 								<Button
 									asChild
