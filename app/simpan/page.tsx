@@ -21,7 +21,7 @@ export default function SavedInstitutionsPage() {
 	return (
 		<UserLayout
 			title="Institusi Disimpan"
-			description="Tekan “Lihat QR” untuk membuka kod QR terkini. Sambungan internet diperlukan."
+			description="Buka halaman institusi untuk melihat kod QR terkini. Sambungan internet diperlukan."
 		>
 			<SavedInstitutionsList />
 		</UserLayout>

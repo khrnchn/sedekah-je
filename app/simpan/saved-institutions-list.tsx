@@ -1,6 +1,6 @@
 "use client";
 
-import { QrCode, Star } from "lucide-react";
+import { QrCode, Search, Star } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
 import { FridayReminderButton } from "@/components/institution/friday-reminder-button";
@@ -54,7 +54,12 @@ export function SavedInstitutionsList() {
 			<ul ref={listRef} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				{saved.map((institution, index) => {
 					const category = normalizeInstitutionCategory(institution.category);
-					const href = `/${category}/${encodeURIComponent(institution.slug)}?from=simpan`;
+					const id = institution.id;
+					// An old slug can belong to another institution. Let users confirm a directory result.
+					const href =
+						id === undefined
+							? `/?search=${encodeURIComponent(institution.name)}`
+							: `/${category}/${encodeURIComponent(institution.slug)}?from=simpan`;
 
 					const name = capitalizeWords(institution.name);
 					const location = [institution.city, institution.state]
@@ -82,17 +87,16 @@ export function SavedInstitutionsList() {
 									{location && ` · ${location}`}
 								</span>
 							</p>
-							{institution.id === undefined ? (
-								// Saved before IDs were stored: a slug alone cannot pin a reminder to this institution.
+							{id === undefined ? (
 								<p className="mb-3 mt-auto text-sm text-muted-foreground">
-									Untuk peringatan Jumaat, tekan “Lihat QR” dan tetapkannya di
-									halaman institusi.
+									Semak nama dan lokasi dalam hasil carian sebelum membuka kod
+									QR atau menetapkan peringatan.
 								</p>
 							) : (
 								// Sits above the QR link's stretched hit area.
 								<FridayReminderButton
 									institution={{
-										id: institution.id,
+										id,
 										name,
 										category,
 										slug: institution.slug,
@@ -102,7 +106,7 @@ export function SavedInstitutionsList() {
 								/>
 							)}
 							<div className="flex items-center gap-3">
-								{/* Extend the QR link over the details, leaving the removal action separate. */}
+								{/* Extend the link over the details, leaving the removal action separate. */}
 								<Button
 									asChild
 									size="lg"
@@ -110,11 +114,24 @@ export function SavedInstitutionsList() {
 								>
 									<a
 										href={href}
-										aria-label={[`Lihat QR untuk ${name}`, location]
+										aria-label={[
+											id === undefined
+												? `Cari semula ${name}`
+												: `Lihat QR untuk ${name}`,
+											location,
+										]
 											.filter(Boolean)
 											.join(", ")}
 									>
-										<QrCode className="size-5" aria-hidden /> Lihat QR
+										{id === undefined ? (
+											<>
+												<Search className="size-5" aria-hidden /> Cari semula
+											</>
+										) : (
+											<>
+												<QrCode className="size-5" aria-hidden /> Lihat QR
+											</>
+										)}
 									</a>
 								</Button>
 								<SaveInstitutionButton
