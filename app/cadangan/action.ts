@@ -39,7 +39,7 @@ export async function submitSuggestion(value: string, category: string) {
 		if (recent.length >= 3)
 			return "Anda boleh menghantar tiga cadangan sejam. Sila cuba lagi kemudian.";
 		if (recent.some((row) => row.message === message))
-			return "Kami sudah menerima cadangan ini.";
+			return "Kami sudah menerima cadangan yang sama dalam tempoh sejam ini.";
 		await tx.insert(suggestions).values({ userId, message, category });
 		return null;
 	});

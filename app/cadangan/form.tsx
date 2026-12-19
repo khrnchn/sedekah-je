@@ -62,7 +62,10 @@ export default function SuggestionForm() {
 					required
 					disabled={pending}
 					value={category}
-					onValueChange={setCategory}
+					onValueChange={(value) => {
+						setCategory(value);
+						setError(null);
+					}}
 				>
 					<SelectTrigger id="category" className="h-12 w-full text-base">
 						<SelectValue placeholder="Pilih kategori" />
@@ -90,7 +93,10 @@ export default function SuggestionForm() {
 					maxLength={1000}
 					readOnly={pending}
 					value={message}
-					onChange={(e) => setMessage(e.target.value)}
+					onChange={(e) => {
+						setMessage(e.target.value);
+						setError(null);
+					}}
 					className="min-h-44"
 					placeholder="Contohnya, saya nak cari surau mengikut daerah…"
 				/>
