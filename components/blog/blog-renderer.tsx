@@ -20,7 +20,7 @@ function renderMarks(text: string, marks: BlogDocumentNode["marks"]) {
 			return <em key={index}>{acc}</em>;
 		}
 		if (mark.type === "link") {
-			const href = String(mark.attrs?.href ?? "#");
+			const href = typeof mark.attrs?.href === "string" ? mark.attrs.href : "#";
 			const external =
 				href.startsWith("http://") || href.startsWith("https://");
 			if (external) {
@@ -62,7 +62,7 @@ function renderNode(node: BlogDocumentNode, key: string): ReactNode {
 	switch (node.type) {
 		case "paragraph":
 			return (
-				<p key={key} className="leading-8">
+				<p key={key} className="leading-7 sm:leading-8">
 					{renderChildren(node.content, key)}
 				</p>
 			);
@@ -70,13 +70,16 @@ function renderNode(node: BlogDocumentNode, key: string): ReactNode {
 			const level = Number(node.attrs?.level ?? 2);
 			if (level === 3) {
 				return (
-					<h3 key={key} className="mb-3 mt-6 text-xl font-semibold">
+					<h3 key={key} className="-mb-2 mt-3 text-xl font-semibold">
 						{renderChildren(node.content, key)}
 					</h3>
 				);
 			}
 			return (
-				<h2 key={key} className="mb-4 mt-8 text-2xl font-semibold">
+				<h2
+					key={key}
+					className="-mb-2 mt-5 text-balance text-xl font-bold tracking-tight sm:text-2xl"
+				>
 					{renderChildren(node.content, key)}
 				</h2>
 			);
@@ -85,20 +88,23 @@ function renderNode(node: BlogDocumentNode, key: string): ReactNode {
 			return (
 				<blockquote
 					key={key}
-					className="rounded-lg border bg-muted/35 px-4 py-3 italic text-muted-foreground"
+					className="rounded-xl border border-border bg-card px-5 py-4 font-medium"
 				>
 					{renderChildren(node.content, key)}
 				</blockquote>
 			);
 		case "bulletList":
 			return (
-				<ul key={key} className="list-disc space-y-2 pl-6">
+				<ul key={key} className="list-disc space-y-2 pl-6 marker:text-primary">
 					{renderChildren(node.content, key)}
 				</ul>
 			);
 		case "orderedList":
 			return (
-				<ol key={key} className="list-decimal space-y-2 pl-6">
+				<ol
+					key={key}
+					className="list-decimal space-y-2 pl-6 marker:font-bold marker:text-primary"
+				>
 					{renderChildren(node.content, key)}
 				</ol>
 			);
@@ -119,8 +125,8 @@ function renderNode(node: BlogDocumentNode, key: string): ReactNode {
 		case "horizontalRule":
 			return <hr key={key} className="my-8" />;
 		case "image": {
-			const src = String(node.attrs?.src ?? "");
-			const alt = String(node.attrs?.alt ?? "Blog image");
+			const src = typeof node.attrs?.src === "string" ? node.attrs.src : "";
+			const alt = typeof node.attrs?.alt === "string" ? node.attrs.alt : "";
 			if (!src) return null;
 			return (
 				<div key={key} className="my-6">
@@ -143,11 +149,11 @@ function renderNode(node: BlogDocumentNode, key: string): ReactNode {
 
 export function BlogRenderer({ content }: Props) {
 	if (!content?.content?.length) {
-		return <p className="text-muted-foreground">No content yet.</p>;
+		return <p className="text-muted-foreground">Belum ada kandungan.</p>;
 	}
 
 	return (
-		<div className="space-y-4">
+		<div className="flex flex-col gap-5 text-base [overflow-wrap:anywhere] sm:text-[1.0625rem] [&_a:hover]:decoration-2 [&_a]:text-primary">
 			{content.content.map((node, index) => renderNode(node, `node-${index}`))}
 		</div>
 	);

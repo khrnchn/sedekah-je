@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PostMeta } from "@/components/blog/post-meta";
 import PageFooter from "@/components/layout/page-footer";
 import PageHeader from "@/components/layout/page-header";
 import { Header } from "@/components/shared/header";
@@ -9,7 +10,6 @@ import PageSection from "@/components/shared/page-section";
 import { Button } from "@/components/ui/button";
 import { BLOG_PAGE_SIZE } from "@/lib/blog";
 import { getFeaturedBlogPost, getPublishedBlogList } from "@/lib/queries/blog";
-import { formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = {
 	title: "Blog",
@@ -39,11 +39,11 @@ export default async function BlogPage({ searchParams }: Props) {
 				<PageSection>
 					<PageHeader
 						title="Blog"
-						description="Nota, kemas kini, dan cerita daripada sedekah.je."
+						description="Nota, kemas kini dan cerita daripada sedekah.je."
 					/>
 
 					{featured ? (
-						<article className="group relative grid overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground/25 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+						<article className="group relative grid overflow-hidden rounded-xl border border-border bg-card transition-colors [overflow-wrap:anywhere] focus-within:ring-2 focus-within:ring-ring hover:border-foreground/25 md:has-[img]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
 							{featured.coverImageUrl ? (
 								<Image
 									src={featured.coverImageUrl}
@@ -53,14 +53,14 @@ export default async function BlogPage({ searchParams }: Props) {
 									className="aspect-[1200/630] h-full w-full object-cover"
 								/>
 							) : null}
-							<div className="flex flex-col justify-center gap-3 p-5 sm:p-8">
+							<div className="flex max-w-3xl flex-col justify-center gap-3 p-5 sm:p-8">
 								<span className="w-fit rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
 									Pilihan
 								</span>
 								<h2 className="text-balance text-2xl font-extrabold leading-tight tracking-[-0.025em] text-foreground sm:text-3xl">
 									<Link
 										href={`/blog/${featured.slug}`}
-										className="after:absolute after:inset-0 focus-visible:outline-none"
+										className="underline-offset-4 after:absolute after:inset-0 focus-visible:outline-none group-hover:underline"
 									>
 										{featured.title}
 									</Link>
@@ -68,10 +68,10 @@ export default async function BlogPage({ searchParams }: Props) {
 								{featured.excerpt ? (
 									<p className="text-muted-foreground">{featured.excerpt}</p>
 								) : null}
-								<p className="text-sm text-muted-foreground">
-									{featured.publishedAt ? formatDate(featured.publishedAt) : ""}
-									{featured.authorName ? ` · ${featured.authorName}` : ""}
-								</p>
+								<PostMeta
+									publishedAt={featured.publishedAt}
+									authorName={featured.authorName}
+								/>
 							</div>
 						</article>
 					) : null}
@@ -81,7 +81,7 @@ export default async function BlogPage({ searchParams }: Props) {
 							{list.items.map((post) => (
 								<article
 									key={post.id}
-									className="relative flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground/25"
+									className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors [overflow-wrap:anywhere] focus-within:ring-2 focus-within:ring-ring hover:border-foreground/25"
 								>
 									{post.coverImageUrl ? (
 										<Image
@@ -93,37 +93,39 @@ export default async function BlogPage({ searchParams }: Props) {
 										/>
 									) : null}
 									<div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
-										<h3 className="text-balance text-lg font-bold leading-snug tracking-[-0.015em] text-foreground">
+										<h2 className="text-balance text-lg font-bold leading-snug tracking-[-0.015em] text-foreground">
 											<Link
 												href={`/blog/${post.slug}`}
-												className="after:absolute after:inset-0 focus-visible:outline-none"
+												className="underline-offset-4 after:absolute after:inset-0 focus-visible:outline-none group-hover:underline"
 											>
 												{post.title}
 											</Link>
-										</h3>
+										</h2>
 										{post.excerpt ? (
 											<p className="line-clamp-3 text-sm text-muted-foreground">
 												{post.excerpt}
 											</p>
 										) : null}
-										<p className="mt-auto pt-1 text-xs text-muted-foreground">
-											{post.publishedAt ? formatDate(post.publishedAt) : ""}
-											{post.authorName ? ` · ${post.authorName}` : ""}
-										</p>
+										<div className="mt-auto pt-2">
+											<PostMeta
+												publishedAt={post.publishedAt}
+												authorName={post.authorName}
+											/>
+										</div>
 									</div>
 								</article>
 							))}
 						</div>
 					) : !featured ? (
 						<p className="rounded-xl border border-dashed border-border px-4 py-16 text-center text-sm text-muted-foreground">
-							Belum ada post yang diterbitkan.
+							Belum ada artikel yang diterbitkan.
 						</p>
 					) : null}
 
 					{list.totalPages > 1 ? (
 						<nav
 							aria-label="Halaman blog"
-							className="flex items-center justify-center gap-3"
+							className="flex max-w-3xl flex-wrap items-center justify-center gap-3"
 						>
 							{list.page > 1 ? (
 								<Button asChild variant="outline" size="sm">

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BlogRenderer } from "@/components/blog/blog-renderer";
+import { PostMeta } from "@/components/blog/post-meta";
 import PageFooter from "@/components/layout/page-footer";
 import { Header } from "@/components/shared/header";
 import {
@@ -18,7 +19,6 @@ import {
 	getPublishedBlogBySlug,
 	getPublishedBlogSlugs,
 } from "@/lib/queries/blog";
-import { formatDate } from "@/lib/utils";
 
 type Props = {
 	params: Promise<{ slug: string }>;
@@ -80,7 +80,7 @@ export default async function BlogPostPage({ params }: Props) {
 	return (
 		<>
 			<Header />
-			<main className="mx-auto w-full max-w-7xl px-4 pb-12 pt-5 sm:px-6 sm:pt-8 lg:px-8 lg:pb-16">
+			<main className="mx-auto w-full max-w-3xl px-4 pb-12 pt-5 [overflow-wrap:anywhere] sm:px-6 sm:pt-8 lg:px-8 lg:pb-16">
 				<Breadcrumb>
 					<BreadcrumbList>
 						<BreadcrumbItem>
@@ -97,14 +97,16 @@ export default async function BlogPostPage({ params }: Props) {
 					</BreadcrumbList>
 				</Breadcrumb>
 
-				<article className="mt-4 max-w-3xl">
+				<article className="mt-6 sm:mt-9">
 					<h1 className="text-balance text-[28px] font-extrabold leading-[1.1] tracking-[-0.035em] text-foreground sm:text-[40px]">
 						{post.title}
 					</h1>
-					<p className="mt-3 text-sm text-muted-foreground">
-						{post.publishedAt ? formatDate(post.publishedAt) : ""}
-						{post.authorName ? ` · ${post.authorName}` : ""}
-					</p>
+					<div className="mt-4 border-b border-border pb-6">
+						<PostMeta
+							publishedAt={post.publishedAt}
+							authorName={post.authorName}
+						/>
+					</div>
 
 					{post.coverImageUrl ? (
 						<div className="my-6 overflow-hidden rounded-xl border border-border">
@@ -121,6 +123,14 @@ export default async function BlogPostPage({ params }: Props) {
 					<div className="mt-8">
 						<BlogRenderer content={post.contentJson} />
 					</div>
+					<footer className="mt-10 border-t border-border pt-6">
+						<Link
+							href="/blog"
+							className="font-semibold text-primary underline-offset-4 hover:underline"
+						>
+							← Semua artikel
+						</Link>
+					</footer>
 				</article>
 			</main>
 			<PageFooter />
