@@ -304,11 +304,11 @@ export function PageClient({
 				onClick={() => openInstitution(institution)}
 				aria-label={`Buka kod QR ${name}${pinned ? `, terdekat, ${distanceLabel}` : ""}`}
 				className={cn(
-					"flex min-w-0 flex-col rounded-xl border border-border bg-card p-2 text-left transition-[border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:translate-y-0 dark:bg-directory-card",
+					"flex min-w-0 flex-col rounded-xl border border-border bg-card p-2 text-left transition-[border-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:translate-y-0",
 
 					pinned && "border-primary/60",
 					paneInstitution?.id === institution.id &&
-						"lg:border-primary lg:ring-1 lg:ring-primary",
+						"lg:border-ring lg:ring-1 lg:ring-ring",
 				)}
 			>
 				{institution.qrContent ? (
@@ -418,7 +418,7 @@ export function PageClient({
 						onStateChange={handleStateChange}
 						initialState={selectedState}
 						className="w-auto shrink-0"
-						triggerClassName="toolbar-control dark:focus-visible:ring-inset dark:focus-visible:ring-ring h-9 w-auto gap-2 rounded-full bg-card px-3.5 text-[13.5px] font-medium shadow-none [&>span]:line-clamp-none"
+						triggerClassName="toolbar-control dark:bg-secondary dark:focus-visible:ring-inset dark:focus-visible:ring-ring h-9 w-auto gap-2 rounded-full bg-card px-3.5 text-[13.5px] font-medium shadow-none [&>span]:line-clamp-none"
 					/>
 					<button
 						type="button"
@@ -574,7 +574,7 @@ export function PageClient({
 			{(nearestLocation.state === "offer" ||
 				nearestLocation.state === "error" ||
 				suggestContribution) && (
-				<div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm dark:bg-directory-card">
+				<div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm">
 					<LocateFixed aria-hidden className="size-4 shrink-0 text-primary" />
 					<p className="min-w-32 flex-1">
 						{suggestContribution
@@ -614,7 +614,7 @@ export function PageClient({
 							{Array.from({ length: 12 }).map((_, idx) => (
 								<div
 									key={idx}
-									className="rounded-xl border border-border bg-card p-2 dark:bg-directory-card"
+									className="rounded-xl border border-border bg-card p-2"
 								>
 									<Skeleton className="aspect-square w-full rounded-sm" />
 									<Skeleton className="mt-2 h-4 w-4/5" />
@@ -697,7 +697,7 @@ export function PageClient({
 
 				<aside
 					aria-label="Kod QR dipilih"
-					className="sticky top-[132px] hidden max-h-[calc(100dvh-132px-1rem)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-6 dark:bg-directory-card lg:block"
+					className="sticky top-[132px] hidden max-h-[calc(100dvh-132px-1rem)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-6 lg:block"
 				>
 					{paneInstitution ? (
 						<InstitutionQrPanel

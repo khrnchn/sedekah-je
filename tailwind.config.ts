@@ -7,6 +7,10 @@ export default {
 	theme: {
 		extend: {
 			textColor: {
+				primary: {
+					DEFAULT: "oklch(var(--primary-text, var(--primary)) / <alpha-value>)",
+					foreground: "oklch(var(--primary-foreground) / <alpha-value>)",
+				},
 				destructive: {
 					DEFAULT:
 						"oklch(var(--destructive-text, var(--destructive)) / <alpha-value>)",
@@ -20,7 +24,6 @@ export default {
 				body: ["var(--font-body)", ...fontFamily.sans],
 			},
 			colors: {
-				"directory-card": "oklch(var(--directory-card) / <alpha-value>)",
 				border: "oklch(var(--border) / <alpha-value>)",
 				input: "oklch(var(--input) / <alpha-value>)",
 				ring: "oklch(var(--ring) / <alpha-value>)",
@@ -29,6 +32,7 @@ export default {
 				primary: {
 					DEFAULT: "oklch(var(--primary) / <alpha-value>)",
 					foreground: "oklch(var(--primary-foreground) / <alpha-value>)",
+					hover: "oklch(var(--primary-hover, var(--primary)) / <alpha-value>)",
 				},
 				secondary: {
 					DEFAULT: "oklch(var(--secondary) / <alpha-value>)",

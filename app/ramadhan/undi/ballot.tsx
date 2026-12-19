@@ -527,7 +527,7 @@ export default function Ballot({
 						</details>
 					</div>
 				</aside>
-				<section className="order-3 min-w-0 rounded-2xl bg-[oklch(0.29_0.045_195)] text-white dark:border dark:border-border dark:bg-[oklch(0.25_0.04_200)] lg:order-first lg:col-span-2">
+				<section className="order-3 min-w-0 rounded-2xl bg-[oklch(0.29_0.045_195)] text-white dark:border dark:border-border dark:bg-card lg:order-first lg:col-span-2">
 					<div className="grid gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:items-center lg:gap-10 lg:p-8">
 						<div>
 							<h2 className="text-balance text-xl font-extrabold leading-tight tracking-[-0.025em] sm:text-3xl">

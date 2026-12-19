@@ -43,42 +43,44 @@
 	}
 
 	.dark {
-		/* ink-teal night surfaces; QR plates stay white */
-		--background: 0.195 0.009 210;
-		--foreground: 0.937 0.008 169;
-		--card: 0.265 0.014 210;
-		--directory-card: 0.265 0.023 213;
-		--card-foreground: 0.937 0.008 169;
-		--popover: 0.305 0.015 210;
-		--popover-foreground: 0.937 0.008 169;
-		--primary: 0.804 0.089 183;
-		--primary-foreground: 0.23 0.034 185;
-		--secondary: 0.315 0.018 210;
-		--secondary-foreground: 0.937 0.008 169;
-		--muted: 0.29 0.014 210;
-		--muted-foreground: 0.75 0.016 180;
-		--accent: 0.35 0.028 195;
-		--accent-foreground: 0.937 0.008 169;
+		/* warm charcoal surfaces, same low-chroma stone hue as light; QR plates stay white */
+		--background: 0.187 0.006 92;
+		--foreground: 0.94 0.008 91;
+		--card: 0.222 0.008 95;
+		--card-foreground: 0.94 0.008 91;
+		--popover: 0.248 0.008 85;
+		--popover-foreground: 0.94 0.008 91;
+		--primary: 0.531 0.086 183;
+		--primary-foreground: 1 0 0;
+		--primary-hover: 0.581 0.085 184;
+		/* light teal for text-primary links and icons; fills keep --primary */
+		--primary-text: 0.779 0.075 185;
+		--secondary: 0.269 0.008 85;
+		--secondary-foreground: 0.94 0.008 91;
+		--muted: 0.269 0.008 85;
+		--muted-foreground: 0.729 0.012 90;
+		--accent: 0.293 0.009 89;
+		--accent-foreground: 0.94 0.008 91;
 		--destructive: 0.54 0.16 29;
 		--destructive-text: 0.79 0.115 25;
-		--input-border: 0.63 0.021 205;
+		--input-border: 0.37 0.01 99;
 		--destructive-foreground: 0.965 0.012 96;
-		--border: 0.385 0.018 210;
-		--input: 0.309 0.027 224;
-		--ring: 0.804 0.089 183;
+		--border: 0.321 0.009 89;
+		--input: 0.248 0.008 85;
+		--ring: 0.779 0.075 185;
 		--chart-1: 0.68 0.14 151;
 		--chart-2: 0.68 0.11 183;
 		--chart-3: 0.75 0.1 82;
 		--chart-4: 0.68 0.14 31;
 		--chart-5: 0.68 0.12 306;
-		--sidebar-background: 0.23 0.012 210;
-		--sidebar-foreground: 0.932 0.009 148;
-		--sidebar-primary: 0.804 0.089 183;
-		--sidebar-primary-foreground: 0.23 0.034 185;
-		--sidebar-accent: 0.315 0.018 210;
-		--sidebar-accent-foreground: 0.955 0.009 148;
+		--sidebar-background: 0.222 0.008 95;
+		--sidebar-foreground: 0.94 0.008 91;
+		--sidebar-primary: 0.531 0.086 183;
+		--sidebar-primary-foreground: 1 0 0;
+		--sidebar-accent: 0.269 0.008 85;
+		--sidebar-accent-foreground: 0.94 0.008 91;
 		--sidebar-border: var(--border);
-		--sidebar-ring: 0.804 0.089 183;
+		--sidebar-ring: 0.779 0.075 185;
 	}
 
 	/* Category badge colour tokens — used via data-cat attribute */
@@ -110,27 +112,27 @@
 
 	.dark [data-cat="masjid"] {
 		--cat-surface: oklch(0.24 0.03 232);
-		--cat-text: oklch(0.74 0.09 232);
+		--cat-text: oklch(0.681 0.07 235);
 		--cat-ring: oklch(0.38 0.07 232);
 	}
 	.dark [data-cat="surau"] {
 		--cat-surface: oklch(0.25 0.03 151);
-		--cat-text: oklch(0.72 0.12 151);
+		--cat-text: oklch(0.681 0.081 150);
 		--cat-ring: oklch(0.4 0.09 151);
 	}
 	.dark [data-cat="tahfiz"] {
 		--cat-surface: oklch(0.26 0.025 82);
-		--cat-text: oklch(0.75 0.09 82);
+		--cat-text: oklch(0.701 0.075 81);
 		--cat-ring: oklch(0.44 0.08 82);
 	}
 	.dark [data-cat="kebajikan"] {
 		--cat-surface: oklch(0.25 0.03 31);
-		--cat-text: oklch(0.75 0.1 31);
+		--cat-text: oklch(0.681 0.08 30);
 		--cat-ring: oklch(0.42 0.09 31);
 	}
 	.dark [data-cat="lain-lain"] {
 		--cat-surface: oklch(0.24 0.02 295);
-		--cat-text: oklch(0.73 0.08 295);
+		--cat-text: oklch(0.681 0.065 295);
 		--cat-ring: oklch(0.38 0.07 295);
 	}
 }
@@ -161,7 +163,7 @@
 
 @layer components {
 	.dark .toolbar-control:not([aria-pressed="true"]) {
-		@apply border-border/60 bg-card/60;
+		@apply border-border bg-secondary;
 	}
 
 	@media (hover: hover) {

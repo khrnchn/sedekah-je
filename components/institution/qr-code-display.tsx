@@ -77,7 +77,7 @@ export function QrFrame(
 					padding: Math.round(size * 0.045),
 					paddingBottom: 0,
 				}),
-		backgroundColor: brand?.color ?? "#e5e7eb",
+		backgroundColor: brand?.color ?? "#1e7c71",
 		...(ogLogo && {
 			display: "flex",
 			flexDirection: "column" as const,

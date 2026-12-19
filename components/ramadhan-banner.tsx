@@ -28,9 +28,9 @@ export async function RamadhanBanner() {
 		return (
 			<Link
 				href="/ramadhan/undi"
-				className="group flex items-stretch overflow-hidden rounded-xl border border-primary/40 bg-card transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-directory-card sm:max-w-2xl"
+				className="group flex items-stretch overflow-hidden rounded-xl border border-primary/40 bg-card transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-2xl"
 			>
-				<span className="flex w-24 shrink-0 flex-col items-center justify-center bg-[oklch(0.29_0.045_195)] px-2 py-3 text-center text-white dark:bg-[oklch(0.35_0.06_190)] sm:w-28">
+				<span className="flex w-24 shrink-0 flex-col items-center justify-center bg-[oklch(0.29_0.045_195)] px-2 py-3 text-center text-white dark:bg-primary sm:w-28">
 					<span className="text-3xl font-extrabold tabular-nums leading-none tracking-[-0.03em]">
 						{Math.ceil((ramadan - now) / 86400000)}
 					</span>
@@ -248,7 +248,7 @@ function BannerRow({
 	return (
 		<Link
 			href={href}
-			className="group relative flex items-center gap-3 overflow-hidden rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:border-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-directory-card sm:max-w-2xl"
+			className="group relative flex items-center gap-3 overflow-hidden rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:border-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-2xl"
 		>
 			{leading}
 			<span className="relative min-w-0 flex-1">
