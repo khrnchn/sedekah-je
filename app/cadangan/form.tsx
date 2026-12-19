@@ -4,6 +4,13 @@ import { CheckCircle2, Send } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import {
+	Select,
+	SelectTrigger,
+	SelectValue,
+	SelectContent,
+	SelectItem,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { categories, categoryLabels } from "@/lib/suggestion-categories";
 import { submitSuggestion } from "./action";
@@ -51,23 +58,23 @@ export default function SuggestionForm() {
 		>
 			<div className="space-y-2">
 				<Label htmlFor="category">Kategori</Label>
-				<select
-					id="category"
+				<Select
 					required
 					disabled={pending}
 					value={category}
-					onChange={(e) => setCategory(e.target.value)}
-					className="h-11 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+					onValueChange={setCategory}
 				>
-					<option value="" disabled>
-						Pilih kategori
-					</option>
-					{categories.map((key) => (
-						<option key={key} value={key}>
-							{categoryLabels[key]}
-						</option>
-					))}
-				</select>
+					<SelectTrigger id="category" className="h-12 w-full text-base">
+						<SelectValue placeholder="Pilih kategori" />
+					</SelectTrigger>
+					<SelectContent>
+						{categories.map((key) => (
+							<SelectItem key={key} value={key}>
+								{categoryLabels[key]}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
 			</div>
 			<div className="space-y-2">
 				<div className="flex items-center justify-between">
