@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { BlogDocument, BlogDocumentNode } from "@/lib/blog";
+import { QrField, QrComparison } from "./qr-diagrams";
 
 type Props = {
 	content: BlogDocument;
@@ -113,6 +114,10 @@ function renderNode(node: BlogDocumentNode, key: string): ReactNode {
 		case "codeBlock": {
 			const codeText =
 				node.content?.map((child) => child.text ?? "").join("\n") ?? "";
+			if (node.attrs?.language === "sj-qr-field" && codeText === "52040000")
+				return <QrField key={key} value={codeText} />;
+			if (node.attrs?.language === "sj-qr-comparison")
+				return <QrComparison key={key} data={codeText} />;
 			return (
 				<pre
 					key={key}
