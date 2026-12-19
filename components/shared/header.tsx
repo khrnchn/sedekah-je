@@ -7,6 +7,7 @@ import {
 	HelpCircle,
 	Home,
 	LayoutDashboard,
+	Lightbulb,
 	Loader2,
 	LogIn,
 	LogOut,
@@ -112,6 +113,10 @@ export const Header = ({ fluid = false, ramadhanActive }: HeaderProps = {}) => {
 	const mobileLinks: NavLinkItem[] = (isAuthenticated ? links : publicLinks)
 		.map((link) => link as NavLinkItem)
 		.filter((link) => showRamadhanLink || link.href !== "/ramadhan");
+	mobileLinks.push(
+		{ name: "Soalan Lazim", href: "/faq", icon: HelpCircle },
+		{ name: "Peti Cadangan", href: "/cadangan", icon: Lightbulb },
+	);
 	const desktopLinks: NavLinkItem[] = publicLinks.filter(
 		(link) =>
 			link.href !== "/" &&
@@ -166,17 +171,6 @@ export const Header = ({ fluid = false, ramadhanActive }: HeaderProps = {}) => {
 						<span className="mt-1 text-xs font-medium">{link.name}</span>
 					</Link>
 				))}
-				<Link
-					href="/faq"
-					onClick={() => setOpen(false)}
-					className={cn(
-						"flex flex-col items-center justify-center rounded-lg p-3 transition-colors hover:bg-primary/10 hover:text-primary",
-						pathname === "/faq" && "bg-primary/10 text-primary",
-					)}
-				>
-					<HelpCircle className="size-5" />
-					<span className="mt-1 text-xs font-medium">Soalan Lazim</span>
-				</Link>
 				{isAuthenticated && isAdmin && (
 					<Link
 						href="/admin/dashboard"
@@ -347,6 +341,12 @@ export const Header = ({ fluid = false, ramadhanActive }: HeaderProps = {}) => {
 									<Link href="/faq">
 										<HelpCircle className="mr-2 size-4" />
 										Soalan Lazim
+									</Link>
+								</DropdownMenuItem>
+								<DropdownMenuItem asChild>
+									<Link href="/cadangan">
+										<Lightbulb className="mr-2 size-4" />
+										Peti Cadangan
 									</Link>
 								</DropdownMenuItem>
 								<DropdownMenuSeparator />
