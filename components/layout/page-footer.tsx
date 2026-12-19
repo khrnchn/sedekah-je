@@ -237,7 +237,14 @@ export default function PageFooter() {
 							komuniti
 						</a>
 					</p>
-					<div className="flex items-center gap-4 text-xs text-muted-foreground">
+					<div className="flex flex-wrap items-center justify-center gap-3 text-xs text-muted-foreground">
+						<Link
+							href="/cadangan"
+							className="transition-colors hover:text-foreground"
+						>
+							Peti Cadangan
+						</Link>
+						<span>•</span>
 						<Link
 							href="/faq"
 							className="transition-colors hover:text-foreground"

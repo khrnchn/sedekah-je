@@ -22,6 +22,7 @@ interface AuthGateOverlayProps {
 	callbackURL: string;
 	reason?: AuthReason;
 	title?: string;
+	reopenLabel?: string;
 }
 
 export function AuthGateOverlay({
@@ -29,6 +30,7 @@ export function AuthGateOverlay({
 	callbackURL,
 	reason = "submit_qr",
 	title = "Log Masuk",
+	reopenLabel = "Log Masuk untuk Hantar QR",
 }: AuthGateOverlayProps) {
 	const { isAuthenticated, isLoading } = useAuth();
 	const [dialogOpen, setDialogOpen] = useState(true);
@@ -94,7 +96,7 @@ export function AuthGateOverlay({
 						className="pointer-events-auto shadow-lg"
 						onClick={() => setDialogOpen(true)}
 					>
-						Log Masuk untuk Hantar QR
+						{reopenLabel}
 					</Button>
 				</div>
 			)}

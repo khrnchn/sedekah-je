@@ -49,6 +49,12 @@ const data = {
 			group: "Manage",
 		},
 		{
+			title: "Peti Cadangan",
+			url: "/admin/cadangan",
+			icon: "MessageCircle",
+			group: "Manage",
+		},
+		{
 			title: "Users",
 			url: "/admin/users",
 			icon: "Users",

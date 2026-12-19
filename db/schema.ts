@@ -17,3 +17,4 @@ export * from "./ramadhan_campaigns";
 export * from "./telegram_review_operations";
 export * from "./telegram_review_sessions";
 export * from "./users";
+export * from "./suggestions";
