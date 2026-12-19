@@ -105,7 +105,7 @@ export default function SuggestionForm() {
 				</p>
 			)}
 			<Button
-				className="w-full sm:w-auto"
+				className="w-full gap-2 sm:w-auto"
 				disabled={pending || !category || !message.trim()}
 			>
 				<Send className="size-4" />
