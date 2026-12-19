@@ -90,7 +90,7 @@ export function AuthGateOverlay({
 				</DialogContent>
 			</Dialog>
 			{!dialogOpen && (
-				<div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-6">
+				<div className="pointer-events-none absolute inset-0 flex items-center justify-center">
 					<Button
 						type="button"
 						className="pointer-events-auto shadow-lg"
