@@ -3,7 +3,7 @@ import { paymentBrands } from "@/lib/payment-brands";
 
 const CLIPBOARD_WRITE_TIMEOUT_MS = 12_000;
 
-const canvasToPngBlob = (canvas: HTMLCanvasElement) =>
+export const canvasToPngBlob = (canvas: HTMLCanvasElement) =>
 	new Promise<Blob>((resolve, reject) => {
 		canvas.toBlob(
 			(blob) =>

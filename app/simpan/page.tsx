@@ -4,6 +4,7 @@ import { RecordPanel } from "../rekod/record-panel";
 import PageHeader from "@/components/layout/page-header";
 import { UserLayout } from "@/components/layout/user-layout";
 
+import { QrSelection } from "./qr-selection";
 import { SavedInstitutionsList } from "./saved-institutions-list";
 
 export const metadata: Metadata = {
@@ -27,7 +28,12 @@ export default function SavedInstitutionsPage() {
 			<PageHeader
 				title="Institusi Disimpan"
 				description="Sambungan internet diperlukan untuk melihat QR terkini."
-				actions={<RecordPanel />}
+				actions={
+					<div className="flex flex-wrap gap-2">
+						<QrSelection />
+						<RecordPanel />
+					</div>
+				}
 			/>
 			<SavedInstitutionsList />
 		</UserLayout>

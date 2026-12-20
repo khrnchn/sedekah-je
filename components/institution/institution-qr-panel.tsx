@@ -17,6 +17,7 @@ import posthog from "posthog-js";
 import { type MouseEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Institution } from "@/app/types/institutions";
+import { SaveQrImage } from "@/components/institution/save-qr-image";
 import Share, { shareToPlatform } from "@/components/share";
 import { Button } from "@/components/ui/button";
 import {
@@ -318,19 +319,30 @@ export function InstitutionQrPanel({
 					hideDetailsLink ? "grid-cols-2" : "grid-cols-3",
 				)}
 			>
-				<Button
-					type="button"
-					onClick={handleDownload}
-					disabled={isDownloading}
-					className="h-auto flex-col gap-1 py-2.5 text-xs"
+				<SaveQrImage
+					qrRef={qrRef}
+					name={displayName}
+					slug={resolvedSlug}
+					qrContent={qrContent}
+					qrImage={qrImage}
+					supportedPayment={supportedPayment}
+					primary
+					className="h-auto flex-col gap-1 px-1 py-2.5 text-xs"
 				>
-					{isDownloading ? (
-						<Loader2 className="size-5 animate-spin" />
-					) : (
-						<DownloadIcon className="size-5" />
-					)}
-					Muat turun
-				</Button>
+					<Button
+						type="button"
+						onClick={handleDownload}
+						disabled={isDownloading}
+						className="h-auto flex-col gap-1 py-2.5 text-xs"
+					>
+						{isDownloading ? (
+							<Loader2 className="size-5 animate-spin" />
+						) : (
+							<DownloadIcon className="size-5" />
+						)}
+						Muat turun
+					</Button>
+				</SaveQrImage>
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
 						<Button

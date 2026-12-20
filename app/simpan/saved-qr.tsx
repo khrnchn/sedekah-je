@@ -5,25 +5,13 @@ import { useEffect, useState, useRef } from "react";
 import { toast } from "sonner";
 import { RecordCalendar } from "@/app/rekod/record-panel";
 import QrCodeDisplay from "@/components/institution/qr-code-display";
+import { SaveQrImage } from "@/components/institution/save-qr-image";
 import { ActionPanel } from "@/components/shared/action-panel";
 import { Button } from "@/components/ui/button";
 import { downloadCanvas, renderQrCanvas } from "@/lib/qr-image";
-import type { PublicInstitution } from "@/lib/queries/public-institution";
 import { capitalizeWords } from "@/lib/utils";
 
-type SavedQrData = Pick<
-	PublicInstitution,
-	| "id"
-	| "name"
-	| "slug"
-	| "city"
-	| "state"
-	| "qrImage"
-	| "qrContent"
-	| "supportedPayment"
-	| "category"
->;
-
+import { currentQr, type SavedQrData } from "./current-qr";
 function Preview({ id }: { id: number }) {
 	const [data, setData] = useState<SavedQrData>();
 	const [failed, setFailed] = useState(false);
@@ -34,13 +22,7 @@ function Preview({ id }: { id: number }) {
 		const controller = new AbortController();
 		async function load() {
 			try {
-				const response = await fetch("/api/institutions/qr?id=" + id, {
-					cache: "no-store",
-					signal: controller.signal,
-				});
-				if (!response.ok) throw new Error();
-				const row: SavedQrData = await response.json();
-				if (row.id !== id || !(row.qrContent || row.qrImage)) throw new Error();
+				const row = await currentQr(id, controller.signal);
 				if (!controller.signal.aborted) setData(row);
 			} catch {
 				if (!controller.signal.aborted) setFailed(true);
@@ -123,15 +105,25 @@ function Preview({ id }: { id: number }) {
 				)}
 			</figure>
 			<div className="grid grid-cols-2 gap-2">
-				<Button
+				<SaveQrImage
+					qrRef={qr}
+					name={name}
+					slug={slug}
+					qrContent={qrContent}
+					qrImage={qrImage}
+					supportedPayment={supportedPayment}
 					className="gap-1 px-1"
-					variant="outline"
-					disabled={busy}
-					onClick={download}
 				>
-					<Download className="size-4" />
-					Muat turun
-				</Button>
+					<Button
+						className="gap-1 px-1"
+						variant="outline"
+						disabled={busy}
+						onClick={download}
+					>
+						<Download className="size-4" />
+						Muat turun
+					</Button>
+				</SaveQrImage>
 				<Button variant="outline" asChild>
 					<a href={`/${category}/${encodeURIComponent(slug)}?from=simpan`}>
 						Butiran

@@ -6,6 +6,7 @@ import { Share2, X } from "lucide-react";
 import { type RefObject, useRef } from "react";
 import { toast } from "sonner";
 import type { PaymentOption } from "@/app/types/institutions";
+import { SaveQrImage } from "@/components/institution/save-qr-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -220,8 +221,16 @@ export function FullscreenQrDialog({
 													duration: reduceMotion ? 0 : 0.18,
 													delay: reduceMotion ? 0 : 0.08,
 												}}
-												className="mt-4 flex justify-center"
+												className="mt-4 flex flex-wrap justify-center gap-2"
 											>
+												<SaveQrImage
+													qrRef={qrRef}
+													name={displayName}
+													slug={resolvedSlug}
+													qrContent={qrContent}
+													supportedPayment={supportedPayment}
+													className="h-9 gap-2 px-3"
+												/>
 												<Button
 													type="button"
 													variant="outline"
