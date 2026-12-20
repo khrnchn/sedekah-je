@@ -1,6 +1,16 @@
-"use server";
+import "server-only";
 
-import { and, count, countDistinct, desc, eq, inArray, ne } from "drizzle-orm";
+import {
+	and,
+	count,
+	countDistinct,
+	desc,
+	eq,
+	gte,
+	inArray,
+	ne,
+	sql,
+} from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import { institutions, users } from "@/db/schema";
@@ -18,11 +28,42 @@ export interface TopContributor {
 	name: string;
 	contributions: number;
 	avatar: string | null;
+	days: Record<string, number>;
 }
 
 export interface LeaderboardData {
 	stats: LeaderboardStats;
 	topContributors: TopContributor[];
+}
+
+// Approved QR counts per Malaysian calendar day over the heatmap's 53 weeks.
+async function getContributionDays(contributorIds: string[]) {
+	const day = sql<string>`to_char((${institutions.createdAt} at time zone 'UTC') at time zone 'Asia/Kuala_Lumpur', 'YYYY-MM-DD')`;
+	const rows = await db
+		.select({
+			contributorId: institutions.contributorId,
+			day,
+			count: count(),
+		})
+		.from(institutions)
+		.where(
+			and(
+				inArray(institutions.contributorId, contributorIds),
+				eq(institutions.isActive, true),
+				eq(institutions.status, INSTITUTION_STATUSES.APPROVED),
+				gte(institutions.createdAt, sql`now() - interval '372 days'`),
+			),
+		)
+		.groupBy(institutions.contributorId, day);
+
+	const byContributor = new Map<string, Record<string, number>>();
+	for (const row of rows) {
+		if (!row.contributorId) continue;
+		const days = byContributor.get(row.contributorId) ?? {};
+		days[row.day] = Number(row.count);
+		byContributor.set(row.contributorId, days);
+	}
+	return byContributor;
 }
 
 export async function getLeaderboardStats(): Promise<LeaderboardStats> {
@@ -136,6 +177,12 @@ export async function getTopContributors(): Promise<TopContributor[]> {
 				.orderBy(desc(count()), institutions.contributorId)
 				.limit(20);
 
+			const days = await getContributionDays(
+				topContributorsResult.flatMap((r) =>
+					r.contributorId ? [r.contributorId] : [],
+				),
+			);
+
 			return topContributorsResult.map((result, index) => {
 				// Public board shows "Ahmad R." rather than the full Google name.
 				const [first, ...rest] = (result.userName ?? "").trim().split(/\s+/);
@@ -149,6 +196,7 @@ export async function getTopContributors(): Promise<TopContributor[]> {
 						: "Anonymous",
 					contributions: Number(result.contributionCount),
 					avatar: result.userAvatar ?? null,
+					days: days.get(result.contributorId ?? "") ?? {},
 				};
 			});
 		},
@@ -160,6 +208,7 @@ export async function getTopContributors(): Promise<TopContributor[]> {
 export interface UserLeaderboardRank {
 	rank: number;
 	contributions: number;
+	days: Record<string, number>;
 }
 
 export async function getCurrentUserLeaderboardRank(
@@ -190,9 +239,11 @@ export async function getCurrentUserLeaderboardRank(
 			if (userIndex === -1) return null;
 
 			const row = ranked[userIndex];
+			const days = await getContributionDays([userId]);
 			return {
 				rank: userIndex + 1,
 				contributions: Number(row.contributionCount),
+				days: days.get(userId) ?? {},
 			};
 		},
 		[`leaderboard-user-rank:${userId}`],
