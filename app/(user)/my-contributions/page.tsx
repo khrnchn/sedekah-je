@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { UserLayout } from "@/components/layout/user-layout";
+import { AsyncContributionHeatmap } from "./_components/async-contribution-heatmap";
 import { AsyncContributionList } from "./_components/async-contribution-list";
 import { AsyncStatsCards } from "./_components/async-stats-cards";
 import {
@@ -41,6 +42,9 @@ export default function MyContributionsPage() {
 			<div className="space-y-5 md:space-y-8">
 				<Suspense fallback={<StatsCardsSkeleton />}>
 					<AsyncStatsCards />
+				</Suspense>
+				<Suspense fallback={null}>
+					<AsyncContributionHeatmap />
 				</Suspense>
 				<Suspense fallback={<ContributionListSkeleton />}>
 					<AsyncContributionList />

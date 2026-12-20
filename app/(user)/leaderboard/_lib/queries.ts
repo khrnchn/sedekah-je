@@ -37,7 +37,7 @@ export interface LeaderboardData {
 }
 
 // Approved QR counts per Malaysian calendar day over the heatmap's 53 weeks.
-async function getContributionDays(contributorIds: string[]) {
+export async function getContributionDays(contributorIds: string[]) {
 	const day = sql<string>`to_char((${institutions.createdAt} at time zone 'UTC') at time zone 'Asia/Kuala_Lumpur', 'YYYY-MM-DD')`;
 	const rows = await db
 		.select({
