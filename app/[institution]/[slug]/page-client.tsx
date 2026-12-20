@@ -106,6 +106,16 @@ export function InstitutionPageClient({ institution, children }: Props) {
 						</span>
 					</p>
 				)}
+				{institution.approvedMonth && (
+					<p className="mt-3 text-center text-xs text-muted-foreground">
+						QR diluluskan penyemak{" "}
+						{new Intl.DateTimeFormat("ms-MY", {
+							month: "long",
+							year: "numeric",
+							timeZone: "UTC",
+						}).format(Date.parse(institution.approvedMonth + "-01"))}
+					</p>
+				)}
 			</div>
 
 			<div className="flex min-w-0 flex-col gap-6">

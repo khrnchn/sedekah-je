@@ -284,6 +284,7 @@ async function queryApprovedInstitution(match: SQL) {
 			address: institutions.address,
 			socialMedia: institutions.socialMedia,
 			isVerified: institutions.isVerified,
+			reviewedAt: institutions.reviewedAt,
 		})
 		.from(institutions)
 		.where(and(match, eq(institutions.status, "approved")))

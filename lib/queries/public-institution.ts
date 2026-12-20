@@ -40,6 +40,8 @@ export type PublicInstitutionDetails = PublicInstitution & {
 		website?: string;
 	} | null;
 	isVerified: boolean;
+	// Month only ("2026-03"): enough to show freshness without exposing review timestamps.
+	approvedMonth: string | null;
 	bankAccounts: PublicBankAccount[];
 };
 
@@ -63,14 +65,17 @@ export function toPublicInstitution<T extends PublicInstitution>(
 }
 
 /** Public detail pages add only fields intentionally shown by those experiences. */
-export function toPublicInstitutionDetails<T extends PublicInstitutionDetails>(
-	institution: T,
-): PublicInstitutionDetails {
+export function toPublicInstitutionDetails<
+	T extends Omit<PublicInstitutionDetails, "approvedMonth"> & {
+		reviewedAt?: Date | null;
+	},
+>(institution: T): PublicInstitutionDetails {
 	return {
 		...toPublicInstitution(institution),
 		address: institution.address,
 		socialMedia: institution.socialMedia,
 		isVerified: institution.isVerified,
+		approvedMonth: institution.reviewedAt?.toISOString().slice(0, 7) ?? null,
 		bankAccounts: institution.bankAccounts.map((account) => ({
 			id: account.id,
 			bankId: account.bankId,
