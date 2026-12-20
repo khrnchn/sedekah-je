@@ -1,9 +1,15 @@
 "use client";
 
-import { ListChecks } from "lucide-react";
+import { Download, Lightbulb, ListChecks } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionPanel } from "@/components/shared/action-panel";
+import {
+	Accordion,
+	AccordionContent,
+	AccordionItem,
+	AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { useSavedInstitutions } from "@/hooks/use-saved-institutions";
 import type { SavedInstitution } from "@/lib/features/saved-institutions/store";
@@ -150,28 +156,48 @@ function Selection({ choices }: { choices: Choice[] }) {
 								? "Muat turun PNG"
 								: "Muat turun " + files.length + " imej (ZIP)"}
 			</Button>
-			<details className="text-sm text-muted-foreground">
-				<summary className="cursor-pointer font-medium text-foreground">
-					Album SedekahJe di iPhone
-				</summary>
-				<ol className="mt-2 list-decimal space-y-1 pl-5">
-					<li>Cipta album SedekahJe dalam Photos.</li>
-					<li>
-						<a
-							className="font-medium text-foreground underline underline-offset-2"
-							href="/Simpan-SedekahJe.shortcut"
-							download
-						>
-							Pasang pintasan
-						</a>{" "}
-						dan pilih album tadi.
-					</li>
-					<li>
-						Tekan <strong>Simpan</strong>, kemudian pilih{" "}
-						<strong>Simpan ke SedekahJe</strong>.
-					</li>
-				</ol>
-			</details>
+			<Accordion type="single" collapsible>
+				<AccordionItem
+					value="iphone"
+					className="rounded-xl border bg-muted/40"
+					onAnimationEnd={(event) => {
+						if (event.currentTarget.dataset.state === "open") {
+							event.currentTarget.scrollIntoView({ block: "nearest" });
+						}
+					}}
+				>
+					<AccordionTrigger className="min-h-12 gap-2 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-muted hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+						<span className="flex items-center gap-2">
+							<Lightbulb aria-hidden className="size-5 shrink-0 text-primary" />
+							Cara simpan QR ke album iPhone
+						</span>
+					</AccordionTrigger>
+					<AccordionContent className="space-y-3 px-3 pb-3 pt-1">
+						<ol className="list-decimal space-y-2 pl-5 text-muted-foreground marker:font-semibold">
+							<li>
+								Cipta album{" "}
+								<strong className="text-foreground">SedekahJe</strong> dalam
+								Photos.
+							</li>
+							<li>
+								Muat turun automasi, buka dalam Shortcuts dan pilih album tadi.
+							</li>
+							<li>
+								Tekan <strong className="text-foreground">Simpan</strong> di
+								sini, kemudian pilih{" "}
+								<strong className="text-foreground">Simpan ke SedekahJe</strong>
+								.
+							</li>
+						</ol>
+						<Button asChild variant="outline" className="h-11 w-full gap-2">
+							<a href="/Simpan-SedekahJe.shortcut" download>
+								<Download className="size-4" aria-hidden />
+								Muat turun automasi
+							</a>
+						</Button>
+					</AccordionContent>
+				</AccordionItem>
+			</Accordion>
 		</div>
 	);
 }
