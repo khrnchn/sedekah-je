@@ -2,6 +2,7 @@
 
 import {
 	BarChart,
+	CalendarCheck,
 	Bookmark,
 	HeartHandshake,
 	HelpCircle,
@@ -21,6 +22,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { RecordCalendar, RecordPanel } from "@/app/rekod/record-panel";
 import { OnboardingSambungButton } from "@/components/onboarding/onboarding-sambung-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -107,6 +109,7 @@ interface NavLinkItem {
 export const Header = ({ fluid = false, ramadhanActive }: HeaderProps = {}) => {
 	const { user, isAuthenticated, isAdmin, signOut, isLoading } = useAuth();
 	const pathname = usePathname();
+	const [calendar, setCalendar] = useState(false);
 	const [open, setOpen] = useState(false);
 	const showRamadhanLink =
 		ramadhanActive ?? isCurrentGregorianYearRamadhanActive();
@@ -135,8 +138,21 @@ export const Header = ({ fluid = false, ramadhanActive }: HeaderProps = {}) => {
 		await signInWithGoogle();
 	};
 
-	const drawerContent = (
-		<DrawerContent>
+	const drawerContent = calendar ? (
+		<DrawerContent
+			className="max-h-[95dvh] overflow-y-auto p-4"
+			aria-describedby={undefined}
+		>
+			<div className="flex items-center justify-between py-2">
+				<DrawerTitle>Rekod Sedekah</DrawerTitle>
+				<Button variant="ghost" onClick={() => setOpen(false)}>
+					Tutup
+				</Button>
+			</div>
+			<RecordCalendar />
+		</DrawerContent>
+	) : (
+		<DrawerContent className="max-h-[95dvh] overflow-y-auto">
 			<DrawerHeader>
 				<DrawerTitle>
 					{isAuthenticated ? `Hello, ${user?.name || "User"}` : "Menu"}
@@ -157,6 +173,14 @@ export const Header = ({ fluid = false, ramadhanActive }: HeaderProps = {}) => {
 						/>
 					</div>
 				)}
+				<button
+					type="button"
+					className="flex flex-col items-center justify-center gap-1 rounded-lg p-3 text-xs font-medium hover:bg-primary/10"
+					onClick={() => setCalendar(true)}
+				>
+					<CalendarCheck className="size-5" />
+					Rekod Sedekah
+				</button>
 				{mobileLinks.map((link) => (
 					<Link
 						key={link.href}
@@ -224,7 +248,10 @@ export const Header = ({ fluid = false, ramadhanActive }: HeaderProps = {}) => {
 						variant="outline"
 						size="icon"
 						className="toolbar-control shrink-0 md:hidden"
-						onClick={() => setOpen(true)}
+						onClick={() => {
+							setCalendar(false);
+							setOpen(true);
+						}}
 						aria-label="Buka menu"
 						data-tour="nav-menu"
 					>
@@ -235,10 +262,10 @@ export const Header = ({ fluid = false, ramadhanActive }: HeaderProps = {}) => {
 
 				<Link
 					href="/"
-					className="mr-auto flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:mr-4"
+					className="mr-auto flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:mr-4"
 				>
 					<Image
-						className="max-[359px]:hidden"
+						className="max-[359px]:hidden md:max-[860px]:hidden"
 						src="/masjid.svg"
 						alt=""
 						width={28}
@@ -263,7 +290,7 @@ export const Header = ({ fluid = false, ramadhanActive }: HeaderProps = {}) => {
 								href={link.href}
 								aria-current={isActive ? "page" : undefined}
 								className={cn(
-									"rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+									"rounded-md px-1.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:px-3",
 									isActive && "text-foreground",
 								)}
 							>
@@ -273,29 +300,30 @@ export const Header = ({ fluid = false, ramadhanActive }: HeaderProps = {}) => {
 					})}
 				</nav>
 
-				<div className="ml-auto flex items-center gap-2">
+				<div className="ml-auto flex items-center gap-2 md:max-lg:gap-1">
+					{pathname !== "/simpan" && <RecordPanel toolbar />}
 					<Button
 						asChild
 						variant="outline"
-						className="toolbar-control size-10 p-0 lg:w-auto lg:gap-2 lg:px-3"
+						className="toolbar-control size-10 p-0 xl:w-auto xl:gap-2 xl:px-3"
 					>
 						<Link href="/simpan" aria-label="Institusi disimpan">
 							<Bookmark className="size-4" />
-							<span className="hidden lg:inline">Simpan</span>
+							<span className="hidden xl:inline">Simpan</span>
 						</Link>
 					</Button>
 					<Button
 						asChild
 						variant="outline"
 						className={cn(
-							"toolbar-control size-10 p-0 lg:w-auto lg:gap-2 lg:px-3",
+							"toolbar-control size-10 p-0 xl:w-auto xl:gap-2 xl:px-3",
 							// The homepage has a floating Rawak pill on mobile.
 							pathname === "/" && "hidden md:inline-flex",
 						)}
 					>
 						<Link href="/rawak" aria-label="Sedekah Rawak">
 							<Shuffle className="size-4" />
-							<span className="hidden lg:inline">Sedekah Rawak</span>
+							<span className="hidden xl:inline">Sedekah Rawak</span>
 						</Link>
 					</Button>
 					<ModeToggle className="toolbar-control" />

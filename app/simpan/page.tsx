@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
+import { RecordPanel } from "../rekod/record-panel";
+
+import PageHeader from "@/components/layout/page-header";
 import { UserLayout } from "@/components/layout/user-layout";
+
 import { SavedInstitutionsList } from "./saved-institutions-list";
 
 export const metadata: Metadata = {
 	title: "Institusi Disimpan",
 	description:
-		"Senarai institusi yang anda simpan pada peranti ini. Buka halaman institusi untuk melihat kod QR terkini.",
+		"Senarai institusi yang anda simpan pada peranti ini. Lihat kod QR terkini.",
 	openGraph: {
 		title: "Institusi Disimpan | Sedekah Je",
 		description:
-			"Senarai institusi yang anda simpan pada peranti ini. Buka halaman institusi untuk melihat kod QR terkini.",
+			"Senarai institusi yang anda simpan pada peranti ini. Lihat kod QR terkini.",
 		url: "https://sedekah.je/simpan",
 	},
 	alternates: {
@@ -19,10 +23,12 @@ export const metadata: Metadata = {
 
 export default function SavedInstitutionsPage() {
 	return (
-		<UserLayout
-			title="Institusi Disimpan"
-			description="Buka halaman institusi untuk melihat kod QR terkini. Sambungan internet diperlukan."
-		>
+		<UserLayout>
+			<PageHeader
+				title="Institusi Disimpan"
+				description="Sambungan internet diperlukan untuk melihat QR terkini."
+				actions={<RecordPanel />}
+			/>
 			<SavedInstitutionsList />
 		</UserLayout>
 	);

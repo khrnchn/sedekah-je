@@ -10,6 +10,7 @@ import {
 	isCurrentGregorianYearRamadhanActive,
 	toDateString,
 } from "@/lib/ramadhan";
+import { Tracker } from "../rekod/tracker";
 import { RamadhanCalendar } from "./_components/ramadhan-calendar";
 import { RamadhanMissingQr } from "./_components/ramadhan-missing-qr";
 import { RamadhanTodayCard } from "./_components/ramadhan-today-card";
@@ -111,6 +112,12 @@ export default async function RamadhanPage() {
 						/>
 					)}
 
+					{year === 2027 && todayDateStr >= startDate && (
+						<Tracker
+							today={todayDateStr}
+							ramadan={{ start: startDate, duration }}
+						/>
+					)}
 					<RamadhanMissingQr mosques={missingQrMosques} />
 
 					<section
