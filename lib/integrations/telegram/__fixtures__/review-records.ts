@@ -30,6 +30,7 @@ export function makeRecord(updates: Partial<Institution> = {}): Institution {
 		contributorRemarks: null,
 		sourceUrl: null,
 		partnerId: null,
+		onboardedPartnerId: null,
 		reviewedBy: null,
 		reviewedAt: null,
 		adminNotes: null,

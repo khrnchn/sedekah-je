@@ -239,6 +239,13 @@ export default function PageFooter() {
 					</p>
 					<div className="flex flex-wrap items-center justify-center gap-3 text-xs text-muted-foreground">
 						<Link
+							href="/partners/apply"
+							className="transition-colors hover:text-foreground"
+						>
+							Partner API
+						</Link>
+						<span>•</span>
+						<Link
 							href="/cadangan"
 							className="transition-colors hover:text-foreground"
 						>

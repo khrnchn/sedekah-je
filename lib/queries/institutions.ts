@@ -346,3 +346,23 @@ export async function getCurrentInstitutionBySlug(slug: string) {
 export async function getCurrentInstitutionById(id: number) {
 	return queryApprovedInstitution(eq(institutions.id, id));
 }
+
+/** All approved institution fields in the partner snapshot's public projection. */
+export async function queryPartnerCatalogInstitutions() {
+	const rows = await db
+		.select({
+			...publicInstitutionSelect,
+			address: institutions.address,
+			socialMedia: institutions.socialMedia,
+			isVerified: institutions.isVerified,
+			reviewedAt: institutions.reviewedAt,
+			updatedAt: institutions.updatedAt,
+		})
+		.from(institutions)
+		.where(eq(institutions.status, "approved"))
+		.orderBy(asc(institutions.id));
+	return rows.map((row) => ({
+		...row,
+		category: normalizeInstitutionCategory(row.category),
+	}));
+}

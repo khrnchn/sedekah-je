@@ -4,6 +4,8 @@
 
 @layer base {
 	:root {
+		--font-heading: var(--font-jakarta, system-ui);
+		--font-body: var(--font-jakarta, system-ui);
 		/* stone surfaces, masjid teal primary */
 		--background: 0.955 0.007 97;
 		--foreground: 0.248 0.012 178;

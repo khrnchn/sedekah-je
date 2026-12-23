@@ -16,6 +16,7 @@ import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import { approvalEmails, institutions, users } from "@/db/schema";
 import { requireAdminSession } from "@/lib/auth-helpers";
+import { partnerAttributionNameSql } from "@/lib/features/partners/attribution";
 import { categories, states } from "@/lib/institution-constants";
 import { getPendingScopeCondition } from "./pending-scope-condition";
 
@@ -496,12 +497,7 @@ export async function getPendingInstitutionById(id: number) {
 			contributorName: users.name,
 			contributorId: users.id,
 			contributorEmail: users.email,
-			partnerName: sql<string | null>`(
-				select ${users.name}
-				from ${users}
-				where ${users.id} = ${institutions.partnerId}
-				limit 1
-			)`,
+			partnerName: partnerAttributionNameSql(),
 			contributorRemarks: institutions.contributorRemarks,
 			sourceUrl: institutions.sourceUrl,
 			createdAt: institutions.createdAt,

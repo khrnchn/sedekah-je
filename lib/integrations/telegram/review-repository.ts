@@ -21,6 +21,7 @@ import {
 	users,
 } from "@/db/schema";
 import { reviewVersion } from "@/lib/features/institution-review/telegram-evidence";
+import { partnerAttributionNameSql } from "@/lib/features/partners/attribution";
 import type {
 	TelegramReviewCandidate,
 	TelegramReviewScope,
@@ -126,12 +127,7 @@ const candidateSelection = {
 	supportedPayment: institutions.supportedPayment,
 	coords: institutions.coords,
 	contributorName: users.name,
-	partnerName: sql<string | null>`(
-		select ${users.name}
-		from ${users}
-		where ${users.id} = ${institutions.partnerId}
-		limit 1
-	)`,
+	partnerName: partnerAttributionNameSql(),
 	sourceUrl: institutions.sourceUrl,
 	createdAt: institutions.createdAt,
 };

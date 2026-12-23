@@ -8,7 +8,10 @@ export type ExistingInstitution =
 	| { id: number; status: "pending" };
 
 // Callers must supply an authenticated principal, never submitted attribution.
-type DuplicateCaller = { kind: "partner" | "session"; id: string };
+type DuplicateCaller = {
+	kind: "partner" | "onboarded-partner" | "session";
+	id: string;
+};
 
 export async function findDuplicateQr(
 	qrContent: string,
@@ -23,6 +26,7 @@ export async function findDuplicateQr(
 			category: institutions.category,
 			status: institutions.status,
 			partnerId: institutions.partnerId,
+			onboardedPartnerId: institutions.onboardedPartnerId,
 			contributorId: institutions.contributorId,
 		})
 		.from(institutions)
@@ -38,7 +42,9 @@ export async function findDuplicateQr(
 			match.status === "pending" &&
 			(caller.kind === "partner"
 				? match.partnerId === caller.id
-				: match.contributorId === caller.id)
+				: caller.kind === "onboarded-partner"
+					? match.onboardedPartnerId === caller.id
+					: match.contributorId === caller.id)
 		);
 	}
 	function priority(match: (typeof matches)[number]) {
