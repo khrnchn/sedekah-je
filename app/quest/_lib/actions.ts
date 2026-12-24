@@ -9,7 +9,10 @@ import { auth } from "@/auth";
 import { db } from "@/db";
 import { institutions, questMosques } from "@/db/schema";
 import { scheduleInstitutionEmail } from "@/lib/email/institution-notifications";
-import { classifyQuestQr } from "@/lib/features/quest/rules";
+import {
+	classifyQuestQr,
+	isQuestSubmissionClosed,
+} from "@/lib/features/quest/rules";
 import { r2Storage } from "@/lib/integrations/r2-client";
 import {
 	notifyInstitutionSubmission,
@@ -98,6 +101,12 @@ export async function submitQuestAttempt(
 		.limit(1);
 	if (!mosque) {
 		return { status: "error", message: "Mosque not found." };
+	}
+	if (isQuestSubmissionClosed(mosque.jaisId)) {
+		return {
+			status: "error",
+			message: "This mosque is not accepting QR submissions.",
+		};
 	}
 	if (mosque.institutionStatus === "approved") {
 		return { status: "error", message: HAS_QR_MESSAGE };

@@ -4,7 +4,10 @@ import { and, asc, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import { institutions, questAttempts, questMosques, users } from "@/db/schema";
-import { deriveQuestStatus } from "@/lib/features/quest/rules";
+import {
+	deriveQuestStatus,
+	isQuestSubmissionClosed,
+} from "@/lib/features/quest/rules";
 import type {
 	QuestDistrictStats,
 	QuestLeaderboardEntry,
@@ -31,6 +34,7 @@ export const getQuestMosques = unstable_cache(
 				name: questMosques.name,
 				address: questMosques.address,
 				district: questMosques.district,
+				jaisId: questMosques.jaisId,
 				coords: questMosques.coords,
 				pendingAttempts: sql<number>`coalesce(${pending.pendingCount}, 0)`,
 				institutionSlug: institutions.slug,
@@ -73,6 +77,7 @@ export const getQuestMosques = unstable_cache(
 				district: r.district,
 				coords: r.coords,
 				status,
+				submissionClosed: isQuestSubmissionClosed(r.jaisId),
 				pendingAttempts,
 				institutionSlug: hasQr ? r.institutionSlug : null,
 				institutionCategory: hasQr ? r.institutionCategory : null,
@@ -82,7 +87,7 @@ export const getQuestMosques = unstable_cache(
 			};
 		});
 	},
-	["quest-mosques"],
+	["quest-mosques-v2"],
 	{ revalidate: 300, tags: ["quest-mosques"] },
 );
 

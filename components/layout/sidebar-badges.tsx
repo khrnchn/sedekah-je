@@ -1,3 +1,4 @@
+import { count, isNull } from "drizzle-orm";
 import { Suspense } from "react";
 import { getPendingBankAccountsCount } from "@/app/(admin)/admin/bank-accounts/_lib/queries";
 import { getPendingClaimRequestsCount } from "@/app/(admin)/admin/claim-requests/_lib/queries";
@@ -9,6 +10,8 @@ import {
 import { getPendingExistingQuestAttemptsCount } from "@/app/(admin)/admin/quest/_lib/queries";
 import { getOpenQrReportsCount } from "@/app/(admin)/admin/reports/_lib/queries";
 import { Badge } from "@/components/ui/badge";
+import { db } from "@/db";
+import { suggestions } from "@/db/schema";
 import { getTotalUsersCount } from "@/lib/queries/users";
 
 // Async badge components that stream in
@@ -92,6 +95,19 @@ async function UsersBadge() {
 	}
 }
 
+async function SuggestionsBadge() {
+	try {
+		const [row] = await db
+			.select({ count: count() })
+			.from(suggestions)
+			.where(isNull(suggestions.reviewedAt));
+		if (!row?.count) return <></>;
+		return <Badge variant="destructive">{row.count}</Badge>;
+	} catch {
+		return <></>;
+	}
+}
+
 // Placeholder badge for loading state
 function BadgePlaceholder() {
 	return <div className="h-5 w-6 animate-pulse rounded bg-muted" />;
@@ -150,6 +166,14 @@ export function AsyncQuestAttemptsBadge() {
 	return (
 		<Suspense fallback={<BadgePlaceholder />}>
 			<QuestAttemptsBadge />
+		</Suspense>
+	);
+}
+
+export function AsyncSuggestionsBadge() {
+	return (
+		<Suspense fallback={<BadgePlaceholder />}>
+			<SuggestionsBadge />
 		</Suspense>
 	);
 }

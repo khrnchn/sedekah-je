@@ -8,6 +8,7 @@ export type QuestMosqueView = {
 	district: string;
 	coords: [number, number] | null;
 	status: QuestStatus;
+	submissionClosed: boolean;
 	pendingAttempts: number;
 	institutionSlug: string | null;
 	institutionCategory: string | null;
