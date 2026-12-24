@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { headers } from "next/headers";
 import Script from "next/script";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -12,7 +12,13 @@ import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"] });
+const jakarta = localFont({
+	src: "./fonts/plus-jakarta-sans/PlusJakartaSans.woff2",
+	weight: "200 800",
+	style: "normal",
+	display: "swap",
+	variable: "--font-jakarta",
+});
 const PWA_THEME_COLOR = "#007d70";
 const PWA_BACKGROUND_COLOR = "#f2fafb";
 
@@ -147,7 +153,7 @@ export default async function RootLayout({
 	// opt out default layout for /embed/:slug so host sites get no site chrome
 	if (pathname?.startsWith("/embed/")) {
 		return (
-			<html lang="ms" suppressHydrationWarning>
+			<html lang="ms" className={jakarta.variable} suppressHydrationWarning>
 				<body className={cn("bg-transparent", jakarta.className)}>
 					{children}
 				</body>
@@ -156,7 +162,7 @@ export default async function RootLayout({
 	}
 
 	return (
-		<html lang="ms" suppressHydrationWarning>
+		<html lang="ms" className={jakarta.variable} suppressHydrationWarning>
 			<head>
 				<ThemeScript />
 				<Script

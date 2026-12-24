@@ -148,6 +148,27 @@
       "when": 1797724800000,
       "tag": "0020_suggestions",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797984000000,
+      "tag": "0021_partner_platform",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798005125415,
+      "tag": "0022_partner_submission_scopes",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798079096180,
+      "tag": "0023_partner_application_applicant",
+      "breakpoints": true
     }
   ]
 }

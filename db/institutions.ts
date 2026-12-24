@@ -6,6 +6,7 @@ import {
 	serial,
 	text,
 	timestamp,
+	uuid,
 	varchar,
 } from "drizzle-orm/pg-core";
 import type { ReviewMetadata } from "@/lib/features/institution-review/telegram-evidence";
@@ -16,6 +17,7 @@ import type {
 	supportedPayments,
 } from "@/lib/institution-constants";
 import { timestamps } from "./helpers";
+import { partners } from "./partners";
 import { users } from "./users";
 
 export const institutions = pgTable("institutions", {
@@ -54,6 +56,9 @@ export const institutions = pgTable("institutions", {
 	sourceUrl: text("source_url"),
 	// Partner account whose API key submitted this row
 	partnerId: text("partner_id").references(() => users.id),
+	onboardedPartnerId: uuid("onboarded_partner_id").references(
+		() => partners.id,
+	),
 	reviewedBy: text("reviewed_by").references(() => users.id),
 	reviewedAt: timestamp("reviewed_at"),
 	adminNotes: text("admin_notes"),

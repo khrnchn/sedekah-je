@@ -9,6 +9,7 @@ let matches = [];
 let submitter = { id: "credited-user", banned: false };
 let limited = false;
 let validKey = true;
+let onboardedScopes = ["submissions:create"];
 let decodedQr = "qr-payload";
 let effects = [];
 let insertedValues;
@@ -17,6 +18,13 @@ const effect = (name, result) => async () => {
 	return result;
 };
 
+mock.module("@/lib/features/partners/store", () => ({
+	authenticatePartner: async () =>
+		onboardedScopes
+			? { partnerId: "onboarded-1", scopes: onboardedScopes }
+			: null,
+	consumePartnerRate: async () => !limited,
+}));
 mock.module("@/auth", () => ({
 	auth: {
 		api: {
@@ -61,6 +69,8 @@ const store = {
 	select: (projection) => ({
 		from: (table) => ({
 			where: () => {
+				if (table === users && mode === "onboarded")
+					throw new Error("Must not look up hunter ownership");
 				const rows =
 					table === users
 						? submitter
@@ -141,7 +151,12 @@ async function request(fields = {}) {
 	return POST(
 		new NextRequest("https://sedekah.je/api/institutions/submit", {
 			method: "POST",
-			headers: mode === "partner" ? { "x-api-key": "test-key" } : {},
+			headers:
+				mode === "partner"
+					? { "x-api-key": "test-key" }
+					: mode === "onboarded"
+						? { authorization: "Bearer fixture" }
+						: {},
 			body: form,
 		}),
 	);
@@ -268,3 +283,33 @@ decodedQr = null;
 assert.equal((await request({ qrContent: "qr-payload" })).status, 422);
 mode = "session";
 await duplicate([row()], approved()); // session falls back to client QR below
+
+mode = "onboarded";
+matches = [];
+onboardedScopes = ["institutions:catalog:read"];
+assert.equal((await request()).status, 403);
+assert.deepEqual(effects, []);
+onboardedScopes = null;
+assert.equal((await request()).status, 401);
+assert.deepEqual(effects, []);
+onboardedScopes = ["institutions:catalog:read", "submissions:create"];
+assert.equal((await request()).status, 422); // client-decoded content is ignored for partners
+decodedQr = "qr-payload";
+assert.equal((await request({ submitterEmail: "invalid" })).status, 400);
+assert.deepEqual(effects, []);
+await duplicate(
+	[row({ status: "pending", onboardedPartnerId: "onboarded-1" })],
+	{ id: 50, status: "pending" },
+);
+await duplicate([row({ status: "pending", partnerId: "onboarded-1" })]);
+matches = [];
+assert.equal((await request({ institutionId: "999" })).status, 200);
+assert.equal(insertedValues.status, "pending");
+assert.equal(insertedValues.id, undefined);
+assert.equal(insertedValues.onboardedPartnerId, "onboarded-1");
+assert.equal(insertedValues.partnerId, undefined);
+assert.equal(insertedValues.contributorId, undefined);
+assert.ok(
+	!effects.includes("insert-user") &&
+		!effects.some((effect) => effect.startsWith("email:")),
+);

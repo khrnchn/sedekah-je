@@ -10,6 +10,11 @@ import { institutions } from "@/db/institutions";
 import { users } from "@/db/users";
 import { scheduleInstitutionEmail } from "@/lib/email/institution-notifications";
 import {
+	authenticatePartner,
+	consumePartnerRate,
+} from "@/lib/features/partners/store";
+import { authorizePartnerSubmission } from "@/lib/features/partners/submission-auth";
+import {
 	categories as validCategories,
 	states as validStates,
 } from "@/lib/institution-constants";
@@ -103,6 +108,8 @@ export async function POST(request: NextRequest) {
 
 	// --- Authenticate: partner API key (server to server) or session cookie
 	const apiKeyHeader = request.headers.get("x-api-key");
+	const authorization = request.headers.get("authorization");
+	let onboardedPartnerId: string | undefined;
 	let partner: { id: string; name: string } | null = null;
 	let sessionUser: { id: string; isAdmin: boolean } | null = null;
 
@@ -136,6 +143,28 @@ export async function POST(request: NextRequest) {
 			id: result.key.userId,
 			name: result.key.name ?? result.key.userId,
 		};
+	} else if (authorization) {
+		try {
+			const grant = await authorizePartnerSubmission(
+				authorization,
+				authenticatePartner,
+				(id) => consumePartnerRate(`submission:${id}`, 30),
+			);
+			if (grant.status !== 200) {
+				const code = {
+					401: "invalid_api_key",
+					403: "insufficient_scope",
+					429: "rate_limited",
+				}[grant.status];
+				return json({ status: "error", code }, grant.status);
+			}
+			onboardedPartnerId = grant.partnerId;
+		} catch {
+			return json(
+				{ status: "error", code: "credential_check_unavailable" },
+				503,
+			);
+		}
 	} else {
 		const session = await auth.api.getSession({
 			headers: await headers(),
@@ -164,14 +193,18 @@ export async function POST(request: NextRequest) {
 		return json({ status: "error", message: "Invalid form data." }, 400);
 	}
 
-	const name = (formData.get("name") as string | null)?.trim();
-	const category = formData.get("category") as string | null;
-	const state = formData.get("state") as string | null;
-	const city = (formData.get("city") as string | null)?.trim();
-	const clientQrContent = (formData.get("qrContent") as string | null)?.trim();
-	const sourceUrl = (formData.get("sourceUrl") as string | null)?.trim();
-	const qrImageFile = formData.get("qrImage") as File | null;
-	let address = (formData.get("address") as string | null)?.trim() || undefined;
+	function textField(name: string) {
+		const value = formData.get(name);
+		return typeof value === "string" ? value.trim() : undefined;
+	}
+	const name = textField("name");
+	const category = textField("category");
+	const state = textField("state");
+	const city = textField("city");
+	const clientQrContent = textField("qrContent");
+	const sourceUrl = textField("sourceUrl");
+	const qrImageFile = formData.get("qrImage");
+	let address = textField("address") || undefined;
 
 	// --- Validate required fields
 	if (!name) {
@@ -198,8 +231,8 @@ export async function POST(request: NextRequest) {
 
 	// --- Optional coordinates, both or neither
 	let coords: [number, number] | undefined;
-	const lat = (formData.get("lat") as string | null)?.trim();
-	const lon = (formData.get("lon") as string | null)?.trim();
+	const lat = textField("lat");
+	const lon = textField("lon");
 	if (lat || lon) {
 		const latNum = Number(lat);
 		const lonNum = Number(lon);
@@ -218,19 +251,15 @@ export async function POST(request: NextRequest) {
 		coords = [latNum, lonNum];
 	}
 
-	// --- Resolve contributor. Partner submissions are credited to the
-	// individual by email, matching an existing user or creating one at insert.
+	// Legacy keys keep their existing email attribution. New partner keys
+	// attribute the submission to the partner only. Hunter details are validated
+	// for compatibility, then discarded without linking or creating a user.
 	let contributorId: string | undefined = sessionUser?.id;
 	let newSubmitter: { email: string; name: string } | undefined;
 
-	if (partner) {
-		const submitterEmail = (formData.get("submitterEmail") as string | null)
-			?.trim()
-			.toLowerCase();
-		const submitterName = (
-			formData.get("submitterName") as string | null
-		)?.trim();
-
+	if (partner || onboardedPartnerId) {
+		const submitterEmail = textField("submitterEmail")?.toLowerCase();
+		const submitterName = textField("submitterName");
 		if (
 			!submitterEmail ||
 			!z.string().email().max(255).safeParse(submitterEmail).success
@@ -247,25 +276,27 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
-		const [existingUser] = await db
-			.select({ id: users.id, banned: users.banned })
-			.from(users)
-			.where(eq(users.email, submitterEmail))
-			.limit(1);
+		if (partner) {
+			const [existingUser] = await db
+				.select({ id: users.id, banned: users.banned })
+				.from(users)
+				.where(eq(users.email, submitterEmail))
+				.limit(1);
 
-		if (existingUser?.banned) {
-			return json(
-				{
-					status: "error",
-					code: "submitter_banned",
-					message: "This submitter is not allowed to contribute.",
-				},
-				403,
-			);
-		}
-		contributorId = existingUser?.id;
-		if (!existingUser) {
-			newSubmitter = { email: submitterEmail, name: submitterName };
+			if (existingUser?.banned) {
+				return json(
+					{
+						status: "error",
+						code: "submitter_banned",
+						message: "This submitter is not allowed to contribute.",
+					},
+					403,
+				);
+			}
+			contributorId = existingUser?.id;
+			if (!existingUser) {
+				newSubmitter = { email: submitterEmail, name: submitterName };
+			}
 		}
 	}
 
@@ -289,7 +320,7 @@ export async function POST(request: NextRequest) {
 	}
 
 	// --- Require a QR image
-	if (!qrImageFile || qrImageFile.size === 0) {
+	if (!(qrImageFile instanceof File) || qrImageFile.size === 0) {
 		return json({ status: "error", message: "QR image is required." }, 400);
 	}
 	if (qrImageFile.size > 5 * 1024 * 1024) {
@@ -303,9 +334,10 @@ export async function POST(request: NextRequest) {
 	// extension may fall back to the content it decoded in the browser.
 	const qrBuffer = Buffer.from(await qrImageFile.arrayBuffer());
 	let qrContent = await decodeQrFromBuffer(qrBuffer);
-	if (!qrContent && !partner) qrContent = clientQrContent || null;
+	if (!qrContent && !partner && !onboardedPartnerId)
+		qrContent = clientQrContent || null;
 
-	if (!qrContent && partner) {
+	if (!qrContent && (partner || onboardedPartnerId)) {
 		return json(
 			{
 				status: "error",
@@ -320,9 +352,11 @@ export async function POST(request: NextRequest) {
 	if (qrContent) {
 		const duplicate = await findDuplicateQr(
 			qrContent,
-			partner
-				? { kind: "partner", id: partner.id }
-				: { kind: "session", id: sessionUser?.id ?? "" },
+			onboardedPartnerId
+				? { kind: "onboarded-partner", id: onboardedPartnerId }
+				: partner
+					? { kind: "partner", id: partner.id }
+					: { kind: "session", id: sessionUser?.id ?? "" },
 		);
 
 		if (duplicate) {
@@ -403,6 +437,7 @@ export async function POST(request: NextRequest) {
 					sourceUrl: sourceUrl || undefined,
 					contributorId: resolvedContributorId,
 					partnerId: partner?.id,
+					onboardedPartnerId,
 					status: "pending",
 					supportedPayment: [isToyyibpay(qrContent) ? "toyyibpay" : "duitnow"],
 				})
@@ -411,7 +446,8 @@ export async function POST(request: NextRequest) {
 			return inserted.id;
 		});
 
-		scheduleInstitutionEmail({ kind: "receipt", institutionId: newId });
+		if (!onboardedPartnerId)
+			scheduleInstitutionEmail({ kind: "receipt", institutionId: newId });
 
 		// Log to Telegram
 		try {
@@ -425,7 +461,8 @@ export async function POST(request: NextRequest) {
 		revalidatePath("/admin/institutions/pending", "page");
 		revalidateTag("institutions-count", "max");
 		revalidateTag("pending-institutions", "max");
-		revalidateTag(`user_contributions_count:${contributorId}`, "max");
+		if (contributorId)
+			revalidateTag(`user_contributions_count:${contributorId}`, "max");
 
 		return json({ status: "success", id: newId });
 	} catch (error) {

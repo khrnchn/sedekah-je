@@ -25,4 +25,4 @@ export const suggestions = pgTable(
 		reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
 	},
 	(t) => [index("suggestions_user_created_idx").on(t.userId, t.createdAt)],
-);
+).enableRLS();

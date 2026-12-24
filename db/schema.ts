@@ -10,6 +10,7 @@ export * from "./blog";
 export * from "./claim_requests";
 export * from "./friday_campaigns";
 export * from "./institutions";
+export * from "./partners";
 export * from "./qr_reports";
 export * from "./quest_attempts";
 export * from "./quest_mosques";

@@ -55,6 +55,12 @@ const data = {
 			group: "Manage",
 		},
 		{
+			title: "Partners",
+			url: "/admin/partners",
+			icon: "Users",
+			group: "Manage",
+		},
+		{
 			title: "Users",
 			url: "/admin/users",
 			icon: "Users",

@@ -4,7 +4,7 @@ export default function AdminLoading() {
 	return (
 		<div className="flex min-h-screen">
 			{/* Sidebar skeleton */}
-			<div className="w-64 border-r bg-background p-4">
+			<div className="hidden w-64 shrink-0 border-r bg-background p-4 md:block">
 				<Skeleton className="mb-6 h-8 w-32" />
 				<div className="space-y-4">
 					<Skeleton className="h-10 w-full" />
@@ -14,7 +14,7 @@ export default function AdminLoading() {
 			</div>
 
 			{/* Main content skeleton */}
-			<div className="flex-1 p-6">
+			<div className="min-w-0 flex-1 p-4 md:p-6">
 				<div className="space-y-6">
 					{/* Breadcrumb skeleton */}
 					<div className="flex items-center space-x-2">
@@ -26,7 +26,7 @@ export default function AdminLoading() {
 					{/* Title skeleton */}
 					<div className="space-y-2">
 						<Skeleton className="h-8 w-48" />
-						<Skeleton className="h-4 w-80" />
+						<Skeleton className="h-4 w-80 max-w-full" />
 					</div>
 
 					{/* Content skeleton */}
