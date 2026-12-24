@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AdminLayout } from "@/components/layout/admin-layout";
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { TableEmptyState } from "@/components/table-empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -36,12 +37,23 @@ export default async function AdminPartnersPage({
 					description="Review verified applications and manage partner API keys."
 					breadcrumbs={[{ label: "Partners" }]}
 				>
-					<div className="mx-auto w-full max-w-4xl space-y-4">
-						{rows.length === 0 && (
-							<Card className="p-6 text-sm text-muted-foreground">
-								No applications on this page.
-							</Card>
-						)}
+					{rows.length === 0 && (
+						<TableEmptyState
+							title={
+								page === 1
+									? "No partner applications yet."
+									: "No applications on this page."
+							}
+							action={
+								page > 1 && (
+									<Button asChild variant="outline" size="sm">
+										<Link href="/admin/partners">Back to first page</Link>
+									</Button>
+								)
+							}
+						/>
+					)}
+					<div className="mx-auto w-full max-w-4xl space-y-4 empty:hidden">
 						{rows.slice(0, 25).map((row) => (
 							<section key={row.id}>
 								<Card>
@@ -126,7 +138,7 @@ export default async function AdminPartnersPage({
 								</Card>
 							</section>
 						))}
-						{(page > 1 || rows.length > 25) && (
+						{rows.length > 0 && (page > 1 || rows.length > 25) && (
 							<nav
 								aria-label="Applications pages"
 								className="flex flex-wrap gap-2"
