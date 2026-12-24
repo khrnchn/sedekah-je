@@ -3,6 +3,14 @@ import type { ExistingInstitution } from "@/lib/queries/institution-duplicate";
 
 export type QuestStatus = "missing" | "in_review" | "has_qr";
 
+// Mosques that stay listed but must not receive QR submissions, by JAIS id.
+// 453: Masjid Darul Quran (under JAKIM), its QR is not meant to be shared.
+const CLOSED_JAIS_IDS = new Set(["453"]);
+
+export function isQuestSubmissionClosed(jaisId: string): boolean {
+	return CLOSED_JAIS_IDS.has(jaisId);
+}
+
 export type LinkCandidate = {
 	institutionId: number;
 	attemptStatus: QuestAttemptStatus;

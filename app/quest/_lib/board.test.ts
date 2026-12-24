@@ -16,6 +16,7 @@ const make = (
 	district: "Petaling",
 	coords,
 	status,
+	submissionClosed: false,
 	pendingAttempts: 0,
 	institutionSlug: null,
 	institutionCategory: null,

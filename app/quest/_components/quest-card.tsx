@@ -136,7 +136,9 @@ export default function QuestCard({
 					)
 				) : (
 					<p className="quest-attempt-notice">
-						{mosque.pendingAttempts > 0 ? (
+						{mosque.submissionClosed ? (
+							"This mosque is not accepting QR submissions."
+						) : mosque.pendingAttempts > 0 ? (
 							<>
 								<span className="tabular-nums">{mosque.pendingAttempts}</span>{" "}
 								{mosque.pendingAttempts === 1 ? "submission" : "submissions"} in
@@ -157,7 +159,7 @@ export default function QuestCard({
 							</Link>
 						</Button>
 					)
-				) : (
+				) : mosque.submissionClosed ? null : (
 					<Button
 						type="button"
 						className="quest-detail-primary h-11 flex-1"

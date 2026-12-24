@@ -26,6 +26,7 @@ import {
 	AsyncQuestAttemptsBadge,
 	AsyncRejectedBadge,
 	AsyncReportsBadge,
+	AsyncSuggestionsBadge,
 	AsyncUsersBadge,
 } from "./sidebar-badges";
 import { SidebarThemeToggle } from "./sidebar-theme-toggle";
@@ -196,6 +197,12 @@ export async function AppSidebar({
 			return {
 				...item,
 				badgeComponent: <AsyncUsersBadge />,
+			};
+		}
+		if (item.title === "Suggestions") {
+			return {
+				...item,
+				badgeComponent: <AsyncSuggestionsBadge />,
 			};
 		}
 		return item;
