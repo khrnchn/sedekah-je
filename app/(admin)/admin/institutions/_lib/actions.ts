@@ -10,6 +10,7 @@ import { reviewPendingInstitution } from "@/lib/features/institution-review/revi
 import { assertActiveAdminReviewer } from "@/lib/features/institution-review/review-core";
 import { submissionVersion } from "@/lib/features/institution-review/submission-version";
 import { STALE_SUBMISSION_MESSAGE } from "@/lib/features/institution-review/submission-version-messages";
+import { schedulePartnerWebhooks } from "@/lib/features/partners/webhook-after";
 import { syncQuestForInstitutions } from "@/lib/features/quest/sync";
 import { normalizeInstitutionCategory } from "@/lib/institution-categories";
 import { reverseGeocodeInstitution } from "@/lib/integrations/geocode";
@@ -272,6 +273,8 @@ export async function undoApproval(id: number, adminNotes?: string) {
 		);
 		return rows;
 	});
+	if (result[0]?.onboardedPartnerId)
+		schedulePartnerWebhooks({ institutionIds: [id] });
 
 	// Revalidate relevant pages to update the UI
 	revalidatePath("/admin/institutions/approved", "page");
@@ -331,6 +334,8 @@ export async function undoRejection(id: number, adminNotes?: string) {
 		);
 		return rows;
 	});
+	if (result[0]?.onboardedPartnerId)
+		schedulePartnerWebhooks({ institutionIds: [id] });
 
 	revalidatePath("/admin/institutions/rejected", "page");
 	revalidatePath("/admin/institutions/pending", "page");

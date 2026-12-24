@@ -169,6 +169,20 @@
       "when": 1798079096180,
       "tag": "0023_partner_application_applicant",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798081080022,
+      "tag": "0024_partner_webhooks",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798081782709,
+      "tag": "0025_partner_webhook_lifecycle",
+      "breakpoints": true
     }
   ]
 }

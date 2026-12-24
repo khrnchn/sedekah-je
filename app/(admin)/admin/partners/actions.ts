@@ -10,6 +10,9 @@ import {
 	changePartnerCredential,
 	decidePartnerApplication,
 } from "@/lib/features/partners/store";
+import { updatePartnerWebhook } from "@/lib/features/partners/webhook-admin";
+import { schedulePartnerWebhooks } from "@/lib/features/partners/webhook-after";
+import { resendPartnerWebhook } from "@/lib/features/partners/webhook-delivery";
 
 export async function reviewPartnerApplication(
 	_previous: string,
@@ -104,5 +107,47 @@ export async function managePartnerCredential(
 				message: "Copy this key now. It is shown only once.",
 				token: credential.token,
 			}
-		: { message: "Credential revoked." };
+		: { message: "Credential revoked and webhook deliveries stopped." };
+}
+
+export async function managePartnerWebhook(
+	form: FormData,
+): Promise<CredentialResult> {
+	const { session } = await requireAdminSession();
+	const input = z
+		.object({
+			partnerId: z.uuid(),
+			endpointId: z.uuid().optional(),
+			event: z.enum(["save", "clear", "rotate"]),
+			url: z.string().trim().max(2048),
+		})
+		.safeParse(Object.fromEntries(form));
+	if (!input.success) return { message: "Invalid webhook request." };
+
+	try {
+		const result = await updatePartnerWebhook(session.user.id, input.data);
+		revalidatePath("/admin/partners");
+		return result;
+	} catch {
+		return { message: "Webhook settings could not be saved. Try again." };
+	}
+}
+
+export async function resendWebhookDelivery(_previous: string, form: FormData) {
+	await requireAdminSession();
+	const input = z
+		.object({ partnerId: z.uuid(), eventId: z.uuid() })
+		.safeParse(Object.fromEntries(form));
+	if (!input.success) return "Invalid webhook delivery.";
+	if (!/^[0-9a-fA-F]{64}$/.test(process.env.PARTNER_WEBHOOK_MASTER_KEY ?? ""))
+		return "Webhook signing is unavailable.";
+	try {
+		if (!(await resendPartnerWebhook(input.data.partnerId, input.data.eventId)))
+			return "Resending requires an active submissions:create key and a finished event for the current URL.";
+		schedulePartnerWebhooks({ eventId: input.data.eventId, limit: 1 });
+		revalidatePath("/admin/partners");
+		return "Resend queued.";
+	} catch {
+		return "The resend could not be queued. Try again.";
+	}
 }

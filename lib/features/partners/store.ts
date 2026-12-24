@@ -15,12 +15,13 @@ import {
 	partnerAudit,
 	partnerCredentials,
 	partnerRateLimits,
+	partnerWebhooks,
 	partners,
 } from "@/db/partners";
 import { users } from "@/db/users";
 import { checkCredential, createCredential } from "./credentials";
 import { digestSecret, type PartnerApplication } from "./onboarding";
-import { isPartnerScopeSet } from "./scopes";
+import { isPartnerScopeSet, submissionScope } from "./scopes";
 
 export async function consumePartnerRate(
 	bucket: string,
@@ -154,9 +155,9 @@ export async function confirmPartnerApplication(
 	});
 }
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-async function lockAdmin(tx: Transaction, actorId: string) {
+export async function lockAdmin(tx: Transaction, actorId: string) {
 	const [actor] = await tx
 		.select({ id: users.id })
 		.from(users)
@@ -237,7 +238,7 @@ export async function changePartnerCredential(
 			})
 			.from(partners)
 			.where(eq(partners.id, partnerId))
-			.for("update");
+			.for("no key update");
 		if (!partner) return false;
 
 		const [application] = await tx
@@ -280,6 +281,11 @@ export async function changePartnerCredential(
 				.set({ revokedAt: sql`now()` })
 				.where(eq(partnerCredentials.id, current.id));
 		}
+		if (change.event === "revoked") {
+			await tx
+				.delete(partnerWebhooks)
+				.where(eq(partnerWebhooks.partnerId, partnerId));
+		}
 		if ("credential" in change) {
 			await tx
 				.insert(partnerCredentials)
@@ -295,6 +301,37 @@ export async function changePartnerCredential(
 		});
 		return true;
 	});
+}
+
+export async function lockPartnerSubmissionAccess(
+	tx: Transaction,
+	partnerId: string,
+) {
+	const [partner] = await tx
+		.select({ id: partners.id })
+		.from(partners)
+		.where(eq(partners.id, partnerId))
+		.for("no key update");
+	if (!partner) return false;
+
+	const [credential] = await tx
+		.select({ id: partnerCredentials.id })
+		.from(partnerCredentials)
+		.innerJoin(partners, eq(partners.id, partnerCredentials.partnerId))
+		.innerJoin(
+			partnerApplications,
+			eq(partnerApplications.id, partners.applicationId),
+		)
+		.where(
+			and(
+				eq(partnerCredentials.partnerId, partnerId),
+				eq(partnerApplications.status, "approved"),
+				isNull(partnerCredentials.revokedAt),
+				gt(partnerCredentials.expiresAt, sql`clock_timestamp()`),
+				arrayContains(partnerCredentials.scopes, [submissionScope]),
+			),
+		);
+	return Boolean(credential);
 }
 
 export function authenticatePartner(authorization: string | null) {

@@ -116,3 +116,54 @@ export const partnerRateLimits = pgTable("partner_rate_limits", {
 	count: integer("count").notNull(),
 	resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
 }).enableRLS();
+
+export const partnerWebhooks = pgTable("partner_webhooks", {
+	partnerId: uuid("partner_id")
+		.primaryKey()
+		.references(() => partners.id),
+	endpointId: uuid("endpoint_id").notNull(),
+	url: text("url").notNull(),
+	secretSeed: uuid("secret_seed").notNull(),
+}).enableRLS();
+
+export const partnerWebhookEvents = pgTable(
+	"partner_webhook_events",
+	{
+		id: uuid("id").defaultRandom().primaryKey(),
+		partnerId: uuid("partner_id")
+			.notNull()
+			.references(() => partners.id),
+		endpointId: uuid("endpoint_id").notNull(),
+		institutionId: integer("institution_id").notNull(),
+		status: text("status")
+			.$type<"pending" | "approved" | "rejected">()
+			.notNull(),
+		category: text("category").notNull(),
+		slug: text("slug").notNull(),
+		reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		deliveryStatus: text("delivery_status")
+			.$type<"queued" | "delivered" | "failed" | "cancelled">()
+			.default("queued")
+			.notNull(),
+		attempts: integer("attempts").default(0).notNull(),
+		nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+		claimId: uuid("claim_id"),
+		lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }),
+		lastHttpStatus: integer("last_http_status"),
+		finishedAt: timestamp("finished_at", { withTimezone: true }),
+	},
+	(t) => [
+		index("partner_webhook_events_due")
+			.on(t.nextAttemptAt)
+			.where(sql`delivery_status = 'queued'`),
+		index("partner_webhook_events_finished")
+			.on(t.finishedAt)
+			.where(sql`delivery_status <> 'queued'`),
+		index("partner_webhook_events_recent").on(t.partnerId, t.createdAt),
+	],
+).enableRLS();

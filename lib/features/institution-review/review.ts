@@ -16,6 +16,7 @@ import {
 } from "@/lib/features/institution-review/review-core";
 import { submissionVersion } from "@/lib/features/institution-review/submission-version";
 import { STALE_SUBMISSION_MESSAGE } from "@/lib/features/institution-review/submission-version-messages";
+import { schedulePartnerWebhooks } from "@/lib/features/partners/webhook-after";
 import { syncQuestForInstitutions } from "@/lib/features/quest/sync";
 import {
 	appendReviewHistory,
@@ -78,7 +79,7 @@ export async function undoInstitutionReview(input: {
 }): Promise<typeof institutions.$inferSelect | null> {
 	assertActiveAdminReviewer(await findReviewer(input.reviewerId));
 
-	return db.transaction(async (tx) => {
+	const result = await db.transaction(async (tx) => {
 		let undoHistory: Partial<typeof institutions.$inferInsert> = {};
 		if (input.telegramOperation) {
 			const { op, row } = await consumeReviewOperation(
@@ -134,6 +135,9 @@ export async function undoInstitutionReview(input: {
 		}
 		return reverted;
 	});
+	if (result?.onboardedPartnerId)
+		schedulePartnerWebhooks({ institutionIds: [result.id] });
+	return result;
 }
 
 export const reviewPendingInstitution = createInstitutionReviewModule({
@@ -246,7 +250,7 @@ export const reviewPendingInstitution = createInstitutionReviewModule({
 	},
 	effects: {
 		afterReview: runReviewSideEffects,
-		scheduleReviewEmails,
+		scheduleReviewEmails: scheduleReviewNotifications,
 	},
 });
 
@@ -263,10 +267,14 @@ async function findReviewer(reviewerId: string) {
 	return reviewer ?? null;
 }
 
-function scheduleReviewEmails(
+function scheduleReviewNotifications(
 	decision: InstitutionReviewDecision,
 	rows: (typeof institutions.$inferSelect)[],
 ): void {
+	const institutionIds = rows
+		.filter((row) => row.onboardedPartnerId)
+		.map((row) => row.id);
+	if (institutionIds.length) schedulePartnerWebhooks({ institutionIds });
 	for (const row of rows) {
 		if (decision === "approved") {
 			scheduleApprovalEmail(row);
@@ -318,6 +326,10 @@ export async function undoInstitutionApprovals(input: {
 	});
 
 	if (reverted.length === 0) return [];
+	const institutionIds = reverted
+		.filter((row) => row.onboardedPartnerId)
+		.map((row) => row.id);
+	if (institutionIds.length) schedulePartnerWebhooks({ institutionIds });
 
 	revalidatePath("/admin/institutions/approved", "page");
 	revalidatePath("/admin/institutions/rejected", "page");
@@ -374,6 +386,6 @@ export const reviewPendingInstitutions = createInstitutionBatchReviewModule({
 	},
 	effects: {
 		afterReview: runReviewSideEffects,
-		scheduleReviewEmails,
+		scheduleReviewEmails: scheduleReviewNotifications,
 	},
 });

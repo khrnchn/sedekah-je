@@ -1,16 +1,22 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { createCredentialFormAction } from "@/lib/features/partners/credential-reveal";
 import {
 	type PartnerScope,
 	partnerScopeLabels,
 } from "@/lib/features/partners/scopes";
-import { managePartnerCredential, reviewPartnerApplication } from "./actions";
+import {
+	managePartnerCredential,
+	managePartnerWebhook,
+	resendWebhookDelivery,
+	reviewPartnerApplication,
+} from "./actions";
 
 export function ReviewApplicationForm({
 	id,
@@ -131,6 +137,12 @@ export function ManageCredentialForm({
 					/>
 				</div>
 				<CredentialButtons hasCredential={Boolean(credentialId)} />
+				{credentialId && (
+					<p className="text-sm text-muted-foreground">
+						Revoking the key clears the webhook URL and cancels queued
+						deliveries.
+					</p>
+				)}
 			</form>
 			<output className="block text-sm text-muted-foreground">{message}</output>
 			{token && (
@@ -175,6 +187,151 @@ function CredentialButtons({ hasCredential }: { hasCredential: boolean }) {
 					Revoke key
 				</Button>
 			)}
+		</div>
+	);
+}
+
+export function ManageWebhookForm({
+	partnerId,
+	endpoint,
+}: {
+	partnerId: string;
+	endpoint: { id: string; url: string } | undefined;
+}) {
+	const [secret, setSecret] = useState<string | null>(null);
+	const [message, setMessage] = useState("");
+	const action = createCredentialFormAction(
+		managePartnerWebhook,
+		setSecret,
+		setMessage,
+	);
+
+	return (
+		<div className="space-y-2">
+			<form action={action} className="space-y-2" key={endpoint?.id}>
+				<input type="hidden" name="partnerId" value={partnerId} />
+				{endpoint && (
+					<input type="hidden" name="endpointId" value={endpoint.id} />
+				)}
+				<Label htmlFor={`webhook-url-${partnerId}`}>Webhook URL</Label>
+				<Input
+					id={`webhook-url-${partnerId}`}
+					type="url"
+					name="url"
+					placeholder="https://partner.example/webhooks"
+					defaultValue={endpoint?.url}
+					maxLength={2048}
+					required
+				/>
+				<WebhookButtons configured={Boolean(endpoint)} />
+			</form>
+			<output className="block text-sm text-muted-foreground">{message}</output>
+			{secret && (
+				<div className="space-y-2">
+					<code className="block select-all break-all rounded-lg border bg-muted p-3 text-sm">
+						{secret}
+					</code>
+					<Button
+						type="button"
+						variant="outline"
+						onClick={() => setSecret(null)}
+					>
+						Hide secret
+					</Button>
+				</div>
+			)}
+		</div>
+	);
+}
+
+function WebhookButtons({ configured }: { configured: boolean }) {
+	const { pending } = useFormStatus();
+	return (
+		<div className="flex flex-wrap gap-2">
+			<Button type="submit" name="event" value="save" disabled={pending}>
+				Save URL
+			</Button>
+			{configured && (
+				<>
+					<Button
+						type="submit"
+						name="event"
+						value="rotate"
+						variant="outline"
+						formNoValidate
+						disabled={pending}
+					>
+						Rotate signing secret
+					</Button>
+					<Button
+						type="submit"
+						name="event"
+						value="clear"
+						variant="destructive"
+						formNoValidate
+						disabled={pending}
+					>
+						Clear webhook
+					</Button>
+				</>
+			)}
+		</div>
+	);
+}
+
+export function ResendWebhookForm({
+	partnerId,
+	eventId,
+}: {
+	partnerId: string;
+	eventId: string;
+}) {
+	const [message, action, pending] = useActionState(resendWebhookDelivery, "");
+	return (
+		<form action={action} className="flex flex-wrap items-center gap-2">
+			<input type="hidden" name="partnerId" value={partnerId} />
+			<input type="hidden" name="eventId" value={eventId} />
+			<Button size="sm" variant="outline" type="submit" disabled={pending}>
+				Resend
+			</Button>
+			<output className="text-sm text-muted-foreground">{message}</output>
+		</form>
+	);
+}
+
+export function WebhookSetupPrompt({
+	partnerId,
+	prompt,
+}: {
+	partnerId: string;
+	prompt: string;
+}) {
+	const preview = useRef<HTMLTextAreaElement>(null);
+	const [message, setMessage] = useState("");
+	const id = `webhook-setup-${partnerId}`;
+	return (
+		<div className="space-y-2">
+			<Label htmlFor={id}>Setup prompt preview</Label>
+			<Textarea id={id} ref={preview} readOnly value={prompt} rows={7} />
+			<div className="flex flex-wrap items-center gap-2">
+				<Button
+					type="button"
+					variant="outline"
+					onClick={async () => {
+						try {
+							await navigator.clipboard.writeText(prompt);
+							setMessage("Setup prompt copied.");
+						} catch {
+							preview.current?.focus();
+							preview.current?.select();
+							setMessage("The prompt is selected. Copy it to your clipboard.");
+						}
+					}}
+				>
+					Copy setup prompt
+				</Button>
+				<output className="text-sm text-muted-foreground">{message}</output>
+			</div>
 		</div>
 	);
 }

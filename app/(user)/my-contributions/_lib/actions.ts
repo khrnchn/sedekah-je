@@ -13,6 +13,7 @@ import {
 } from "@/lib/features/institution-review/pending-edit";
 import { prepareSubmissionQr } from "@/lib/features/institution-review/submission-qr";
 import { submissionVersion } from "@/lib/features/institution-review/submission-version";
+import { schedulePartnerWebhooks } from "@/lib/features/partners/webhook-after";
 import { syncQuestForInstitutions } from "@/lib/features/quest/sync";
 import type { categories, states } from "@/lib/institution-constants";
 import {
@@ -106,6 +107,7 @@ export async function updateRejectedInstitution(
 			slug: institutions.slug,
 			status: institutions.status,
 			contributorId: institutions.contributorId,
+			onboardedPartnerId: institutions.onboardedPartnerId,
 			qrImage: institutions.qrImage,
 			qrContent: institutions.qrContent,
 			category: institutions.category,
@@ -211,6 +213,9 @@ export async function updateRejectedInstitution(
 				.where(eq(institutions.id, institutionId));
 			await syncQuestForInstitutions(tx, [institutionId]);
 		});
+
+		if (existing.onboardedPartnerId)
+			schedulePartnerWebhooks({ institutionIds: [institutionId] });
 
 		try {
 			await logRejectedInstitutionUpdate({

@@ -1,3 +1,4 @@
+import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { AdminLayout } from "@/components/layout/admin-layout";
 import { AppSidebar } from "@/components/layout/app-sidebar";
@@ -6,9 +7,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { db } from "@/db";
+import { partnerWebhookEvents, partnerWebhooks } from "@/db/partners";
 import { requireAdminSession } from "@/lib/auth-helpers";
 import { listPartnerApplications } from "@/lib/features/partners/store";
-import { ManageCredentialForm, ReviewApplicationForm } from "./forms";
+import { partnerWebhookSetupPrompt } from "@/lib/features/partners/webhook-setup";
+import {
+	ManageCredentialForm,
+	ManageWebhookForm,
+	ResendWebhookForm,
+	ReviewApplicationForm,
+	WebhookSetupPrompt,
+} from "./forms";
 
 const statusVariants = {
 	unverified: "outline",
@@ -34,7 +44,7 @@ export default async function AdminPartnersPage({
 			<SidebarInset className="min-w-0">
 				<AdminLayout
 					title="Partner applications"
-					description="Review verified applications and manage partner API keys."
+					description="Review verified applications and manage partner API keys and webhooks."
 					breadcrumbs={[{ label: "Partners" }]}
 				>
 					{rows.length === 0 && (
@@ -134,6 +144,12 @@ export default async function AdminPartnersPage({
 												)}
 											</div>
 										)}
+										{row.partnerId && (
+											<PartnerWebhooks
+												partnerId={row.partnerId}
+												organization={row.organization}
+											/>
+										)}
 									</CardContent>
 								</Card>
 							</section>
@@ -159,5 +175,87 @@ export default async function AdminPartnersPage({
 				</AdminLayout>
 			</SidebarInset>
 		</SidebarProvider>
+	);
+}
+
+async function PartnerWebhooks({
+	partnerId,
+	organization,
+}: {
+	partnerId: string;
+	organization: string;
+}) {
+	const [[endpoint], deliveries] = await Promise.all([
+		db
+			.select({ id: partnerWebhooks.endpointId, url: partnerWebhooks.url })
+			.from(partnerWebhooks)
+			.where(eq(partnerWebhooks.partnerId, partnerId)),
+		db
+			.select({
+				id: partnerWebhookEvents.id,
+				endpointId: partnerWebhookEvents.endpointId,
+				institutionId: partnerWebhookEvents.institutionId,
+				status: partnerWebhookEvents.status,
+				deliveryStatus: partnerWebhookEvents.deliveryStatus,
+				attempts: partnerWebhookEvents.attempts,
+				createdAt: partnerWebhookEvents.createdAt,
+				lastHttpStatus: partnerWebhookEvents.lastHttpStatus,
+			})
+			.from(partnerWebhookEvents)
+			.where(eq(partnerWebhookEvents.partnerId, partnerId))
+			.orderBy(
+				desc(partnerWebhookEvents.createdAt),
+				desc(partnerWebhookEvents.id),
+			)
+			.limit(10),
+	]);
+	return (
+		<section className="space-y-3 border-t pt-4">
+			<WebhookSetupPrompt
+				partnerId={partnerId}
+				prompt={partnerWebhookSetupPrompt(organization)}
+			/>
+			<ManageWebhookForm partnerId={partnerId} endpoint={endpoint} />
+			{deliveries.length > 0 && (
+				<>
+					<h3 className="text-sm font-medium">Recent webhook deliveries</h3>
+					<ul className="divide-y rounded-lg border px-3">
+						{deliveries.map((event) => {
+							const current = event.endpointId === endpoint?.id;
+							const status = event.deliveryStatus;
+							return (
+								<li
+									key={event.id}
+									className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+								>
+									<div>
+										<code>institution.{event.status}</code> · #
+										{event.institutionId}
+										<p className="text-muted-foreground">
+											<span className="capitalize">{status}</span> ·{" "}
+											{event.attempts}{" "}
+											{event.attempts === 1 ? "attempt" : "attempts"}
+											{event.lastHttpStatus !== null &&
+												` · HTTP ${event.lastHttpStatus}`}
+											{" · "}
+											<time dateTime={event.createdAt.toISOString()}>
+												{event.createdAt.toISOString()}
+											</time>
+										</p>
+									</div>
+									{current &&
+										(status === "failed" || status === "delivered") && (
+											<ResendWebhookForm
+												partnerId={partnerId}
+												eventId={event.id}
+											/>
+										)}
+								</li>
+							);
+						})}
+					</ul>
+				</>
+			)}
+		</section>
 	);
 }

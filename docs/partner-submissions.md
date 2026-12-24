@@ -126,3 +126,113 @@ A duplicate response identifies an existing record. It does **not** guarantee
 that the attempted submission previously succeeded or that its submitted name,
 location, or other details were saved. Duplicate requests stop before image
 upload, geocoding, database insertion, or Telegram notification.
+
+## Check review status
+
+Send `GET https://sedekah.je/api/partners/submissions/123` with a Bearer
+partner key carrying `submissions:create`. Use the ID returned by the
+submission endpoint. The status check has its own limit of 120 authorized
+requests per hour per partner, shared across its keys.
+
+A successful response contains `id`, `status` (`pending`, `approved`, or
+`rejected`), and `reviewedAt` (an ISO 8601 UTC timestamp or `null`). An
+approved submission also includes its public `url`.
+
+Missing IDs and IDs outside the authenticated partner's submissions return the
+same `404`. Invalid or missing credentials return `401`, insufficient scope
+returns `403`, reaching the limit returns `429`, and temporary unavailability returns `503`. Responses carry
+`Cache-Control: no-store`.
+
+## Review webhooks
+
+An admin sets one webhook URL per partner at `/admin/partners`. Use a public
+HTTPS endpoint on port 443, without URL credentials or a fragment. The
+sender validates DNS when saving and before each delivery, connects directly
+to a checked public address while verifying the original TLS identity, and
+does not follow redirects.
+
+Once configured, review status changes queue a JSON `POST`. The event names
+are `institution.approved`, `institution.rejected`, and `institution.pending`
+when a review is undone. Undoing an approval into rejected status sends
+`institution.rejected`. Creating a pending submission does not send an event.
+
+```json
+{
+	"id": "37e13943-0bc1-4d80-acac-3c54737af3fe",
+	"event": "institution.approved",
+	"institutionId": 123,
+	"status": "approved",
+	"reviewedAt": "2026-12-24T12:00:00.000Z",
+	"url": "https://sedekah.je/masjid/masjid-amanah"
+}
+```
+
+The `url` field appears only for approvals. `reviewedAt` is `null` when review
+is undone into pending status. Acknowledge successful processing with any
+`2xx` response. The sender has a four-second deadline, including DNS and TLS.
+Each event gets up to five attempts, with delays of 1, 2, 4 and 8 minutes
+after failures. Scheduled runs can add to those delays. Use the event ID to
+deduplicate retries and manual resends. An interrupted attempt can have reached
+your endpoint. Events can arrive out of order, so use the status endpoint if
+you need the latest state.
+
+The admin can view the ten most recent events per partner and resend a
+delivered or failed event for the current endpoint with a fresh retry budget.
+An active key with `submissions:create` is required to save a URL, rotate
+the signing secret, or resend a delivery. Revoking API access clears the
+webhook and cancels its queued deliveries. An HTTP request already in flight
+may still finish. Rotating an API key preserves the webhook. Clearing or
+replacing an endpoint cancels its queued deliveries.
+
+Use **Copy setup prompt** in the partner's webhook section to share setup
+instructions before an endpoint is configured. Test staging first, then
+replace the URL with production. Each new URL issues a new signing secret.
+Share credentials separately from the setup prompt.
+
+### Verify the signature
+
+The admin sees the secret once when setting a new URL or rotating the secret.
+Share it securely with the partner. Rotation applies to subsequent attempts,
+including retries. The key is the secret string as shown, encoded as UTF-8.
+The sender uses HMAC SHA-256 over the Unix timestamp in seconds, a literal
+period, and the exact raw request body.
+
+```js
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function verify(timestamp, signature, rawBody, secret) {
+	if (!/^[0-9]{1,12}$/.test(timestamp ?? "")) return false;
+	if (Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp)) > 300)
+		return false;
+	if (!/^sha256=[0-9a-f]{64}$/.test(signature ?? "")) return false;
+
+	const expected = createHmac("sha256", secret)
+		.update(timestamp + ".")
+		.update(rawBody) // The request body as a Buffer, before parsing JSON
+		.digest();
+	return timingSafeEqual(expected, Buffer.from(signature.slice(7), "hex"));
+}
+
+// Read X-Sedekah-Timestamp and X-Sedekah-Signature from the request headers.
+```
+
+### Operations
+
+Apply migrations `0024_partner_webhooks` and `0025_partner_webhook_lifecycle` before releasing the code. Configure
+a stable, dedicated `PARTNER_WEBHOOK_MASTER_KEY` in the app and retry process.
+It is 32 random bytes encoded as 64 hex characters. The database stores a
+random seed per configuration. The server derives each partner's secret with
+HMAC using the master key, partner ID and seed. Rotating a partner's secret
+changes its seed. Losing or replacing the master key invalidates all issued
+webhook secrets and requires reissuing them to partners.
+
+The app attempts delivery after the review response and stores pending work
+in Postgres. The repo has no scheduled job. The smallest deployment option is
+a Railway Cron service using the same code and runtime configuration, running
+`bun scripts/deliver-partner-webhooks.ts` on `*/5 * * * *`.
+[Railway Cron Jobs](https://docs.railway.com/cron-jobs)
+
+The command removes finished deliveries 90 days after completion, keeps
+queued deliveries, drains up to 100 due events, and exits. Configure this schedule
+before enabling partner webhooks so retries and work interrupted by restarts
+are picked up even when the app receives no traffic.
