@@ -90,7 +90,8 @@ export async function getMissingQrMosques(): Promise<MissingQrMosque[]> {
 	const mosques = await getQuestMosques(null);
 
 	return mosques.flatMap((mosque) => {
-		if (mosque.status === "has_qr" || !mosque.coords) return [];
+		if (mosque.status === "has_qr" || mosque.submissionClosed || !mosque.coords)
+			return [];
 		const district = districtByName(mosque.district);
 		if (!district) return [];
 

@@ -4,6 +4,7 @@ import type { QuestAttemptStatus } from "@/db/quest_attempts";
 import {
 	classifyQuestQr,
 	deriveQuestStatus,
+	isQuestSubmissionClosed,
 	type LinkCandidate,
 	resolveQuestLink,
 } from "./rules";
@@ -113,4 +114,9 @@ test("classifies QR", () => {
 		classifyQuestQr({ duplicate: {}, linkedToQuestMosqueId: null }),
 		{ kind: "blocked" },
 	);
+});
+
+test("submissions are closed only for listed mosques", () => {
+	assert.equal(isQuestSubmissionClosed("453"), true);
+	assert.equal(isQuestSubmissionClosed("454"), false);
 });
