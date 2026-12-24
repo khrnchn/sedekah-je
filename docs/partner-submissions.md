@@ -227,12 +227,12 @@ changes its seed. Losing or replacing the master key invalidates all issued
 webhook secrets and requires reissuing them to partners.
 
 The app attempts delivery after the review response and stores pending work
-in Postgres. The repo has no scheduled job. The smallest deployment option is
-a Railway Cron service using the same code and runtime configuration, running
-`bun scripts/deliver-partner-webhooks.ts` on `*/5 * * * *`.
-[Railway Cron Jobs](https://docs.railway.com/cron-jobs)
+in Postgres. The Railway Cron service `partner-webhook-retries` retries the
+rest by running `bun scripts/deliver-partner-webhooks.ts` on `*/5 * * * *`
+from the same repo, with the build command `true`. These settings live in
+Railway, not in `railway.toml`. It references `DATABASE_URL` and
+`PARTNER_WEBHOOK_MASTER_KEY` from the website service. `env.ts` also requires
+the R2 variables, which hold unused placeholders there.
 
 The command removes finished deliveries 90 days after completion, keeps
-queued deliveries, drains up to 100 due events, and exits. Configure this schedule
-before enabling partner webhooks so retries and work interrupted by restarts
-are picked up even when the app receives no traffic.
+queued deliveries, drains up to 100 due events, and exits.

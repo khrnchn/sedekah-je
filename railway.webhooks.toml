@@ -1,8 +1,0 @@
-# Config for the partner-webhook-retries cron service. The website uses railway.toml.
-[build]
-buildCommand = "true"
-
-[deploy]
-startCommand = "bun scripts/deliver-partner-webhooks.ts"
-cronSchedule = "*/5 * * * *"
-restartPolicyType = "NEVER"
