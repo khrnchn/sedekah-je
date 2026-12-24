@@ -18,11 +18,11 @@ const messages: Record<string, string> = {
 	invalid:
 		"Check your application details, including the website URL, expected request volume, and at least one scope.",
 	limited: "Too many attempts. Try again later.",
+	"sign-in-required": "Sign in again to continue your application.",
 	unavailable:
 		"Partner onboarding is temporarily unavailable. Try again later.",
 	verified: "Email verified. Your application is in the review queue.",
-	"invalid-code":
-		"This code is invalid, expired, already used, or temporarily rate limited.",
+	"invalid-code": "This code is invalid, expired, or already used.",
 };
 
 function Field({

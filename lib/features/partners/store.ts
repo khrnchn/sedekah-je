@@ -22,8 +22,12 @@ import { checkCredential, createCredential } from "./credentials";
 import { digestSecret, type PartnerApplication } from "./onboarding";
 import { isPartnerScopeSet } from "./scopes";
 
-export async function consumePartnerRate(bucket: string, limit: number) {
-	const rows = await db
+export async function consumePartnerRate(
+	bucket: string,
+	limit: number,
+	executor: Pick<typeof db, "insert"> = db,
+) {
+	const rows = await executor
 		.insert(partnerRateLimits)
 		.values({ bucket, count: 1, resetAt: sql`now() + interval '1 hour'` })
 		.onConflictDoUpdate({
@@ -44,14 +48,10 @@ const activeApplication = inArray(partnerApplications.status, [
 ]);
 
 export async function stagePartnerApplication(
+	applicantUserId: string,
 	input: PartnerApplication,
 	challengeDigest: string,
 ) {
-	if (!(await consumePartnerRate("apply:global", 120))) return "limited";
-	if (
-		!(await consumePartnerRate(`apply:email:${digestSecret(input.email)}`, 3))
-	)
-		return "limited";
 	const dedupe = digestSecret(
 		JSON.stringify([
 			input.email,
@@ -59,20 +59,33 @@ export async function stagePartnerApplication(
 			input.app.normalize("NFKC").toLowerCase().replace(/\s+/g, " "),
 		]),
 	);
-	const [existing] = await db
-		.select({ id: partnerApplications.id })
-		.from(partnerApplications)
-		.where(and(eq(partnerApplications.dedupe, dedupe), activeApplication))
-		.limit(1);
-	if (existing) return "duplicate";
+	return db.transaction(async (tx) => {
+		const [existing] = await tx
+			.select({ id: partnerApplications.id })
+			.from(partnerApplications)
+			.where(and(eq(partnerApplications.dedupe, dedupe), activeApplication))
+			.limit(1);
+		if (existing) return "duplicate";
+		if (!(await consumePartnerRate(`apply:user:${applicantUserId}`, 3, tx)))
+			return "limited";
+		if (
+			!(await consumePartnerRate(
+				`apply:email:${digestSecret(input.email)}`,
+				3,
+				tx,
+			))
+		)
+			return "limited";
 
-	await db.insert(partnerApplications).values({
-		...input,
-		dedupe,
-		challengeDigest,
-		challengeExpiresAt: sql`now() + interval '30 minutes'`,
+		await tx.insert(partnerApplications).values({
+			...input,
+			applicantUserId,
+			dedupe,
+			challengeDigest,
+			challengeExpiresAt: sql`now() + interval '30 minutes'`,
+		});
+		return "stored";
 	});
-	return "stored";
 }
 
 export async function discardPartnerChallenge(digest: string) {
@@ -86,8 +99,10 @@ export async function discardPartnerChallenge(digest: string) {
 		);
 }
 
-export async function confirmPartnerApplication(digest: string) {
-	if (!(await consumePartnerRate("verify:global", 300))) return false;
+export async function confirmPartnerApplication(
+	applicantUserId: string,
+	digest: string,
+) {
 	return db.transaction(async (tx) => {
 		const [application] = await tx
 			.select({
@@ -97,6 +112,7 @@ export async function confirmPartnerApplication(digest: string) {
 			.from(partnerApplications)
 			.where(
 				and(
+					eq(partnerApplications.applicantUserId, applicantUserId),
 					eq(partnerApplications.challengeDigest, digest),
 					gt(partnerApplications.challengeExpiresAt, sql`now()`),
 				),
@@ -316,6 +332,7 @@ export function listPartnerApplications(offset: number) {
 			app: partnerApplications.app,
 			website: partnerApplications.website,
 			email: partnerApplications.email,
+			applicantEmail: users.email,
 			useCase: partnerApplications.useCase,
 			monthlyVolume: partnerApplications.monthlyVolume,
 			scopes: partnerApplications.scopes,
@@ -327,6 +344,7 @@ export function listPartnerApplications(offset: number) {
 			expiresAt: partnerCredentials.expiresAt,
 		})
 		.from(partnerApplications)
+		.leftJoin(users, eq(users.id, partnerApplications.applicantUserId))
 		.leftJoin(partners, eq(partners.applicationId, partnerApplications.id))
 		.leftJoin(
 			partnerCredentials,

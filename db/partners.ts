@@ -16,6 +16,9 @@ export const partnerApplications = pgTable(
 	"partner_applications",
 	{
 		id: uuid("id").defaultRandom().primaryKey(),
+		applicantUserId: text("applicant_user_id").references(() => users.id, {
+			onDelete: "set null",
+		}),
 		organization: text("organization").notNull(),
 		app: text("app").notNull(),
 		website: text("website").notNull(),

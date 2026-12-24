@@ -64,9 +64,15 @@ export default async function AdminPartnersPage({
 											</div>
 											<div>
 												<dt className="text-muted-foreground">
-													Verified email
+													Verified contact email
 												</dt>
 												<dd>{row.email}</dd>
+											</div>
+											<div>
+												<dt className="text-muted-foreground">
+													Applicant account
+												</dt>
+												<dd>{row.applicantEmail ?? "Unavailable"}</dd>
 											</div>
 											<div>
 												<dt className="text-muted-foreground">
