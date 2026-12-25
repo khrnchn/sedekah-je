@@ -33,19 +33,31 @@ export async function RamadhanBanner() {
 					<FridayBanner feature={friday} />
 					<Link
 						href="/ramadhan/undi"
-						className="group flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:border-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:flex-col lg:items-start lg:justify-center lg:p-4"
+						className="group flex min-w-0 items-stretch overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
-						<span className="min-w-0 flex-1 lg:flex-none">
-							<span className="block text-xs tabular-nums text-muted-foreground">
-								{daysLeft} hari lagi ke Ramadan
+						<span className="hidden w-28 shrink-0 flex-col items-center justify-center bg-[oklch(0.29_0.045_195)] px-2 text-center text-white dark:bg-primary lg:flex">
+							<span className="text-4xl font-extrabold tabular-nums leading-none tracking-[-0.03em]">
+								{daysLeft}
 							</span>
-							<span className="block text-balance text-sm font-semibold leading-snug text-foreground lg:mt-1 lg:text-base lg:font-bold">
-								Undi masjid untuk 30 Hari 30 QR
+							<span className="mt-1 text-[11px] font-medium leading-tight text-white/85">
+								hari lagi
+								<br />
+								ke Ramadan
 							</span>
 						</span>
-						<span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-primary">
-							{votingOpen ? "Undi sekarang" : "Lihat masjid"}
-							<ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+						<span className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 lg:flex-col lg:items-start lg:justify-center lg:gap-2 lg:p-4">
+							<span className="min-w-0 flex-1 lg:flex-none">
+								<span className="block text-xs tabular-nums text-muted-foreground lg:hidden">
+									{daysLeft} hari lagi ke Ramadan
+								</span>
+								<span className="block text-balance text-sm font-semibold leading-snug text-foreground lg:text-base lg:font-bold">
+									Undi masjid untuk 30 Hari 30 QR
+								</span>
+							</span>
+							<span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-primary">
+								{votingOpen ? "Undi sekarang" : "Lihat masjid"}
+								<ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+							</span>
 						</span>
 					</Link>
 				</div>
