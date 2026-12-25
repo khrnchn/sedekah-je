@@ -197,7 +197,8 @@ export function FridayBanner({ feature }: { feature: FridayCampaignFeature }) {
 						fluid
 						qrContent={feature.qrContent}
 						supportedPayment={supportedPayment}
-						className="rounded-sm"
+						// The payment strip wraps to two lines at the mobile size.
+						className="rounded-sm max-sm:!pb-[4.5%] max-sm:[&>:last-child]:hidden"
 					/>
 				) : feature.qrImage ? (
 					<Image
