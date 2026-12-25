@@ -24,7 +24,32 @@ export async function RamadhanBanner() {
 	if (!timing) return null;
 	const { now, next, paused } = timing;
 	const votingOpen = now >= opens && !paused;
-	if (now < closes)
+	if (now < closes) {
+		const daysLeft = Math.ceil((ramadan - now) / 86400000);
+		const friday = await getCurrentFridayCampaign().catch(() => null);
+		if (friday)
+			return (
+				<div className="grid gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-3">
+					<FridayBanner feature={friday} />
+					<Link
+						href="/ramadhan/undi"
+						className="group flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:border-foreground/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:flex-col lg:items-start lg:justify-center lg:p-4"
+					>
+						<span className="min-w-0 flex-1 lg:flex-none">
+							<span className="block text-xs tabular-nums text-muted-foreground">
+								{daysLeft} hari lagi ke Ramadan
+							</span>
+							<span className="block text-balance text-sm font-semibold leading-snug text-foreground lg:mt-1 lg:text-base lg:font-bold">
+								Undi masjid untuk 30 Hari 30 QR
+							</span>
+						</span>
+						<span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-primary">
+							{votingOpen ? "Undi sekarang" : "Lihat masjid"}
+							<ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+						</span>
+					</Link>
+				</div>
+			);
 		return (
 			<Link
 				href="/ramadhan/undi"
@@ -32,7 +57,7 @@ export async function RamadhanBanner() {
 			>
 				<span className="flex w-24 shrink-0 flex-col items-center justify-center bg-[oklch(0.29_0.045_195)] px-2 py-3 text-center text-white dark:bg-primary sm:w-28">
 					<span className="text-3xl font-extrabold tabular-nums leading-none tracking-[-0.03em]">
-						{Math.ceil((ramadan - now) / 86400000)}
+						{daysLeft}
 					</span>
 					<span className="mt-1 text-[11px] font-medium leading-tight text-white/85">
 						hari lagi
@@ -59,6 +84,7 @@ export async function RamadhanBanner() {
 				</span>
 			</Link>
 		);
+	}
 	const banner = await campaignBanner().catch(() => null);
 	if (next)
 		return (
