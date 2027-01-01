@@ -254,7 +254,7 @@ export function InstitutionQrPanel({
 			</p>
 			{approvedMonth && (
 				<p className="mt-1 text-xs text-muted-foreground">
-					QR diluluskan penyemak{" "}
+					QR disemak{" "}
 					{new Intl.DateTimeFormat("ms-MY", {
 						month: "long",
 						year: "numeric",
