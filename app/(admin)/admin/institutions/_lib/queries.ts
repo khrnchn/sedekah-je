@@ -117,9 +117,13 @@ export async function getPendingQrDuplicates(): Promise<
 
 /**
  * The live record a single pending institution duplicates by exact qrContent,
- * for the banner on the review page.
+ * for the banner on the review page. With newQrContent, checks that unsaved
+ * value instead, and ignores it when it matches what is already stored.
  */
-export async function getQrContentDuplicate(institutionId: number) {
+export async function getQrContentDuplicate(
+	institutionId: number,
+	newQrContent?: string,
+) {
 	await requireAdminSession();
 
 	const [pending] = await db
@@ -129,8 +133,10 @@ export async function getQrContentDuplicate(institutionId: number) {
 		.limit(1);
 
 	// Presence is checked on the trimmed value but matched raw, same as the bot.
-	const qrContent = pending?.qrContent;
+	const qrContent = newQrContent?.trim() ?? pending?.qrContent;
 	if (!qrContent?.trim()) return null;
+	if (newQrContent !== undefined && qrContent === pending?.qrContent)
+		return null;
 
 	const [duplicate] = await db
 		.select({

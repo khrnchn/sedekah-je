@@ -131,6 +131,10 @@ export async function updateInstitutionByAdmin(
 	if (payload.category) {
 		updatePayload.category = normalizeInstitutionCategory(payload.category);
 	}
+	if (payload.qrContent) {
+		// Duplicate checks compare the exact value, so pasted whitespace hides a match.
+		updatePayload.qrContent = payload.qrContent.trim();
+	}
 	if (payload.name) {
 		updatePayload.name = payload.name.trim();
 		const newSlug = await generateUniqueSlug(updatePayload.name, id);

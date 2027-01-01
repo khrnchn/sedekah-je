@@ -57,6 +57,7 @@ import {
 	getPendingListHref,
 	getPendingReviewHref,
 } from "../../_lib/pending-review-scope";
+import { getQrContentDuplicate } from "../../_lib/queries";
 
 const actionShortcutClassName =
 	"ml-2 inline-flex size-5 items-center justify-center border-[color-mix(in_oklab,currentColor_35%,transparent)] bg-transparent p-0 text-inherit shadow-none";
@@ -202,6 +203,23 @@ export default function ReviewActions({
 				setIsSaving(false);
 				return;
 			}
+			// The form may have just saved a QR that was not there on page load.
+			try {
+				const savedDuplicate = await getQrContentDuplicate(institutionId);
+				if (savedDuplicate) {
+					toast.error("Duplicate QR, not approved", {
+						description: `Same QR content as #${savedDuplicate.id} ${savedDuplicate.name}.`,
+					});
+					router.refresh();
+					setIsSaving(false);
+					return;
+				}
+			} catch (e) {
+				console.error("[duplicate-check]", e);
+				toast.error("Could not check for a duplicate QR. Please try again.");
+				setIsSaving(false);
+				return;
+			}
 			let nextId: number | null = null;
 			try {
 				nextId = await getNextPendingInstitutionId(
@@ -252,9 +270,12 @@ export default function ReviewActions({
 	const saveOnly = useCallback(async () => {
 		setIsSaving(true);
 		const ok = await formRef.current?.save();
-		if (ok) toast.success("Changes saved");
+		if (ok) {
+			toast.success("Changes saved");
+			router.refresh();
+		}
 		setIsSaving(false);
-	}, [formRef]);
+	}, [formRef, router]);
 
 	const rejectAsDuplicate = () => {
 		if (!duplicate) return;

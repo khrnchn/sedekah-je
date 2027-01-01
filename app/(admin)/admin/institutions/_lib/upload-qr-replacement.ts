@@ -7,6 +7,7 @@ import { STALE_SUBMISSION_MESSAGE } from "@/lib/features/institution-review/subm
 import { r2Storage } from "@/lib/integrations/r2-client";
 import { decodeQrFromBuffer } from "@/lib/qr-decode";
 import { updateInstitutionByAdmin } from "./actions";
+import { getQrContentDuplicate } from "./queries";
 
 async function readReplacement(data: FormData) {
 	const file = data.get("qrImage");
@@ -56,6 +57,15 @@ export async function saveQrReplacement(
 	if (!expectedVersion || result.qrContent !== previewContent) {
 		return {
 			error: "The QR changed. Select the image again and verify the recipient.",
+		};
+	}
+	const duplicate = await getQrContentDuplicate(
+		institutionId,
+		result.qrContent,
+	);
+	if (duplicate) {
+		return {
+			error: `This QR already belongs to #${duplicate.id} ${duplicate.name}.`,
 		};
 	}
 	const qrImage = await r2Storage.uploadFile(result.buffer);

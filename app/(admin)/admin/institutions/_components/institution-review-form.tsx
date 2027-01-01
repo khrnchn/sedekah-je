@@ -79,7 +79,10 @@ import {
 	lonString,
 	parseCoordPaste,
 } from "../_lib/coordinate-fields";
-import { searchApprovedInstitutionsForDuplicateCheck } from "../_lib/queries";
+import {
+	getQrContentDuplicate,
+	searchApprovedInstitutionsForDuplicateCheck,
+} from "../_lib/queries";
 
 type PartialInstitution = Partial<Institution> & {
 	id: number;
@@ -297,9 +300,22 @@ const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
 			} as Parameters<typeof updateInstitutionByAdmin>[1];
 		}
 
+		// Pending records may still save a duplicate: approval is blocked, and the
+		// review page then offers to reject it as a duplicate.
+		async function isBlockedByDuplicateQr(qrContent: string | undefined) {
+			if (!editableQrContent || !qrContent) return false;
+			const duplicate = await getQrContentDuplicate(institution.id, qrContent);
+			if (!duplicate) return false;
+			toast.error("QR already in use", {
+				description: `Same QR content as #${duplicate.id} ${duplicate.name}. Changes were not saved.`,
+			});
+			return true;
+		}
+
 		async function saveChanges(data: LocalFormData) {
 			startTransition(async () => {
 				try {
+					if (await isBlockedByDuplicateQr(data.qrContent)) return;
 					const [updated] = await updateInstitutionByAdmin(
 						institution.id,
 						buildPayload(data),
@@ -332,6 +348,7 @@ const InstitutionReviewForm = forwardRef<ReviewFormHandle, Props>(
 				}
 				const values = getValues();
 				try {
+					if (await isBlockedByDuplicateQr(values.qrContent)) return false;
 					const [updated] = await updateInstitutionByAdmin(
 						institution.id,
 						buildPayload(values),

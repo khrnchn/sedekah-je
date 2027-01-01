@@ -214,6 +214,16 @@ export default function PendingInstitutionsTable({
 				return;
 			}
 
+			const duplicates = filteredData.filter(
+				(row) => selection[row.id] && row.duplicateOf,
+			);
+			if (action === "approve" && duplicates.length > 0) {
+				toast.error("Selection includes duplicate QRs", {
+					description: `Deselect or reject ${duplicates.map((row) => `#${row.id}`).join(", ")} first.`,
+				});
+				return;
+			}
+
 			const reviewed =
 				action === "approve"
 					? await batchApproveInstitutions(selectedIds, notes)

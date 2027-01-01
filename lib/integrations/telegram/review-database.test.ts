@@ -6,6 +6,7 @@ import { institutions, telegramReviewOperations, users } from "@/db/schema";
 import { env } from "@/env";
 import {
 	reviewPendingInstitution,
+	reviewPendingInstitutions,
 	undoInstitutionReview,
 } from "@/lib/features/institution-review/review";
 import {
@@ -169,6 +170,40 @@ localTest(
 			/MASJID AMANAH/,
 		);
 		assert.match(JSON.stringify(updated.reviewMetadata?.history), /test.png/);
+	},
+);
+localTest(
+	"Postgres: admin single and batch approvals reject a QR another live record uses",
+	async () => {
+		const row = await seed();
+		const { id: _id, ...other } = makeRecord({
+			slug: "admin-duplicate",
+			qrContent: row.qrContent,
+		});
+		const [duplicate] = await db.insert(institutions).values(other).returning();
+		const review = { reviewerId: actor, decision: "approved" as const };
+		await assert.rejects(
+			() => reviewPendingInstitution({ ...review, institutionId: row.id }),
+			/Duplicate QR/,
+		);
+		await assert.rejects(
+			() =>
+				reviewPendingInstitutions({
+					...review,
+					institutionIds: [row.id, duplicate.id],
+				}),
+			/Duplicate QR/,
+		);
+		assert.equal((await current(row.id)).status, "pending");
+		assert.equal((await current(duplicate.id)).status, "pending");
+
+		await reviewPendingInstitution({
+			institutionId: duplicate.id,
+			reviewerId: actor,
+			decision: "rejected",
+		});
+		await reviewPendingInstitution({ ...review, institutionId: row.id });
+		assert.equal((await current(row.id)).status, "approved");
 	},
 );
 localTest(

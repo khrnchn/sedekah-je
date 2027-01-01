@@ -1,4 +1,5 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { after } from "next/server";
 import { db } from "@/db";
@@ -241,8 +242,10 @@ export const reviewPendingInstitution = createInstitutionReviewModule({
 					.returning();
 
 				if (!updated) return null;
-				if (input.decision === "approved")
+				if (input.decision === "approved") {
+					await assertNoDuplicateQr(tx, [updated.id]);
 					await queueApprovalEmails(tx, [updated.id]);
+				}
 				await syncQuestForInstitutions(tx, [updated.id]);
 				return updated;
 			});
@@ -253,6 +256,40 @@ export const reviewPendingInstitution = createInstitutionReviewModule({
 		scheduleReviewEmails: scheduleReviewNotifications,
 	},
 });
+
+// Runs after the status update so two pending copies in one batch also collide.
+// Throwing rolls the approval back.
+async function assertNoDuplicateQr(
+	tx: Pick<typeof db, "select">,
+	approvedIds: number[],
+) {
+	if (approvedIds.length === 0) return;
+	const other = alias(institutions, "other");
+	const duplicates = await tx
+		.select({ id: institutions.id, duplicateId: other.id })
+		.from(institutions)
+		.innerJoin(
+			other,
+			and(
+				eq(other.qrContent, institutions.qrContent),
+				ne(other.id, institutions.id),
+				ne(other.status, "rejected"),
+			),
+		)
+		.where(
+			and(
+				inArray(institutions.id, approvedIds),
+				sql`trim(${institutions.qrContent}) <> ''`,
+			),
+		);
+	if (duplicates.length) {
+		throw new Error(
+			`Duplicate QR: ${duplicates
+				.map((row) => `#${row.id} matches #${row.duplicateId}`)
+				.join(", ")}`,
+		);
+	}
+}
 
 async function findReviewer(reviewerId: string) {
 	const [reviewer] = await db
@@ -371,11 +408,11 @@ export const reviewPendingInstitutions = createInstitutionBatchReviewModule({
 					)
 					.returning();
 
-				if (input.decision === "approved")
-					await queueApprovalEmails(
-						tx,
-						updated.map((row) => row.id),
-					);
+				if (input.decision === "approved") {
+					const ids = updated.map((row) => row.id);
+					await assertNoDuplicateQr(tx, ids);
+					await queueApprovalEmails(tx, ids);
+				}
 				await syncQuestForInstitutions(
 					tx,
 					updated.map((row) => row.id),
