@@ -41,7 +41,7 @@ export const ModeToggle = forwardRef<HTMLButtonElement, Props>(
 			>
 				<Moon className="hidden h-4 w-4 dark:block" />
 				<Sun className="h-4 w-4 dark:hidden" />
-				<span className="sr-only">Toggle theme</span>
+				<span className="sr-only">Tukar tema</span>
 			</Button>
 		);
 	},
