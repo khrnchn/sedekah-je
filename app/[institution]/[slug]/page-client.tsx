@@ -87,35 +87,20 @@ export function InstitutionPageClient({ institution, children }: Props) {
 			<div className="rounded-xl border border-border bg-card p-5 sm:p-6 lg:[@media(min-height:900px)]:sticky lg:[@media(min-height:900px)]:top-6">
 				<InstitutionQrPanel
 					institution={panelInstitution}
+					approvedMonth={institution.approvedMonth}
 					titleAs="h1"
 					hideDetailsLink
-				/>
-				<FridayReminderButton
-					institution={{
-						id: institution.id,
-						name: capitalizeWords(institution.name),
-						category,
-						slug: institution.slug,
-					}}
-					className="mt-3 w-full"
-				/>
-				{institution.isVerified && (
-					<p className="mt-4 text-center">
-						<span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
-							Disahkan
-						</span>
-					</p>
-				)}
-				{institution.approvedMonth && (
-					<p className="mt-3 text-center text-xs text-muted-foreground">
-						QR diluluskan penyemak{" "}
-						{new Intl.DateTimeFormat("ms-MY", {
-							month: "long",
-							year: "numeric",
-							timeZone: "UTC",
-						}).format(Date.parse(institution.approvedMonth + "-01"))}
-					</p>
-				)}
+				>
+					<FridayReminderButton
+						institution={{
+							id: institution.id,
+							name: capitalizeWords(institution.name),
+							category,
+							slug: institution.slug,
+						}}
+						className="mt-2 w-full text-xs"
+					/>
+				</InstitutionQrPanel>
 			</div>
 
 			<div className="flex min-w-0 flex-col gap-6">

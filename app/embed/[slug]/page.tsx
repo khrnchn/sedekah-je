@@ -60,7 +60,6 @@ export default async function EmbedPage(props: Props) {
 				qrContent={institution.qrContent}
 				qrImage={institution.qrImage}
 				supportedPayment={institution.supportedPayment}
-				isVerified={institution.isVerified}
 				institutionUrl={institutionUrl}
 				theme={theme}
 				size={size}

@@ -13,7 +13,6 @@ type Props = {
 	qrContent: string | null;
 	qrImage: string | null;
 	supportedPayment: PaymentOption[] | null;
-	isVerified: boolean;
 	institutionUrl: string;
 	theme: EmbedTheme;
 	size: EmbedSize;
@@ -80,7 +79,6 @@ export const EmbedCard = ({
 	qrContent,
 	qrImage,
 	supportedPayment,
-	isVerified,
 	institutionUrl,
 	theme,
 	size,
@@ -142,16 +140,6 @@ export const EmbedCard = ({
 						<p className={cn("truncate text-muted-foreground", type.meta)}>
 							{location}
 							{brand ? ` · ${brand.label}` : ""}
-						</p>
-					)}
-					{isVerified && (
-						<p
-							className={cn(
-								"inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary",
-								type.meta,
-							)}
-						>
-							Disahkan
 						</p>
 					)}
 				</div>

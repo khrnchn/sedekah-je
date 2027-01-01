@@ -14,7 +14,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import posthog from "posthog-js";
-import { type MouseEvent, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Institution } from "@/app/types/institutions";
 import { SaveQrImage } from "@/components/institution/save-qr-image";
@@ -69,6 +69,8 @@ type Props = {
 	titleAs?: "h1" | "h2" | "h3";
 	/** Hide the "Butiran" action when already on the institution page. */
 	hideDetailsLink?: boolean;
+	/** Month the QR was approved ("2026-03"), shown under the location. */
+	approvedMonth?: string | null;
 	/** Render the full-screen QR above this panel (for example, over a mobile sheet). */
 	onRequestFullscreen?: (opener: HTMLButtonElement) => void;
 	/**
@@ -78,15 +80,19 @@ type Props = {
 	 */
 	qrLayoutId?: string;
 	className?: string;
+	/** Extra actions below the main buttons; the report and claim links become a footer. */
+	children?: ReactNode;
 };
 
 export function InstitutionQrPanel({
 	institution,
 	titleAs: Title = "h2",
 	hideDetailsLink = false,
+	approvedMonth,
 	onRequestFullscreen,
 	qrLayoutId,
 	className,
+	children,
 }: Props) {
 	const { id, name, slug, category, city, state, qrImage, qrContent } =
 		institution;
@@ -246,6 +252,16 @@ export function InstitutionQrPanel({
 				{getInstitutionCategoryLabel(category)} · {capitalizeWords(city)},{" "}
 				{capitalizeWords(state)}
 			</p>
+			{approvedMonth && (
+				<p className="mt-1 text-xs text-muted-foreground">
+					QR diluluskan penyemak{" "}
+					{new Intl.DateTimeFormat("ms-MY", {
+						month: "long",
+						year: "numeric",
+						timeZone: "UTC",
+					}).format(Date.parse(approvedMonth + "-01"))}
+				</p>
+			)}
 
 			<motion.div
 				ref={qrRef}
@@ -436,7 +452,14 @@ export function InstitutionQrPanel({
 				)}
 			</div>
 
-			<div className="mt-2 flex flex-wrap items-center justify-center gap-x-1">
+			{children}
+
+			<div
+				className={cn(
+					"flex flex-wrap items-center justify-center gap-x-1",
+					children ? "mt-5 border-t border-border pt-3" : "mt-2",
+				)}
+			>
 				<ReportQrButton institutionId={id} institutionName={name} />
 				{!isAuthLoading && isAuthenticated && (
 					<Button

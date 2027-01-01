@@ -83,7 +83,7 @@ const faqCategories: FaqCategory[] = [
 				id: "keselamatan-derma",
 				question: "Selamatkah untuk membuat derma melalui platform ini?",
 				answer:
-					"Platform ini hanya menyediakan senarai QR yang dihantar oleh komuniti. Setiap kod QR disemak oleh admin sebelum diterbitkan, dan hanya institusi yang mempunyai lencana Disahkan telah disahkan dengan pihak institusi. Sentiasa semak nama penerima dalam aplikasi bank anda sebelum membayar.",
+					"Platform ini hanya menyediakan senarai QR yang dihantar oleh komuniti. Setiap kod QR disemak oleh admin sebelum diterbitkan, tetapi semakan ini tidak bermaksud QR telah disahkan dengan pihak institusi. Sentiasa semak nama penerima dalam aplikasi bank anda sebelum membayar.",
 			},
 			{
 				id: "bebas-dari-pihak-ketiga",

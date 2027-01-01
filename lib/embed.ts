@@ -16,8 +16,8 @@ export const EMBED_THEME_LABELS: Record<EmbedTheme, string> = {
 };
 
 /**
- * Heights leave room for a two-line name plus the optional "Disahkan" badge so
- * the banner never gets clipped inside a fixed-height iframe.
+ * Heights leave room for a two-line name so the banner never gets clipped
+ * inside a fixed-height iframe.
  */
 export const EMBED_SIZES = {
 	sm: { label: "Kecil", width: 260, height: 360, tile: 196 },
